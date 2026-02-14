@@ -1,0 +1,160 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  DOCKER_COMPOSE_VERSION: 2.23.0
+
+jobs:
+  deploy:
+    name: Build and Deploy to VPS
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Create .env file
+        run: |
+          cat > .env << EOF
+          DATABASE_URL=${{ secrets.DATABASE_URL }}
+          JWT_SECRET=${{ secrets.JWT_SECRET }}
+          JWT_REFRESH_SECRET=${{ secrets.JWT_REFRESH_SECRET }}
+          SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY=${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }}
+          NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          EOF
+
+      - name: Copy files to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          source: ".,!.git,!.github,!node_modules,!.next,!dist"
+          target: "/opt/cdm"
+          strip_components: 0
+          overwrite: true
+
+      - name: Deploy to VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script_stop: true
+          script: |
+            set -e
+            
+            echo "=== Starting deployment ==="
+            cd /opt/cdm
+            
+            # Check if Docker is installed
+            if ! command -v docker &> /dev/null; then
+                echo "Error: Docker is not installed"
+                exit 1
+            fi
+            
+            # Check if Docker Compose is installed
+            if ! docker compose version &> /dev/null; then
+                echo "Error: Docker Compose is not installed"
+                exit 1
+            fi
+            
+            echo "=== Pulling latest changes ==="
+            
+            # Stop and remove old containers
+            echo "=== Stopping old containers ==="
+            docker compose down --remove-orphans || true
+            
+            # Remove dangling images to free up space
+            echo "=== Cleaning up old images ==="
+            docker image prune -f
+            
+            # Build and start new containers
+            echo "=== Building and starting new containers ==="
+            docker compose build --no-cache
+            docker compose up -d
+            
+            # Wait for services to be healthy
+            echo "=== Waiting for services to be healthy ==="
+            sleep 10
+            
+            # Check service status
+            docker compose ps
+            
+            # Show logs for verification
+            echo "=== Recent logs ==="
+            docker compose logs --tail=50
+            
+            echo "=== Deployment completed successfully ==="
+
+      - name: Verify Deployment
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd /opt/cdm
+            
+            echo "=== Checking service health ==="
+            
+            # Wait for services to fully start
+            sleep 20
+            
+            # Check if containers are running
+            if [ $(docker compose ps -q | wc -l) -eq 0 ]; then
+                echo "Error: No containers are running"
+                docker compose logs
+                exit 1
+            fi
+            
+            # Check NGINX health
+            if ! curl -f http://localhost/health > /dev/null 2>&1; then
+                echo "Warning: NGINX health check failed"
+            else
+                echo "✓ NGINX is healthy"
+            fi
+            
+            # Check backend health
+            if ! docker compose exec -T backend wget --no-verbose --tries=1 --spider http://localhost:3000/api/health > /dev/null 2>&1; then
+                echo "Warning: Backend health check failed"
+            else
+                echo "✓ Backend is healthy"
+            fi
+            
+            # Check frontend health
+            if ! docker compose exec -T frontend wget --no-verbose --tries=1 --spider http://localhost:3000 > /dev/null 2>&1; then
+                echo "Warning: Frontend health check failed"
+            else
+                echo "✓ Frontend is healthy"
+            fi
+            
+            echo "=== Deployment verification completed ==="
+
+      - name: Notify on Failure
+        if: failure()
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd /opt/cdm
+            echo "=== Deployment failed, showing logs ==="
+            docker compose logs --tail=100

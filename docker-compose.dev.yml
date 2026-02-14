@@ -1,0 +1,58 @@
+# Development Docker Compose configuration
+# Use this for local development with hot-reload enabled
+
+services:
+  # Backend Service (NestJS) - Development mode with hot-reload
+  backend:
+    build:
+      context: ./cdm-backend
+      dockerfile: Dockerfile.dev
+    container_name: cdm_backend_dev
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET:-dev_jwt_secret_change_in_production}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev_jwt_refresh_secret_change_in_production}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./cdm-backend:/app
+      - /app/node_modules
+      - /app/dist
+    networks:
+      - cdm_network_dev
+    command: npm run start:dev
+
+  # Frontend Service (Next.js) - Development mode with hot-reload
+  frontend:
+    build:
+      context: ./Car-Deal-Marketplace
+      dockerfile: Dockerfile.dev
+    container_name: cdm_frontend_dev
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001/api}
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./Car-Deal-Marketplace:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - backend
+    networks:
+      - cdm_network_dev
+    command: npm run dev
+
+networks:
+  cdm_network_dev:
+    driver: bridge
