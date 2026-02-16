@@ -1,0 +1,853 @@
+"use client";
+
+import { useState, useEffect, useRef } from "react";
+import Image from "next/image";
+import { Menu, X, User } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { RiArrowDropDownLine } from "react-icons/ri";
+import { useAuth } from "@/components/AuthProvider";
+import { signOut as supabaseSignOut } from "@/lib/auth";
+import { fetchMyFavorites, getMyNotifications, markMyNotificationRead, deleteMyNotification, clearMyNotifications } from '@/lib/api';
+
+const navLinks = {
+  buy: [
+    // { name: "All Cars", href: "/AllCars" },
+    { name: "Used Cars", href: "/UsedCar" },
+    { name: "New Cars", href: "/NewCar" },
+    { name: "Certified Cars", href: "/Certified" },
+    { name: "Start your purchase online", href: "/StartYourOnlinePurchase" },
+    { name: "Dealership near me", href: "/DealershipNearMe" },
+  ],
+  sell: [
+    { name: "Sell my car", href: "/SellMyCar" },
+    { name: "Car values", href: "UsedCarValue" },
+    { name: "Sell my Car FAQS", href: "#" },
+    { name: "Dealership Signup", href: "#" },
+    { name: "Reviews", href: "#" },
+  ],
+  otherLinks: [
+    // { name: "Finance", href: "/Finance" },
+    // { name: "Vehicle Description", href: "/CarDealArchive" },
+    // { name: "PNL Deals", href: "/PNL" },
+    { name: "About Us", href: "/AboutUs" },
+    { name: "Demo Vehicles", href: "/DemoCars" },
+    { name: "Contact Us", href: "/contact-us" },
+  ],
+  services: [
+    // { name: "All Cars", href: "/AllCars" },
+    { name: "Shipping", href: "/Shipping" },
+  ],
+  // research: [
+  //   { name: "Test drive reviews", href: "/TestDriveReviews" },
+  //   { name: "Tips & advice", href: "/TipsAndAdvice" },
+  //   { name: "General questions", href: "/GeneralQuestions" },
+  //   { name: "Electric Cars", href: "/ElectricCar" },
+  //   { name: "Compare Cars", href: "/CompareCar" },
+  //   { name: "Price trends", href: "/PriceTrends" },
+  //   { name: "Contact Us", href: "/contact-us" },
+  // ],
+};
+
+interface BackendUser {
+  id?: string;
+  email?: string;
+  name?: string;
+  dealerName?: string;
+  image?: string;
+}
+
+export default function Header() {
+  const { user: sessionUser, loading: sessionLoading, profile } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [showHeader, setShowHeader] = useState(true);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [favOpen, setFavOpen] = useState(false);
+  const [favoritesList, setFavoritesList] = useState<any[]>([]);
+  const [loadingFavorites, setLoadingFavorites] = useState(false);
+  const [backendUser, setBackendUser] = useState<BackendUser | null>(null);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const lastScrollYRef = useRef(0);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const favRef = useRef<HTMLDivElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
+  const notifCloseTimeoutRef = useRef<number | null>(null);
+  const favCloseTimeoutRef = useRef<number | null>(null);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [loadingNotifications, setLoadingNotifications] = useState(false);
+
+  // Check for backend authentication (custom dealer login)
+  useEffect(() => {
+    const checkBackendAuth = async () => {
+      try {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/dealer/profile`, {
+          method: 'GET',
+          credentials: 'include',
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setBackendUser({
+            id: data.id,
+            email: data.email,
+            name: data.name,
+            dealerName: data.dealerName,
+            image: data.profileImage || data.logo,
+          });
+        }
+      } catch {
+        console.log("No backend auth session");
+      } finally {
+        setIsCheckingAuth(false);
+      }
+    };
+
+    if (!sessionLoading) {
+      checkBackendAuth();
+    }
+  }, [sessionLoading]);
+
+  // Handle scroll to show/hide header (ignores when mobile menu is open
+  useEffect(() => {
+    const handleScroll = () => {
+      if (menuOpen) return;
+
+      const currentScrollY = window.scrollY;
+
+      if (currentScrollY > lastScrollYRef.current) {
+        setShowHeader(false);
+      } else {
+        setShowHeader(true);
+      }
+
+      lastScrollYRef.current = currentScrollY;
+    };
+
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [menuOpen]);
+
+  // Handle clicking outside profile menu
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
+        setShowProfileMenu(false);
+      }
+    };
+
+    if (showProfileMenu) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showProfileMenu]);
+
+  // Handle clicking outside favorites dropdown
+  useEffect(() => {
+    const handleClickOutsideFav = (event: MouseEvent) => {
+      if (favRef.current && !favRef.current.contains(event.target as Node)) {
+        setFavOpen(false);
+      }
+    };
+
+    if (favOpen) {
+      document.addEventListener('mousedown', handleClickOutsideFav);
+    }
+
+    return () => document.removeEventListener('mousedown', handleClickOutsideFav);
+  }, [favOpen]);
+
+  // Handle clicking outside notifications dropdown
+  useEffect(() => {
+    const handleClickOutsideNotif = (event: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+
+    if (notifOpen) {
+      document.addEventListener('mousedown', handleClickOutsideNotif);
+    }
+
+    return () => document.removeEventListener('mousedown', handleClickOutsideNotif);
+  }, [notifOpen]);
+
+  const loadFavorites = async () => {
+    setLoadingFavorites(true);
+    try {
+      const data = await fetchMyFavorites();
+      setFavoritesList(Array.isArray(data) ? data : []);
+    } catch (err) {
+      if (process.env.NODE_ENV !== 'production') console.warn('Failed to load favorites', err);
+      setFavoritesList([]);
+    } finally {
+      setLoadingFavorites(false);
+    }
+  };
+
+  const loadNotifications = async () => {
+    setLoadingNotifications(true);
+    try {
+      const data = await getMyNotifications();
+      setNotifications(Array.isArray(data) ? data : []);
+    } catch (err) {
+      if (process.env.NODE_ENV !== 'production') console.warn('Failed to load notifications', err);
+      setNotifications([]);
+    } finally {
+      setLoadingNotifications(false);
+    }
+  };
+
+  const markRead = async (id: string) => {
+    try {
+      await markMyNotificationRead(id);
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+    } catch (err) {
+      if (process.env.NODE_ENV !== 'production') console.warn('Failed to mark read', err);
+    }
+  };
+
+  const deleteNotif = async (id: string) => {
+    try {
+      await deleteMyNotification(id);
+      setNotifications(prev => prev.filter(n => n.id !== id));
+    } catch (err) {
+      if (process.env.NODE_ENV !== 'production') console.warn('Failed to delete notification', err);
+    }
+  };
+
+  const clearAll = async () => {
+    try {
+      await clearMyNotifications();
+      setNotifications([]);
+    } catch (err) {
+      if (process.env.NODE_ENV !== 'production') console.warn('Failed to clear notifications', err);
+    }
+  };
+
+  const closeMenu = () => setMenuOpen(false);
+
+  const handleSignOut = async () => {
+    // Sign out from Supabase and backend
+    try {
+      if (sessionUser) {
+        await supabaseSignOut();
+      }
+    } catch (err) {
+      console.error('Error signing out from Supabase:', err);
+    }
+
+    if (backendUser) {
+      try {
+        await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/logout`, {
+          method: 'POST',
+          credentials: 'include',
+        });
+      } catch (err) {
+        console.warn('Error clearing backend session:', err);
+      }
+      setBackendUser(null);
+    }
+
+    window.location.href = "/";
+  };
+
+  // Determine if user is authenticated (either via NextAuth or backend)
+  const isAuthenticated = (!!sessionUser) || backendUser !== null;
+  const isLoading = sessionLoading || isCheckingAuth;
+  const currentUser = sessionUser
+    ? {
+      name: (sessionUser as any).name || (sessionUser as any).email?.split('@')[0],
+      email: (sessionUser as any).email,
+      image: (sessionUser as any).avatar_url,
+      dealerName: undefined,
+    }
+    : backendUser;
+
+  const role = (profile && (profile.role || '').toString().toUpperCase()) || (backendUser ? 'SELLER' : undefined);
+
+  const router = useRouter();
+
+  const handleHeartClick = () => {
+    // If not authenticated, go to login
+    if (!isAuthenticated) {
+      router.push('/Auth/login');
+      return;
+    }
+
+    // If authenticated and buyer role, toggle favorites dropdown
+    if (role === 'BUYER') {
+      setFavOpen(prev => !prev);
+      if (!favOpen) loadFavorites();
+      return;
+    }
+
+    // If authenticated but seller or admin, do nothing
+    return;
+  };
+
+  // Load favorites count when authenticated as buyer so we can show a badge
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    if (role !== 'BUYER') return;
+
+    // Load favorites in background (doesn't open dropdown)
+    loadFavorites();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, role]);
+
+  const adminMenu = [
+    { name: 'Dashboard', href: '/AdminPanel' },
+    { name: 'Listing Management', href: '/AdminPanel/ListingManagement' },
+    { name: 'User Management', href: '/AdminPanel/UserManagement' },
+    { name: 'Leads Management', href: '/AdminPanel/LeadsManagement' },
+    { name: 'Contact Management', href: '/AdminPanel/ContactManagement' },
+  ];
+
+  const sellerMenu = [
+    { name: 'Dashboard', href: '/DealerPortal' },
+    { name: 'Profile', href: '/DealerPortal/Profile' },
+    { name: 'Listings', href: '/DealerPortal/ListingManagement' },
+    { name: 'Leads', href: '/DealerPortal/LeadsManagement' },
+  ];
+
+  const buyerMenu = [
+    { name: 'Profile', href: '/MyProfile' },
+    { name: 'Favorite', href: '/MyProfile/Favorite' },
+  ];
+
+  return (
+    <header
+      className={`w-full border-b border-gray-200 bg-[#EFE3F5] z-30 sticky top-0 left-0 transition-all duration-300 ${showHeader || menuOpen ? "opacity-100" : "opacity-0"
+        }`}
+    >
+      <div className="container max-w-[1500px] mx-auto px-20 py-4 flex justify-center lg:justify-between items-center lg:gap-10 relative z-30">
+        <div className="flex-shrink-0 mr-6 z-30">
+          <Link href="/">
+            <Image
+              src="/logo/cdn-logo.png"
+              alt="Company Logo"
+              width={260}
+              height={70}
+              priority
+              className="cursor-pointer w-[180px] h-[50px] lg:w-[180px] lg:h-[60px] 2xl:w-[260px] 2xl:h-[70px]"
+            />
+          </Link>
+        </div>
+
+        {/* Desktop Navigation */}
+        <div className="hidden lg:flex items-center justify-center gap-0 2xl:gap-10 flex-1">
+          <ul className="flex items-center gap-6 text-[#282828] text-[12px] xl:text-[16px] font-normal font-helvetica-now">
+            {/* Buy Dropdown (clickable label navigates to /AllCars) */}
+            <li className="relative group cursor-pointer z-30">
+              <div className="flex items-center gap-1">
+                <Link href="/AllCars" className="hover:text-[#7800B0] transition font-medium">
+                  Buy
+                </Link>
+                <span className="text-[#282828]">
+                  <RiArrowDropDownLine size={30} />
+                </span>
+              </div>
+              <ul className="absolute left-0 top-full mt-2 w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200">
+                {navLinks.buy.map((link, idx) => (
+                  <Link href={link.href} key={idx}>
+                    <li className="px-4 py-2 hover:bg-[#EFE3F5] cursor-pointer">
+                      {link.name}
+                    </li>
+                  </Link>
+                ))}
+              </ul>
+            </li>
+
+            {/* Sell Dropdown */}
+            <li className="relative group cursor-pointer z-30">
+              <span className="hover:text-[#7800B0] transition flex items-center">Sell <RiArrowDropDownLine size={30} /></span>
+              <ul className="absolute left-0 top-full mt-2 w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200">
+                {navLinks.sell.map((link, idx) => (
+                  // Wrap the entire <li> with <Link>
+                  <Link href={link.href} key={idx}>
+                    <li className="px-4 py-2 hover:bg-[#EFE3F5] cursor-pointer">
+                      {link.name}
+                    </li>
+                  </Link>
+                ))}
+              </ul>
+
+            </li>
+
+            {/* Non-dropdown Links (insert Services after Demo Vehicles) */}
+            {navLinks.otherLinks.map((link, idx) => {
+              // When we encounter "Demo Vehicles" insert the Services dropdown immediately after it
+              if (link.name === 'Demo Vehicles') {
+                return (
+                  <>
+                    <li key={`${idx}-link`} className="cursor-pointer hover:text-[#7800B0] transition">
+                      <Link href={link.href}>{link.name}</Link>
+                    </li>
+
+                    <li key={`${idx}-services`} className="relative group cursor-pointer z-30">
+                      <div className="flex items-center gap-1">
+                        <div className="hover:text-[#7800B0] transition font-medium">Services</div>
+                        <span className="text-[#282828]"><RiArrowDropDownLine size={30} /></span>
+                      </div>
+                      <ul className="absolute left-0 top-full mt-2 w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200">
+                        {navLinks.services.map((s, sIdx) => (
+                          <Link href={s.href} key={sIdx}>
+                            <li className="px-4 py-2 hover:bg-[#EFE3F5] rounded-xl cursor-pointer">{s.name}</li>
+                          </Link>
+                        ))}
+                      </ul>
+                    </li>
+                  </>
+                );
+              }
+
+              return (
+                <li key={idx} className="cursor-pointer hover:text-[#7800B0] transition">
+                  <Link href={link.href}>{link.name}</Link>
+                </li>
+              );
+            })}
+
+            {/* Research Dropdown */}
+            {/* <li className="relative group cursor-pointer z-30">
+              <span className="hover:text-[#7800B0] transition">Research</span>
+              <ul className="absolute left-0 top-full mt-2 w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200">
+                {navLinks.research.map((link, idx) => (
+                  // Wrap the entire <li> with <Link>
+                  <Link href={link.href} key={idx}>
+                    <li className="px-4 py-2 hover:bg-[#EFE3F5] cursor-pointer">
+                      {link.name}
+                    </li>
+                  </Link>
+                ))}
+              </ul>
+
+            </li> */}
+          </ul>
+
+        </div>
+
+        {/* Desktop right-side icons & auth (logo left, links center, this right) */}
+        <div className="hidden lg:flex items-center gap-4 ml-6 z-30">
+          <div className="relative" ref={notifRef}
+            onMouseEnter={async () => {
+              if (notifCloseTimeoutRef.current) {
+                window.clearTimeout(notifCloseTimeoutRef.current);
+                notifCloseTimeoutRef.current = null;
+              }
+              if (!isAuthenticated) return;
+              setNotifOpen(true);
+              await loadNotifications();
+            }}
+            onMouseLeave={() => {
+              if (notifCloseTimeoutRef.current) window.clearTimeout(notifCloseTimeoutRef.current);
+              // small delay so user can move pointer to dropdown without it closing
+              notifCloseTimeoutRef.current = window.setTimeout(() => {
+                setNotifOpen(false);
+                notifCloseTimeoutRef.current = null;
+              }, 180);
+            }}
+          >
+            <button
+              aria-label="Notifications"
+              onClick={async () => {
+                setNotifOpen((o) => !o);
+                if (!notifOpen) await loadNotifications();
+              }}
+              className="relative focus:outline-none"
+            >
+              <div className="w-6 h-6 xl:w-8 xl:h-8 relative cursor-pointer transition-all duration-200 hover:scale-120">
+                <Image
+                  src="/icons/Bell.svg"
+                  alt="Notifications"
+                  fill
+                  className="object-contain mt-1"
+                />
+              </div>
+              {notifications.filter(n => !n.read).length > 0 && (
+                <div className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full text-[10px] text-white flex items-center justify-center">
+                  {notifications.filter(n => !n.read).length}
+                </div>
+              )}
+            </button>
+
+            {notifOpen && (
+              <div className="origin-top-right absolute right-0 mt-2 w-80 bg-white border border-gray-200 rounded shadow-lg z-50">
+                <div className="p-3 border-b flex items-center justify-between">
+                  <span className="font-medium text-black">Notifications</span>
+                  <button className="text-sm text-gray-500 hover:underline" onClick={clearAll}>Clear</button>
+                </div>
+                <div className="max-h-64 overflow-y-auto">
+                  {loadingNotifications ? (
+                    <div className="p-4 text-sm text-gray-600">Loading...</div>
+                  ) : notifications.length === 0 ? (
+                    <div className="p-4 text-sm text-gray-600">No notifications</div>
+                  ) : (
+                    notifications.map((n: any) => (
+                      <div key={n.id} className={`p-3 border-b hover:bg-gray-50 cursor-default ${n.read ? 'bg-white' : 'bg-gray-50'}`}>
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="text-sm text-gray-800">{n.message}</div>
+                            {!n.read && (
+                              <div className="mt-2">
+                                <button className="text-xs text-purple-600" onClick={() => markRead(n.id)}>Mark read</button>
+                              </div>
+                            )}
+                          </div>
+                          <div className="ml-2 text-right">
+                            <div className="text-xs text-gray-400">{new Date(n.createdAt || n.created_at || n.created).toLocaleString()}</div>
+                            <button onClick={() => deleteNotif(n.id)} className="ml-2 text-xs text-red-500 hover:text-red-700">✕</button>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="relative" ref={favRef}
+            onMouseEnter={async () => {
+              if (favCloseTimeoutRef.current) {
+                window.clearTimeout(favCloseTimeoutRef.current);
+                favCloseTimeoutRef.current = null;
+              }
+              if (!isAuthenticated) return;
+              if (role !== 'BUYER') return;
+              setFavOpen(true);
+              await loadFavorites();
+            }}
+            onMouseLeave={() => {
+              if (favCloseTimeoutRef.current) window.clearTimeout(favCloseTimeoutRef.current);
+              favCloseTimeoutRef.current = window.setTimeout(() => {
+                setFavOpen(false);
+                favCloseTimeoutRef.current = null;
+              }, 180);
+            }}
+          >
+            <div
+              className="w-6 h-6 xl:w-8 xl:h-8 relative cursor-pointer transition-all duration-200 hover:scale-120"
+              onClick={handleHeartClick}
+              role="button"
+              aria-label="Favorites"
+            >
+              <Image
+                src="/icons/Heart.svg"
+                alt="Favorites"
+                fill
+                className="object-contain"
+              />
+              {favoritesList.length > 0 && (
+                <div className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full text-[10px] text-white flex items-center justify-center">
+                  {favoritesList.length}
+                </div>
+              )}
+            </div>
+
+            {favOpen && (
+              <div className="origin-top-right absolute right-0 mt-2 w-80 bg-white border border-gray-200 rounded shadow-lg z-50">
+                <div className="p-3 border-b flex items-center justify-between">
+                  <span className="font-medium text-black">Favorites</span>
+                  <button className="text-sm text-gray-500 hover:underline" onClick={() => { setFavoritesList([]); setFavOpen(false); }}>Close</button>
+                </div>
+                <div className="max-h-64 overflow-y-auto">
+                  {loadingFavorites ? (
+                    <div className="p-4 text-sm text-gray-600">Loading...</div>
+                  ) : favoritesList.length === 0 ? (
+                    <div className="p-4 text-sm text-gray-600">No favorites</div>
+                  ) : (
+                    favoritesList.slice(0, 5).map((f: any) => (
+                      <Link key={f.id} href={`/AllCars/${f.listing?.id || ''}`}>
+                        <div className={`p-3 border-b hover:bg-gray-50 cursor-pointer flex items-center gap-3`} onClick={() => setFavOpen(false)}>
+                          <div className="w-14 h-10 bg-gray-100 rounded overflow-hidden flex-shrink-0">
+                            {f.listing?.images && f.listing.images.length > 0 ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={f.listing.images[0].imageUrl || f.listing.images[0].url} alt="thumb" className="w-full h-full object-cover" />
+                            ) : (
+                              <div className="w-full h-full bg-gray-200 flex items-center justify-center text-xs text-gray-500">No image</div>
+                            )}
+                          </div>
+                          <div className="flex-1">
+                            <div className="text-sm text-gray-800 truncate">{`${f.listing?.make || ''} ${f.listing?.model || ''} ${f.listing?.year || ''}`.trim()}</div>
+                            <div className="text-xs text-gray-400">{f.listing?.locationCity || ''} {f.listing?.locationState || ''}</div>
+                          </div>
+                        </div>
+                      </Link>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Auth Button or Profile Icon */}
+          {isLoading ? (
+            <div className="ml-6 flex items-center justify-center w-10 h-10 xl:w-12 xl:h-12">
+              <div className="w-6 h-6 border-2 border-[#7800B0] border-t-transparent rounded-full animate-spin"></div>
+            </div>
+          ) : isAuthenticated && currentUser ? (
+            <div className="ml-6 relative" ref={profileMenuRef}>
+              <button
+                onClick={() => setShowProfileMenu(!showProfileMenu)}
+                className="flex items-center justify-center w-10 h-10 xl:w-12 xl:h-12 rounded-full border-2 border-[#7800B0] bg-[#7800B0] text-white hover:bg-[#EFE3F5] hover:text-[#7800B0] transition-colors duration-300 overflow-hidden"
+              >
+                {currentUser.image ? (
+                  <Image
+                    src={currentUser.image}
+                    alt={currentUser.name || currentUser.dealerName || "User"}
+                    width={48}
+                    height={48}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <User size={24} />
+                )}
+              </button>
+
+              {/* Profile Dropdown Menu */}
+              {showProfileMenu && (
+                <div className="absolute right-0 top-full mt-2 w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50">
+                  <div className="px-4 py-3 border-b border-gray-200">
+                    <p className="text-sm font-medium text-gray-900 truncate">
+                      {currentUser.name || currentUser.dealerName}
+                    </p>
+                    <p className="text-xs text-gray-500 truncate">
+                      {currentUser.email}
+                    </p>
+                  </div>
+                  <ul>
+                    {(
+                      role === 'ADMIN'
+                        ? adminMenu
+                        : role === 'SELLER'
+                          ? sellerMenu
+                          : role === 'BUYER'
+                            ? buyerMenu
+                            : [{ name: 'Profile', href: '/MyProfile' }]
+                    ).map((item) => (
+                      <Link href={item.href} key={item.href} onClick={() => setShowProfileMenu(false)}>
+                        <li className="px-4 py-2 hover:bg-[#EFE3F5] cursor-pointer text-black">{item.name}</li>
+                      </Link>
+                    ))}
+
+                    <li
+                      className="px-4 py-2 hover:bg-[#EFE3F5] cursor-pointer text-red-600"
+                      onClick={handleSignOut}
+                    >
+                      Sign Out
+                    </li>
+                  </ul>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link href="/Auth/login" passHref>
+              <button className="ml-6 flex items-center px-2 xl:px-6 py-2 rounded-full border border-[#7800B0] bg-[#7800B0] text-white text-[12px] xl:text-[16px] font-medium hover:bg-[#EFE3F5] hover:border-[#7800B0] hover:text-[#7800B0] transition-colors duration-300">
+                Sign In / Register
+              </button>
+            </Link>
+          )}
+        </div>
+
+        {/* Mobile Menu Button */}
+        <div className="absolute right-4 lg:hidden z-30 text-[#7800B0]">
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label="Toggle menu"
+          >
+            {menuOpen ? <X size={28} /> : <Menu size={28} />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Dropdown Menu */}
+      {menuOpen && (
+        <div className="lg:hidden px-4 pb-4 bg-[#EFE3F5] border-t border-gray-200 z-30 relative">
+          <ul className="flex flex-col gap-4 mt-4 text-[#282828] text-[16px] font-normal font-helvetica-now">
+            {['buy', 'sell'].map((section, idx) => (
+              <li key={idx}>
+                <details>
+                  <summary className="hover:text-[#7800B0] cursor-pointer flex items-center justify-between">
+                    <span>
+                      {section.charAt(0).toUpperCase() + section.slice(1)}
+                    </span>
+                    <RiArrowDropDownLine className="ml-1 text-4xl" />
+                  </summary>
+                  <ul className="ml-4 mt-2">
+                    {(navLinks[section as keyof typeof navLinks] || []).map((link, idx) => (
+                      <li
+                        key={idx}
+                        className="py-1 hover:text-[#7800B0] cursor-pointer"
+                      >
+                        <Link href={link.href} onClick={closeMenu}>
+                          {link.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            ))}
+            {/* Non-dropdown Links (insert Services after Demo Vehicles for mobile) */}
+            {navLinks.otherLinks.map((link, idx) => {
+              if (link.name === 'Demo Vehicles') {
+                return (
+                  <>
+                    <li key={`${idx}-link`} className="cursor-pointer hover:text-[#7800B0] transition">
+                      <Link href={link.href} onClick={closeMenu}>{link.name}</Link>
+                    </li>
+
+                    <li key={`${idx}-services`} className="ml-4 mt-2">
+                      <details>
+                        <summary className="hover:text-[#7800B0] cursor-pointer flex items-center justify-between">
+                          <span>Services</span>
+                          <RiArrowDropDownLine className="ml-1 text-4xl" />
+                        </summary>
+                        <ul className="ml-4 mt-2">
+                          {navLinks.services.map((s, sIdx) => (
+                            <li key={sIdx} className="py-1 hover:text-[#7800B0] cursor-pointer">
+                              <Link href={s.href} onClick={closeMenu}>{s.name}</Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    </li>
+                  </>
+                );
+              }
+
+              return (
+                <li key={idx} className="cursor-pointer hover:text-[#7800B0] transition">
+                  <Link href={link.href} onClick={closeMenu}>{link.name}</Link>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="flex items-center gap-4 mt-4">
+            <div className="w-8 h-8 relative cursor-pointer">
+              <Image
+                src="/icons/Bell.svg"
+                alt="Notifications"
+                fill
+                className="object-contain"
+              />
+            </div>
+            <div className="w-8 h-8 relative cursor-pointer" onClick={handleHeartClick} role="button" aria-label="Favorites">
+              <Image
+                src="/icons/Heart.svg"
+                alt="Favorites"
+                fill
+                className="object-contain"
+              />
+              {favoritesList.length > 0 && (
+                <div className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full text-[10px] text-white flex items-center justify-center">
+                  {favoritesList.length}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {menuOpen && favOpen && (
+            <div className="mt-3 bg-white border border-gray-200 rounded shadow p-2">
+              {loadingFavorites ? (
+                <div className="p-2 text-sm text-gray-600">Loading...</div>
+              ) : favoritesList.length === 0 ? (
+                <div className="p-2 text-sm text-gray-600">No favorites</div>
+              ) : (
+                favoritesList.slice(0, 5).map((f: any) => (
+                  <Link key={f.id} href={`/CarDealArchive/${f.listing?.id || ''}`} onClick={closeMenu}>
+                    <div className="flex items-center gap-3 p-2 border-b last:border-b-0">
+                      <div className="w-14 h-10 bg-gray-100 rounded overflow-hidden flex-shrink-0">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {f.listing?.images && f.listing.images.length > 0 ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={f.listing.images[0].imageUrl || f.listing.images[0].url} alt="thumb" className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full bg-gray-200 flex items-center justify-center text-xs text-gray-500">No image</div>
+                        )}
+                      </div>
+                      <div className="flex-1">
+                        <div className="text-sm text-gray-800">{`${f.listing?.make || ''} ${f.listing?.model || ''} ${f.listing?.year || ''}`.trim()}</div>
+                      </div>
+                    </div>
+                  </Link>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* Mobile Auth Section */}
+          {isLoading ? (
+            <div className="mt-4 flex justify-center">
+              <div className="w-8 h-8 border-2 border-[#7800B0] border-t-transparent rounded-full animate-spin"></div>
+            </div>
+          ) : isAuthenticated && currentUser ? (
+            <div className="mt-4 border-t border-gray-200 pt-4">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="flex items-center justify-center w-12 h-12 rounded-full border-2 border-[#7800B0] bg-[#7800B0] text-white overflow-hidden">
+                  {currentUser.image ? (
+                    <Image
+                      src={currentUser.image}
+                      alt={currentUser.name || currentUser.dealerName || "User"}
+                      width={48}
+                      height={48}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <User size={24} />
+                  )}
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-gray-900 truncate">
+                    {currentUser.name || currentUser.dealerName}
+                  </p>
+                  <p className="text-xs text-gray-500 truncate">
+                    {currentUser.email}
+                  </p>
+                </div>
+              </div>
+              <ul className="space-y-2">
+                {(
+                  role === 'ADMIN'
+                    ? adminMenu
+                    : role === 'SELLER'
+                      ? sellerMenu
+                      : role === 'BUYER'
+                        ? buyerMenu
+                        : [{ name: 'Profile', href: '/MyProfile' }]
+                ).map((item) => (
+                  <Link href={item.href} key={item.href} onClick={closeMenu}>
+                    <li className="py-2 hover:text-[#7800B0] text-black cursor-pointer">{item.name}</li>
+                  </Link>
+                ))}
+              </ul>
+              <button
+                className="mt-4 w-full px-6 py-2 rounded-full border bg-red-600 text-white text-[16px] font-medium hover:bg-red-700 transition"
+                onClick={() => {
+                  closeMenu();
+                  handleSignOut();
+                }}
+              >
+                Sign Out
+              </button>
+            </div>
+          ) : (
+            <Link href="/Auth/login" passHref>
+              <button
+                className="mt-4 w-full px-6 py-2 rounded-full border bg-[#7800B0] text-white text-[16px] font-medium hover:bg-[#EFE3F5] hover:border-[#7800B0] hover:text-[#7800B0] transition"
+                onClick={closeMenu}
+              >
+                Sign In / Register
+              </button>
+            </Link>
+          )}
+        </div>
+      )}
+    </header>
+  );
+}

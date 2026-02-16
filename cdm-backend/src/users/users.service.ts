@@ -1,0 +1,168 @@
+// src/users/users.service.ts
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+
+@Injectable()
+export class UsersService {
+    constructor(private prisma: PrismaService) { }
+
+    // Create a regular user (buyer/admin)
+    async createUser(data: {
+        id?: string;
+        email: string;
+        name: string;
+        password: string;
+        phone?: string | null;
+        role?: string;
+        profilePicture?: string | null;
+    }) {
+        try {
+            const createData: any = {
+                email: data.email,
+                name: data.name,
+                password: data.password,
+                phone: data.phone,
+                profilePicture: data.profilePicture || null,
+            };
+            if (data.id) createData.id = data.id;
+            if (data.role) createData.role = data.role;
+
+            return await this.prisma.user.create({ data: createData });
+        } catch (error) {
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+                const fields = (error.meta?.target as string[]) || [];
+                if (fields.includes('email')) {
+                    throw new InternalServerErrorException('Email is already taken');
+                }
+                if (fields.includes('phone')) {
+                    throw new InternalServerErrorException('Phone number is already taken');
+                }
+                throw new InternalServerErrorException('Email or phone is already taken');
+            }
+            throw new InternalServerErrorException('Failed to create user');
+        }
+    }
+
+    async findByEmail(email: string) {
+        return this.prisma.user.findUnique({ where: { email } });
+    }
+
+    async findById(id: string) {
+        return this.prisma.user.findUnique({ where: { id } });
+    }
+
+    async findAll(filter?: { role?: string }) {
+        const where: any = {};
+        if (filter?.role) where.role = filter.role;
+        return this.prisma.user.findMany({ where });
+    }
+
+    // Returns users who are available to be invited by this dealer: buyers with no dealer_id or already linked to this dealer
+    async findAvailableForDealer(dealerId: string) {
+        return this.prisma.user.findMany({
+            where: {
+                role: 'BUYER',
+                OR: [
+                    { dealer_id: null },
+                    { dealer_id: dealerId },
+                ],
+            },
+        });
+    }
+
+    async isDealer(id: string) {
+        const d = await this.prisma.dealer.findUnique({ where: { id } });
+        return !!d;
+    }
+
+    async countByRole(role: string) {
+        return this.prisma.user.count({ where: { role: role as any } });
+    }
+
+    async deleteUser(id: string) {
+        // throws if not found
+        await this.prisma.user.delete({ where: { id } });
+        return { ok: true };
+    }
+
+    // Upsert profile synced from Supabase auth (no password)
+    async upsertProfile(data: {
+        id: string;
+        email: string;
+        name: string;
+        phone?: string | null;
+        role?: string;
+        is_dealer?: boolean;
+        profilePicture?: string | null;
+    }) {
+        // If this profile belongs to a dealer (seller), ensure we create/update dealer record only
+        const isDealer = data.is_dealer === true || (data.role && String(data.role).toUpperCase() === 'SELLER');
+
+        if (isDealer) {
+            // If there is an accidental user record with same id, remove it to avoid duplicates
+            try {
+                const existingUser = await this.prisma.user.findUnique({ where: { id: data.id } });
+                if (existingUser) {
+                    await this.prisma.user.delete({ where: { id: data.id } });
+                }
+            } catch (e) {
+                // swallow: deletion failure shouldn't block dealer upsert
+            }
+
+            const existingDealer = await this.prisma.dealer.findUnique({ where: { id: data.id } });
+            const updateData: any = {
+                email: data.email,
+                name: data.name,
+                lastLogin: new Date(),
+            };
+            if (data.phone !== undefined) updateData.phone = data.phone;
+            if (data.profilePicture !== undefined) updateData.profilePicture = data.profilePicture;
+            if (data.role !== undefined) updateData.role = data.role;
+
+            if (existingDealer) {
+                return this.prisma.dealer.update({ where: { id: data.id }, data: updateData });
+            }
+
+            // Create new dealer record (no password for Supabase-auth users)
+            return this.prisma.dealer.create({
+                data: {
+                    id: data.id,
+                    email: data.email,
+                    name: data.name,
+                    phone: data.phone,
+                    password: '',
+                    role: (data.role as any) || 'BUYER',
+                    profilePicture: data.profilePicture || null,
+                },
+            });
+        }
+
+        // Regular (non-dealer) user upsert
+        const existing = await this.findById(data.id);
+        if (existing) {
+            const updateData: any = {
+                email: data.email,
+                name: data.name,
+                lastLogin: new Date(),
+            };
+            if (data.phone !== undefined) updateData.phone = data.phone;
+            if (data.role !== undefined) updateData.role = data.role;
+            if (data.profilePicture !== undefined) updateData.profilePicture = data.profilePicture;
+
+            return this.prisma.user.update({ where: { id: data.id }, data: updateData });
+        }
+
+        return this.prisma.user.create({
+            data: {
+                id: data.id,
+                email: data.email,
+                name: data.name,
+                phone: data.phone,
+                password: '',
+                role: (data.role as any) || 'BUYER',
+                profilePicture: data.profilePicture || null,
+            },
+        });
+    }
+}

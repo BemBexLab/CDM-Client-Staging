@@ -1,0 +1,66 @@
+import React from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { FiPhone } from "react-icons/fi";
+
+interface NewCarHeroProps {
+    title?: string;
+    imageSrc?: string;
+    imageAlt?: string;
+}
+
+const NewCarHero: React.FC<NewCarHeroProps> = ({
+    title = "Get New Cars",
+    imageSrc = "/Rectangle 17.svg",
+    imageAlt = "Red Used Car",
+}) => {
+    return (
+        <div className="bg-[#EFE3F5] py-16 relative overflow-visible">
+            <div className="text-center">
+                <h2 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 mb-10 font-geist-mono">
+                    Logistics Excellence Achieved
+                    <br />
+                    through CDM Registry
+                </h2>
+            </div>
+            <div className="text-center">
+                <h2 className="text-sm xl:text-lg text-gray-500 mb-10 font-geist-mono">
+                    Fast, Safe, and Hassle-Free
+                    <br />
+                    Fast, Safe, and Hassle-Free Dealership Logistics
+                </h2>
+            </div>
+            <div className="button-center justify-center flex gap-2">
+                <Link
+                    href="/Shipping/Contact"
+                    className="bg-[#7800B0] text-white px-6 py-3 rounded-full text-sm font-medium hover:bg-[#5e0080] transition duration-300 inline-flex items-center justify-center"
+                >
+                    Get Started
+                </Link>
+                <button className="bg-transparent border border-[#7800B0] text-[#7800B0] px-6 py-3 rounded-full text-sm font-medium hover:bg-[#7800B0] hover:text-white transition duration-300 rounded-full">
+                    <FiPhone className="inline mr-2" />
+                    (866) 782-7519
+                </button>
+            </div>
+
+
+            <div className="relative w-full">
+                {/* Full-width Image */}
+                <Image
+                    src={imageSrc}
+                    alt={imageAlt}
+                    width={1920} // Adjust to the typical width of your images, e.g. 1920 for full screen
+                    height={600} // Adjust height to match your design/aspect ratio
+                    className="w-screen relative z-10 -mb-20 object-cover"
+                    style={{ height: "auto" }} // Optional, helps with responsiveness
+                    priority // Use this if it's above the fold, remove if not
+                />
+
+                {/* Purple bar overlapping at bottom */}
+                <div className="absolute inset-x-0 bottom-0 max-md:bottom-5 h-[40px] sm:h-[70px] lg:h-[100px] 2xl:h-[120px] bg-[#7800B0] shadow-lg z-0 -mb-8 sm:-mb-10 md:-mb-1 " />
+            </div>
+        </div>
+    );
+};
+
+export default NewCarHero;

@@ -1,0 +1,195 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { fetchAllListings } from "@/lib/api";
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
+
+type MakeOption = { label: string; count: number };
+
+export const MAKES: MakeOption[] = [
+  { label: "Acura", count: 1059 },
+  { label: "Alfa Romeo", count: 160 },
+  { label: "Aston Martin", count: 11 },
+  { label: "Audi", count: 1310 },
+  { label: "Bently", count: 160 }, // note: data says Bently
+  { label: "BMW", count: 2660 },
+  { label: "Buick", count: 437 },
+  { label: "Cadillac", count: 942 },
+  { label: "Chevrolet", count: 2359 },
+  { label: "Chrysler", count: 1 },
+  { label: "Dodge", count: 778 },
+  { label: "Ferrari", count: 2 },
+  { label: "Fisker", count: 7 },
+  { label: "Ford", count: 2566 },
+  { label: "Genesis", count: 142 },
+  { label: "Honda", count: 142 },
+];
+
+// Basic models map for each make - used by Model dropdown in the listing page
+export const MODELS: Record<string, string[]> = {
+  Acura: ["MDX", "RDX", "TLX", "Integra"],
+  "Alfa Romeo": ["Giulia", "Stelvio"],
+  "Aston Martin": ["DB11", "Vantage"],
+  Audi: ["A4", "A6", "Q5", "Q7"],
+  Bently: ["Continental"],
+  BMW: ["3 Series", "5 Series", "X3", "X5"],
+  Buick: ["Enclave", "Encore"],
+  Cadillac: ["Escalade", "XT5"],
+  Chevrolet: ["Equinox", "Tahoe", "Malibu", "Camaro"],
+  Chrysler: ["300"],
+  Dodge: ["Charger", "Challenger", "Durango"],
+  Ferrari: ["488", "Portofino"],
+  Fisker: ["Ocean"],
+  Ford: ["F-150", "Escape", "Explorer", "Mustang"],
+  Genesis: ["G70", "G80"],
+  Honda: ["Accord", "Civic", "CR-V", "Pilot"],
+  Mazda: ["CX-5", "Mazda3", "CX-9"],
+  Nissan: ["Altima", "Rogue", "Sentra"],
+  Toyota: ["Camry", "Corolla", "RAV4", "Highlander"],
+};
+
+type Props = {
+  value: string[];                    // selected makes, e.g. ["Toyota","Ford"]
+  onChange: (vals: string[]) => void; // setter from parent
+};
+
+export default function Make({ value, onChange }: Props) {
+  const [open, setOpen] = useState<boolean>(false);
+  const [availableMakes, setAvailableMakes] = useState<MakeOption[] | null>(null);
+  // Local selection is applied only when user clicks Apply
+  const [localSelected, setLocalSelected] = useState<string[]>(value ?? []);
+
+  // Keep local selection in sync when parent value changes
+  useEffect(() => {
+    setLocalSelected(value ?? []);
+  }, [value]);
+
+  useEffect(() => {
+    let mounted = true;
+    async function load() {
+      try {
+        const res = await fetchAllListings();
+        if (!mounted || !Array.isArray(res)) return;
+        const listings = res as Array<Record<string, unknown>>;
+        const map = new Map<string, number>();
+        listings.forEach((r) => {
+          const mk = r?.make ? String(r.make) : null;
+          if (mk) map.set(mk, (map.get(mk) || 0) + 1);
+        });
+        const list: MakeOption[] = Array.from(map.entries()).map(([label, count]) => ({ label, count }));
+        list.sort((a, b) => b.count - a.count);
+        if (mounted) setAvailableMakes(list);
+      } catch (e) {
+        // fail silently and keep using static MAKES
+        console.error("Failed to populate makes:", e);
+      }
+    }
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const toggle = (label: string) => {
+    if (localSelected.includes(label)) {
+      setLocalSelected(localSelected.filter((v) => v !== label));
+    } else {
+      setLocalSelected([...localSelected, label]);
+    }
+  };
+
+  function applyFilter() {
+    onChange(localSelected);
+  }
+
+  function clearFilter() {
+    setLocalSelected([]);
+    onChange([]);
+  }
+
+  return (
+    <div className="border-b border-gray-200 pb-4 bg-white">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="flex items-center justify-between w-full text-left"
+        type="button"
+      >
+        <span className="font-medium text-black text-lg">Make</span>
+        <ChevronDownIcon
+          className={`h-5 w-5 text-black transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      {open && (
+        <div className="mt-2">
+          {(availableMakes ?? MAKES).map((option) => {
+            const checked = localSelected.includes(option.label);
+            return (
+              <label
+                key={option.label}
+                className="flex items-center cursor-pointer gap-3 mb-1.5 group select-none pl-0.5"
+              >
+                <span className="relative flex items-center justify-center w-6 h-6">
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggle(option.label)}
+                    className="peer appearance-none w-6 h-6 rounded-md border-2 border-gray-300 bg-white checked:bg-white checked:border-[#7800B0] focus:ring-0 transition-all"
+                    aria-label={`Select ${option.label}`}
+                  />
+                  <svg
+                    className="pointer-events-none absolute left-1 top-1 w-4 h-4 text-[#7800B0] opacity-0 peer-checked:opacity-100"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="4,10 8,15 16,6" />
+                  </svg>
+                </span>
+                <span className="text-[16px] font-normal text-black">
+                  {option.label}{" "}
+                  <span className="text-[15px] text-gray-600 font-normal">
+                    ({option.count.toLocaleString()})
+                  </span>
+                </span>
+              </label>
+            );
+          })}
+
+          {localSelected.length > 0 && (
+            <button
+              type="button"
+              onClick={clearFilter}
+              className="mt-2 text-sm text-[#7800B0] underline"
+            >
+              Clear
+            </button>
+          )}
+
+          {/* Apply / Clear buttons */}
+          <div className="mt-3 flex gap-3 px-0">
+            <button
+              type="button"
+              onClick={clearFilter}
+              className="flex-1 h-10 rounded-md border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={applyFilter}
+              className="flex-1 h-10 rounded-md bg-[#7800B0] text-white text-sm hover:bg-transparent border border-[#7800B0] hover:text-[#7800B0] transition-colors"
+            >
+              Apply
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+

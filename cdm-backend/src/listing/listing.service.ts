@@ -1,0 +1,260 @@
+import { Injectable, ConflictException, InternalServerErrorException } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { Prisma } from '@prisma/client';
+import { CreateListingDto } from './dto/create-listing.dto';
+import { UpdateListingDto } from './dto/update-listing.dto';
+
+@Injectable()
+export class ListingService {
+  constructor(private prisma: PrismaService, private notifications: NotificationsService) { }
+
+  async create(dealerId: string, dto: CreateListingDto) {
+    // Create the listing first (no images stored on the listing table anymore)
+    let listing;
+    try {
+      listing = await this.prisma.listing.create({
+        data: {
+          dealerId,
+          year: dto.year,
+          make: dto.make,
+          model: dto.model,
+          trim: dto.trim,
+          type: dto.type,
+          engine: dto.engine,
+          description: dto.description,
+          price: dto.price,
+          mileage: dto.mileage,
+          stockNumber: dto.stockNumber,
+          address: dto.address,
+          zip: dto.zip,
+          exteriorColor: dto.exteriorColor,
+          interiorColor: dto.interiorColor,
+          transmission: dto.transmission,
+          fuelType: dto.fuelType,
+          condition: dto.condition,
+          vin: dto.vin,
+          locationCity: dto.locationCity,
+          locationState: dto.locationState,
+          locationCountry: dto.locationCountry,
+          status: dto.status ?? 'Active',
+
+        },
+      });
+    } catch (error: any) {
+      // Catch Prisma unique constraint error and return a friendly 409
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const fields = (error.meta?.target as string[]) || [];
+        const targetStr = fields.join(' ').toLowerCase();
+        if (fields.includes('vin') || targetStr.includes('vin')) {
+          throw new ConflictException('VIN is already listed');
+        }
+        // handle stockNumber unique constraint more gracefully
+        if (fields.includes('stockNumber') || targetStr.includes('stock')) {
+          throw new ConflictException('Stock number already exists');
+        }
+      }
+      throw new InternalServerErrorException('Failed to create listing');
+    }
+
+    // If images were provided, insert them into the ListingImage (vehicle_images) table
+    if (dto.images && Array.isArray(dto.images) && dto.images.length > 0) {
+      const imageData = dto.images.map((url, idx) => ({
+        listingId: listing.id,
+        imageUrl: url,
+        sortOrder: idx,
+      }));
+
+      // Use createMany to insert all image records
+      await this.prisma.listingImage.createMany({ data: imageData });
+    }
+
+    // Return the listing including images ordered by sortOrder
+    const full = await this.prisma.listing.findUnique({
+      where: { id: listing.id },
+      include: { dealer: true, images: { orderBy: { sortOrder: 'asc' } } },
+    });
+
+    // Notify admin about new listing and also notify the seller (owner) as confirmation
+    try {
+      // Seller notification (recipientId)
+      await this.notifications.createNotification({
+        recipientId: full?.dealerId,
+        type: 'listing.create',
+        message: `Your listing was created: ${full?.year} ${full?.make} ${full?.model}`,
+        data: { listingId: full?.id },
+        actorId: full?.dealerId,
+      });
+    } catch (e) {
+      console.warn('Failed to create seller listing notification', e);
+    }
+
+    try {
+      // Admin notification
+      await this.notifications.createNotification({
+        recipientRole: 'ADMIN',
+        type: 'listing.create',
+        message: `New listing by ${full?.dealer?.name || full?.dealer?.email}: ${full?.year} ${full?.make} ${full?.model}`,
+        data: { listingId: full?.id, dealerId: full?.dealerId },
+        actorId: full?.dealerId,
+      });
+    } catch (e) {
+      console.warn('Failed to create admin listing notification', e);
+    }
+
+    // Notify buyers (role-based) about new listing
+    try {
+      await this.notifications.createNotification({
+        recipientRole: 'BUYER',
+        type: 'listing.create',
+        message: `New vehicle listed: ${full?.year} ${full?.make} ${full?.model}`,
+        data: { listingId: full?.id, dealerId: full?.dealerId },
+        actorId: full?.dealerId,
+      });
+    } catch (e) {
+      console.warn('Failed to create buyer listing notification', e);
+    }
+
+    return full;
+  }
+
+  async findAll() {
+    return this.prisma.listing.findMany({
+      where: { status: 'Active' },
+      include: { dealer: true, images: { orderBy: { sortOrder: 'asc' } } },
+    });
+  }
+
+  // Admin: return all listings regardless of status
+  async findAllAdmin() {
+    return this.prisma.listing.findMany({
+      include: { dealer: true, images: { orderBy: { sortOrder: 'asc' } } },
+    });
+  }
+
+  async findByDealer(dealerId: string) {
+    return this.prisma.listing.findMany({
+      where: { dealerId },
+      include: { images: { orderBy: { sortOrder: 'asc' } } },
+    });
+  }
+
+  // Check if user (buyer) is linked to this dealer
+  async isLinkedBuyer(userId: string, dealerId: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    return user?.dealer_id === dealerId;
+  }
+
+  // Get dealer id for a linked buyer
+  async getDealerIdForBuyer(buyerId: string): Promise<string | null> {
+    const user = await this.prisma.user.findUnique({ where: { id: buyerId } });
+    return user?.dealer_id || null;
+  }
+
+  async findOne(id: string) {
+    // Public method - only return Active listings
+    return this.prisma.listing.findFirst({
+      where: {
+        id,
+        status: 'Active'
+      },
+      include: { dealer: true, images: { orderBy: { sortOrder: 'asc' } } },
+    });
+  }
+
+  async update(id: string, dto: UpdateListingDto) {
+    // Remove undefined fields so PATCH works
+    const data = Object.fromEntries(
+      Object.entries(dto).filter(([, v]) => v !== undefined),
+    );
+
+    // Handle images array specially: transform string[] -> Prisma nested update input
+    if (Object.prototype.hasOwnProperty.call(data, 'images')) {
+      const images = (data as any).images as string[] | undefined;
+      // remove raw images from the scalar data so we don't pass string[] directly
+      delete (data as any).images;
+
+      if (images && Array.isArray(images)) {
+        const imagesNested: Prisma.ListingImageUpdateManyWithoutListingNestedInput = {
+          // delete all existing related images
+          deleteMany: {},
+          // create new images preserving order via sortOrder
+          create: images.map((url, idx) => ({ imageUrl: url, sortOrder: idx })),
+        };
+
+        (data as any).images = imagesNested;
+      }
+    }
+
+    const updated = await this.prisma.listing.update({
+      where: { id },
+      data,
+      include: { dealer: true, images: { orderBy: { sortOrder: 'asc' } } },
+    });
+
+    // Notify the seller that their listing was updated
+    try {
+      await this.notifications.createNotification({
+        recipientId: updated?.dealerId,
+        type: 'listing.update',
+        message: `Your listing was updated: ${updated?.year} ${updated?.make} ${updated?.model}`,
+        data: { listingId: updated?.id },
+        actorId: updated?.dealerId,
+      });
+    } catch (e) {
+      console.warn('Failed to create seller listing update notification', e);
+    }
+
+    // Notify admins about the listing update
+    try {
+      await this.notifications.createNotification({
+        recipientRole: 'ADMIN',
+        type: 'listing.update',
+        message: `Listing updated by ${updated?.dealer?.name || updated?.dealer?.email}: ${updated?.year} ${updated?.make} ${updated?.model}`,
+        data: { listingId: updated?.id, dealerId: updated?.dealerId },
+        actorId: updated?.dealerId,
+      });
+    } catch (e) {
+      console.warn('Failed to create admin listing update notification', e);
+    }
+
+    return updated;
+  }
+
+  async archive(id: string) {
+    return this.prisma.listing.update({
+      where: { id },
+      data: { status: 'Archived' },
+      include: { images: { orderBy: { sortOrder: 'asc' } } },
+    });
+  }
+
+  async activate(id: string) {
+    return this.prisma.listing.update({
+      where: { id },
+      data: { status: 'Active' },
+      include: { images: { orderBy: { sortOrder: 'asc' } } },
+    });
+  }
+
+  async markAsSold(id: string) {
+    return this.prisma.listing.update({
+      where: { id },
+      data: { status: 'Sold' },
+      include: { images: { orderBy: { sortOrder: 'asc' } } },
+    });
+  }
+
+  async delete(id: string) {
+    return this.prisma.listing.delete({
+      where: { id },
+      include: { images: { orderBy: { sortOrder: 'asc' } } },
+    });
+  }
+  async findOneById(id: string) {
+    return this.prisma.listing.findFirst({
+      where: { id },
+      include: { dealer: true, images: { orderBy: { sortOrder: 'asc' } } },
+    });
+  }
+}

@@ -1,0 +1,720 @@
+// src/lib/api.ts
+import { supabase } from './supabaseClient';
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL as string;
+
+// Helper to get authorization headers with fresh session
+async function getAuthHeaders() {
+  // Force refresh to get current session
+  const { data: { session }, error } = await supabase.auth.getSession();
+
+  if (error) {
+    console.error('Error getting session:', error);
+  }
+
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+  };
+
+  if (session?.access_token) {
+    headers['Authorization'] = `Bearer ${session.access_token}`;
+  } else {
+    console.warn('No access token available for API request');
+  }
+
+  return headers;
+}// REGISTER — show the server's exact message (no merging)
+export async function registerDealer(data: {
+  name: string;
+  email: string;
+  password: string;
+  phone?: string;
+  role?: string;
+  isDealer?: boolean;
+}) {
+  const res = await fetch(`${API_URL}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(data),
+  });
+
+  const contentType = res.headers.get('content-type') || '';
+  const bodyText = await res.text();
+  let bodyJson: any = null;
+  if (bodyText && contentType.includes('application/json')) {
+    try { bodyJson = JSON.parse(bodyText); } catch {/* ignore parse errors */ }
+  }
+
+  if (!res.ok) {
+    // If the backend sends an error with a message, pass it directly to the frontend
+    let msg =
+      (bodyJson && (Array.isArray(bodyJson.message) ? bodyJson.message[0] : bodyJson.message)) ||
+      (bodyJson && bodyJson.error) ||
+      bodyText ||
+      '';
+
+    // Handle conflict errors more precisely if no message is present
+    if (res.status === 409 && !msg) msg = 'Email, phone, or dealer name is already taken';
+    if (!msg) msg = `Registration failed (${res.status})`;
+
+    const err: any = new Error(msg);
+    err.status = res.status;
+    err.data = bodyJson ?? bodyText;
+    throw err;
+  }
+
+  return bodyJson ?? { ok: true };
+}
+
+
+
+// LOGIN -> server sets HTTP-only cookie
+export async function loginDealer(data: { email: string; password: string }) {
+  const res = await fetch(`${API_URL}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include', // <-- IMPORTANT
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json(); // { ok: true, user: {...} } (no token needed)
+}
+
+// LOGOUT -> clear HTTP-only cookie
+export async function logoutDealer() {
+  const res = await fetch(`${API_URL}/auth/logout`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// GET DEALER PROFILE (token-based)
+export async function getDealerProfile() {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  try {
+    const res = await fetch(`${apiUrl}/dealer/profile`, {
+      method: 'GET',
+      credentials: 'include',
+      headers,
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(text || `Failed to fetch profile (${res.status})`);
+    }
+
+    const data = await res.json();
+    return { ...data, logo: data.profileImage || "" };
+  } catch (err: any) {
+    console.error('Error in getDealerProfile:', err?.message || err);
+    throw err;
+  }
+}
+
+// UPDATE DEALER PROFILE (token-based)
+export async function updateDealerProfile(data: any) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/dealer/profile`, {
+    method: 'PATCH',
+    headers,
+    credentials: 'include',
+    body: JSON.stringify(data),
+  });
+
+  // Read response once
+  const contentType = res.headers.get('content-type') || '';
+  const bodyText = await res.text();
+
+  if (res.ok) {
+    return bodyText ? JSON.parse(bodyText) : { ok: true };
+  }
+
+  // Parse error message
+  let message = bodyText;
+  if (contentType.includes('application/json')) {
+    try {
+      const json = JSON.parse(bodyText);
+      message = json.message || json.error || bodyText;
+    } catch (e) {
+      /* fallback */
+    }
+  }
+
+  const err = new Error(message);
+  err.status = res.status;
+  err.response = bodyText;
+  throw err;
+}
+
+// CREATE LISTING (token-based)
+export async function submitListing(data: any) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/listing`, {
+    method: "POST",
+    headers,
+    credentials: 'include',
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// PUBLIC: ALL LISTINGS
+export async function fetchAllListings() {
+  const res = await fetch(`${API_URL}/listing`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// FAVORITES (buyer-only)
+export async function fetchMyFavorites() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/favorites/my`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(txt || `Failed to fetch favorites (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function createFavorite(listingId: string) {
+  const headers = await getAuthHeaders();
+  // Also send listingId as a header in case body parsing fails on some clients
+  headers['x-listing-id'] = listingId;
+  const res = await fetch(`${API_URL}/favorites`, {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify({ listingId }),
+  });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(txt || `Failed to create favorite (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function removeFavoriteByListing(listingId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/favorites/listing/${listingId}`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(txt || `Failed to remove favorite (${res.status})`);
+  }
+  return res.json();
+}
+
+// PUBLIC: SINGLE LISTING
+export async function fetchListingById(id: string) {
+  const res = await fetch(`${API_URL}/listing/${id}`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// MY LISTINGS (token-based)
+export async function fetchMyListings() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/listing/my-listings`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// DELETE LISTING (token-based)
+export async function deleteListing(id: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/listing/${id}`, {
+    method: "DELETE",
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// UPDATE LISTING (token-based)
+export async function updateListing(id: string, data: any) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/listing/${id}`, {
+    method: "PATCH",
+    headers,
+    credentials: 'include',
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// PUBLIC: SINGLE DEALER PROFILE (public, no auth)
+export async function fetchDealerPublicProfile(id: string) {
+  const res = await fetch(`${API_URL}/dealer/public/${id}`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    cache: 'no-store', // always fetch fresh data
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    let message = text;
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      try {
+        const json = JSON.parse(text);
+        message = json.message || json.error || text;
+      } catch { /* ignore parse errors */ }
+    }
+    const err = new Error(message);
+    err.status = res.status;
+    throw err;
+  }
+
+  return res.json();
+}
+
+// Lead Submit
+export async function createLead(data: { email: string; phone?: string; name?: string; listingId: string; dealerId: string; postCode?: string; message?: string }) {
+  const res = await fetch(`${API_URL}/leads/submit`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(data),
+  });
+
+  if (!res.ok) {
+    // If the request failed, throw an error with the message returned from the response
+    const bodyText = await res.text(); // Read response as text
+    throw new Error(bodyText); // Throw the error message
+  }
+
+  // If the response is successful, parse and return JSON
+  return await res.json();
+}
+
+// GET DEALER LEADS (token-based, protected route)
+export async function fetchDealerLeads() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/leads/my-leads`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+
+  if (!res.ok) {
+    const bodyText = await res.text();
+    throw new Error(bodyText);
+  }
+
+  return await res.json();
+}
+
+// Fetch financing leads for a dealer (uses auth headers)
+export async function fetchDealerFinanceEstimates(dealerId: string) {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/finance-estimates/dealer/${dealerId}`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `Failed to fetch finance estimates (${res.status})`);
+  }
+
+  const json = await res.json();
+  return json.data || [];
+}
+
+// Fetch all finance estimates (admin)
+export async function fetchAllFinanceEstimates() {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/finance-estimates`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `Failed to fetch finance estimates (${res.status})`);
+  }
+
+  const json = await res.json();
+  return json.data || [];
+}
+
+// DELETE LEAD (token-based)
+export async function deleteLead(id: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/leads/${id}`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `Failed to delete lead (${res.status})`);
+  }
+  return res.json();
+}
+
+// ACTIVATE LISTING (token-based)
+export async function activateListing(id: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/listing/${id}/activate`, {
+    method: "PATCH",
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// DEACTIVATE LISTING (token-based)
+export async function archiveListing(id: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/listing/${id}/archive`, {
+    method: "PATCH",
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function markListingAsSold(id: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/listing/${id}/sold`, {
+    method: "PATCH",
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ADMIN: Get all users (admin-only)
+export async function getAdminUsers() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/admin/users`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// AUTHENTICATED: Get users (optionally filtered by role) — reads from `users` table
+export async function getUsersByRole(role?: string) {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const query = role ? `?role=${encodeURIComponent(role)}` : '';
+  const res = await fetch(`${apiUrl}/users${query}`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// INVITES: Dealer creates invite for a buyer
+export async function createInvite(buyerId: string, message?: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/invites`, {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify({ buyerId, message }),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// Get invites received by current authenticated user
+export async function getReceivedInvites() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/invites/received`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// Accept an invite (buyer)
+export async function acceptInvite(inviteId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/invites/${inviteId}/accept`, {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// INVITES: Get invites sent by current dealer
+export async function getSentInvites() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/invites/sent`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ADMIN: Notifications (token-based)
+export async function getAdminNotifications() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/admin/notifications`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(txt || `Failed to fetch notifications (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function markNotificationRead(notificationId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/admin/notifications/${notificationId}/read`, {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function deleteAdminNotification(notificationId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/admin/notifications/${notificationId}`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function clearAdminNotifications() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/admin/notifications`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// Dealer (current user) notifications
+export async function getMyNotifications() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/notifications`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(txt || `Failed to fetch notifications (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function markMyNotificationRead(notificationId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/notifications/${notificationId}/read`, {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function deleteMyNotification(notificationId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/notifications/${notificationId}`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function clearMyNotifications() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/notifications`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ADMIN: Get users count by roles
+export async function getAdminUsersCount() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/admin/users/count`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ADMIN: Get all listings (admin-only)
+export async function getAdminListings() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/admin/listings`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ADMIN: Get all leads (admin-only)
+export async function getAdminLeads() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/admin/leads`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ADMIN: Get listing by id (admin-only)
+export async function getAdminListingById(id: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/admin/listings/${id}`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ADMIN: Delete user (admin-only)
+export async function deleteAdminUser(id: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/admin/users/${id}`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(txt || `Failed to delete user (${res.status})`);
+  }
+  return res.json();
+}
+
+// TRADE-IN: Submit trade-in request
+export async function submitTradeIn(data: {
+  stateOfRegistration: string;
+  licensePlateOrVin: string;
+  zipCode: string;
+  year: number;
+  make: string;
+  model: string;
+  vin: string;
+  trim?: string;
+  mileage: number;
+  mileageConfirmed: boolean;
+  exteriorColor?: string;
+  options: string[];
+  ownershipStatus: string;
+  accidentHistory: string;
+  carCondition: string;
+  tireCondition: string;
+  wheelDamage: boolean;
+  mechanicalDefects: boolean;
+  drivingIssues: boolean;
+  exteriorDamage: boolean;
+  windshieldIssues: boolean;
+  aftermarketParts: boolean;
+  smokedIn: boolean;
+  numberOfKeys: string;
+  considerTradeIn: boolean;
+  interestedIn: string[];
+  lookingFor?: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  email: string;
+}) {
+  const res = await fetch(`${API_URL}/trade-in`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(data),
+  });
+
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(txt || `Failed to submit trade-in request (${res.status})`);
+  }
+
+  return res.json();
+}
+
+// FETCH TRADE-INS (admin/dealer view)
+export async function fetchTradeIns() {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/trade-in`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(txt || `Failed to fetch trade-ins (${res.status})`);
+  }
+
+  return res.json();
+}

@@ -1,0 +1,120 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { User, Session } from '@supabase/supabase-js';
+import { supabase } from '@/lib/supabaseClient';
+
+interface AuthContextType {
+    user: User | null;
+    session: Session | null;
+    loading: boolean;
+    profile?: any | null;
+}
+
+const AuthContext = createContext<AuthContextType>({
+    user: null,
+    session: null,
+    loading: true,
+});
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+    const [user, setUser] = useState<User | null>(null);
+    const [session, setSession] = useState<Session | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [profile, setProfile] = useState<any | null>(null);
+
+    useEffect(() => {
+        // Get initial session
+        supabase.auth.getSession().then(async ({ data: { session } }) => {
+            setSession(session);
+            setUser(session?.user ?? null);
+            setLoading(false);
+
+            // If we have a logged-in user, load their backend profile (role, flags)
+            if (session?.user) {
+                await ensureProfileExistsAndLoad(session.user, session.access_token);
+            }
+        });
+
+        // Subscribe to auth state changes
+        const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+            setSession(session);
+            setUser(session?.user ?? null);
+            setLoading(false);
+
+            // Ensure profile exists on sign in and load it
+            if (event === 'SIGNED_IN' && session?.user) {
+                await ensureProfileExistsAndLoad(session.user, session.access_token);
+            }
+        });
+
+        return () => subscription.unsubscribe();
+    }, []);
+
+    // Helper to ensure profile exists in backend
+    // Ensure profile exists on backend and load it into `profile` state
+    async function ensureProfileExistsAndLoad(user: User, accessToken: string) {
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+
+            // Try to GET the profile first (dealer endpoint returns role/isDealer)
+            const getResponse = await fetch(`${apiUrl}/dealer/profile`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${accessToken}`,
+                },
+            });
+
+            if (getResponse.ok) {
+                const data = await getResponse.json();
+                setProfile(data);
+                return;
+            }
+
+            // If profile not found, create it using metadata (but do NOT force everyone to be SELLER)
+            if (getResponse.status === 404 || !getResponse.ok) {
+                const profileData: any = {
+                    id: user.id,
+                    email: user.email,
+                    name: user.user_metadata?.name || user.email?.split('@')[0] || 'User',
+                    is_dealer: user.user_metadata?.is_dealer !== undefined ? Boolean(user.user_metadata?.is_dealer) : false,
+                    role: (user.user_metadata?.user_type as string) || 'BUYER',
+                    phone: user.user_metadata?.phone || null,
+                };
+
+                const createResponse = await fetch(`${apiUrl}/users/profile`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${accessToken}`,
+                    },
+                    body: JSON.stringify(profileData),
+                });
+
+                if (createResponse.ok) {
+                    const created = await createResponse.json();
+                    setProfile(created);
+                    return;
+                } else {
+                    console.error('Failed to create profile:', await createResponse.text());
+                }
+            }
+        } catch (error) {
+            console.error('Error ensuring/loading profile:', error);
+        }
+    }
+
+    return (
+        <AuthContext.Provider value={{ user, session, loading, profile }}>
+            {children}
+        </AuthContext.Provider>
+    );
+}
+
+export function useAuth() {
+    const context = useContext(AuthContext);
+    if (context === undefined) {
+        throw new Error('useAuth must be used within an AuthProvider');
+    }
+    return context;
+}

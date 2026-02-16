@@ -1,0 +1,156 @@
+"use client";
+import { useEffect, useState } from "react";
+import { Search, ChevronDown } from "lucide-react";
+import { MdEdit } from "react-icons/md";
+import { RiDeleteBin6Fill } from "react-icons/ri";
+import { getAdminUsers, getAdminUsersCount, deleteAdminUser } from "@/lib/api";
+
+export default function UserManagement() {
+  const [users, setUsers] = useState<any[]>([]);
+  const [counts, setCounts] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    async function loadUsers() {
+      setLoading(true);
+      try {
+        const [u, c] = await Promise.all([getAdminUsers(), getAdminUsersCount()]);
+        if (!mounted) return;
+        setUsers(u || []);
+        setCounts(c || {});
+      } catch (err: any) {
+        console.error("Failed to load admin users:", err);
+        alert("Failed to load users: " + (err.message || err));
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+    loadUsers();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Exposed loader so other actions (delete) can refresh the list
+  async function reloadUsers() {
+    setLoading(true);
+    try {
+      const [u, c] = await Promise.all([getAdminUsers(), getAdminUsersCount()]);
+      setUsers(u || []);
+      setCounts(c || {});
+    } catch (err: any) {
+      console.error("Failed to reload admin users:", err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="flex-1 p-6">
+      <div className="flex items-center justify-between gap-5 mb-6">
+        <div className="relative w-full">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-700 w-4 h-4" />
+          <input placeholder="Search" className="pl-10 text-black w-full  border-2 border-[#EEEEEE] bg-[#F8F8F8] p-2 rounded-xl" />
+        </div>
+
+        <div className="flex items-center space-x-2">
+          <button className="flex items-center space-x-2 bg-transparent">
+            <span className="text-sm text-black font-bold whitespace-nowrap">Sort by</span>
+            <ChevronDown className="w-4 h-4 text-black font-bold" />
+          </button>
+        </div>
+      </div>
+
+      {/* <div className="mb-6">
+        <h2 className="text-lg font-medium text-gray-900">User Overview</h2>
+        <div className="mt-3 flex gap-4">
+          <div className="bg-white p-4 rounded-lg shadow-sm">
+            <div className="text-sm text-gray-500">Sellers</div>
+            <div className="text-2xl font-bold">{counts ? counts.sellers ?? 0 : "—"}</div>
+          </div>
+          <div className="bg-white p-4 rounded-lg shadow-sm">
+            <div className="text-sm text-gray-500">Buyers</div>
+            <div className="text-2xl font-bold">{counts ? counts.buyers ?? 0 : "—"}</div>
+          </div>
+          <div className="bg-white p-4 rounded-lg shadow-sm">
+            <div className="text-sm text-gray-500">Admins</div>
+            <div className="text-2xl font-bold">{counts ? counts.admins ?? 0 : "—"}</div>
+          </div>
+        </div>
+      </div> */}
+
+      <div className="bg-[#F8F8F8] rounded-lg border border-gray-200">
+        <div className="px-6 py-4 border-b border-gray-200">
+          <h2 className="text-lg font-medium text-gray-900">User List</h2>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-[#EFF4FA]">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Name</th>
+                <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Email</th>
+                <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Role</th>
+                <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Joined</th>
+                {/* <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Status</th> */}
+                <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="bg-[#F8F8F8] divide-y divide-gray-200">
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center">Loading...</td>
+                </tr>
+              ) : users.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center">No users found.</td>
+                </tr>
+              ) : (
+                users.map((u) => (
+                  <tr key={u.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{u.name || u.fullName || u.email}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{u.email}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{u.role}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}</td>
+                    {/* <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`inline-flex px-2 py-1 text-sm font-semibold rounded-full ${u.isDealer ? 'text-[#81C926]' : 'text-[#FF5733]'}`}>
+                        {u.isDealer ? 'Dealer' : 'User'}
+                      </span>
+                    </td> */}
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <div className="flex items-center space-x-2">
+                        <button className="p-1">
+                          <MdEdit className="w-6 h-6 text-[#444444] hover:text-gray-400" />
+                        </button>
+                        <button
+                          className="p-1"
+                          onClick={async () => {
+                            const confirmed = window.confirm(
+                              `Delete user ${u.email || u.name || u.id}? This action cannot be undone.`
+                            );
+                            if (!confirmed) return;
+                            try {
+                              await deleteAdminUser(u.id);
+                              await reloadUsers();
+                              alert("User deleted");
+                            } catch (err: any) {
+                              console.error("Failed to delete user:", err);
+                              alert("Failed to delete user: " + (err.message || err));
+                            }
+                          }}
+                        >
+                          <RiDeleteBin6Fill className="w-6 h-6 text-[#444444] hover:text-red-600" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

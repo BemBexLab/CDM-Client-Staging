@@ -1,0 +1,242 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Dealer {
+  id               String            @id @default(uuid())
+  name             String
+  email            String            @unique
+  password         String            @default("")
+  phone            String?
+  adress           String?
+  role             Role              @default(BUYER)
+  createdAt        DateTime          @default(now()) @map("created_at")
+  lastLogin        DateTime          @default(now()) @map("last_login")
+  profilePicture   String?           @map("profile_picture")
+  sftpUsername     String?           @unique @map("sftp_username")
+  sftpPassword     String?           @map("sftp_password")
+  leads            Lead[]
+  favorites        Favorite[]
+  financeEstimates FinanceEstimate[]
+  notifications    Notification[]
+  listings         Listing[]
+  invites          Invite[]
+
+  @@map("dealers")
+}
+
+model User {
+  id             String   @id @default(uuid())
+  name           String
+  email          String   @unique
+  password       String   @default("")
+  phone          String?
+  role           Role     @default(BUYER)
+  createdAt      DateTime @default(now()) @map("created_at")
+  lastLogin      DateTime @default(now()) @map("last_login")
+  profilePicture String?  @map("profile_picture")
+  dealer_id      String?
+  invites        Invite[]
+
+  @@map("users")
+}
+
+model Listing {
+  id               String            @id @default(uuid())
+  dealerId         String
+  year             Int
+  make             String
+  model            String
+  trim             String?
+  type             String?
+  engine           String?
+  description      String?
+  price            Float
+  mileage          Int?
+  address          String?           @map("address")
+  zip              String?           @map("zip")
+  
+  exteriorColor    String?           @map("exterior_color")
+  interiorColor    String?           @map("interior_color")
+  transmission     String?           @map("transmission")
+  fuelType         String?           @map("fuel_type")
+  condition        String?
+  vin              String? @unique
+  stockNumber      String? @unique
+  locationCity     String?
+  locationState    String?
+  locationCountry  String?           @default("USA")
+  status           ListingStatus     @default(Active)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  leads            Lead[]
+  favorites        Favorite[]
+  financeEstimates FinanceEstimate[]
+  images           ListingImage[]
+  dealer           Dealer            @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+
+  @@map("vehicles")
+}
+
+model Lead {
+  id        String   @id @default(uuid())
+  email     String
+  phone     String?
+  name      String?
+  listingId String
+  dealerId  String
+  createdAt DateTime @default(now())
+  message   String?
+  postCode  String?
+  dealer    Dealer   @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+}
+
+model ListingImage {
+  id        String  @id @default(uuid())
+  listingId String  @map("car_id")
+  imageUrl  String  @map("image_url")
+  sortOrder Int     @default(0) @map("sort_order")
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@map("vehicle_images")
+}
+
+model Contact {
+  id        String   @id @default(uuid())
+  firstName String   @map("first_name")
+  lastName  String?  @map("last_name")
+  phone     String?
+  email     String
+  message   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("contacts")
+}
+
+model Favorite {
+  id        String   @id @default(uuid())
+  buyerId   String   @map("buyer_id")
+  listingId String   @map("listing_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  buyer     Dealer   @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@map("favorites")
+}
+
+model Notification {
+  id            String   @id @default(uuid())
+  recipientId   String?  @map("recipient_id")
+  recipientRole Role?    @map("recipient_role")
+  type          String
+  message       String
+  data          Json?
+  read          Boolean  @default(false)
+  actorId       String?  @map("actor_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  recipient     Dealer?  @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+model FinanceEstimate {
+  id                String   @id @default(uuid())
+  listingId         String
+  dealerId          String?
+  name              String
+  email             String
+  phone             String?
+  postcode          String?
+  message           String?
+  carPrice          Float
+  downPaymentAmount Float
+  downPaymentType   String
+  tradeInValue      Float
+  amountOwed        Float
+  loanTermMonths    Int
+  creditScoreLabel  String
+  estimatedApr      Float
+  monthlyPayment    Float
+  createdAt         DateTime @default(now())
+  dealer            Dealer?  @relation(fields: [dealerId], references: [id])
+  listing           Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@map("finance_estimates")
+}
+
+enum Role {
+  BUYER
+  SELLER
+  ADMIN
+}
+
+model TradeInMyCar {
+  id                     String   @id @default(uuid())
+  stateOfRegistration    String   @map("state_of_registration")
+  licensePlateOrVin      String   @map("license_plate_or_vin")
+  zipCode                String   @map("zip_code")
+  year                   Int
+  make                   String
+  model                  String
+  vin                    String
+  trim                   String?
+  mileage                Int
+  mileageConfirmed       Boolean  @default(false) @map("mileage_confirmed")
+  exteriorColor          String?  @map("exterior_color")
+  options                String[] @default([])
+  ownershipStatus        String   @map("ownership_status")
+  accidentHistory        String   @map("accident_history")
+  carCondition           String   @map("car_condition")
+  tireCondition          String   @map("tire_condition")
+  wheelDamage            Boolean  @default(false) @map("wheel_damage")
+  mechanicalDefects      Boolean  @default(false) @map("mechanical_defects")
+  drivingIssues          Boolean  @default(false) @map("driving_issues")
+  exteriorDamage         Boolean  @default(false) @map("exterior_damage")
+  windshieldIssues       Boolean  @default(false) @map("windshield_issues")
+  aftermarketParts       Boolean  @default(false) @map("aftermarket_parts")
+  smokedIn               Boolean  @default(false) @map("smoked_in")
+  numberOfKeys           String   @map("number_of_keys")
+  considerTradeIn        Boolean  @default(false) @map("consider_trade_in")
+  interestedIn           String[] @default([]) @map("interested_in")
+  lookingFor             String?  @map("looking_for")
+  firstName              String   @map("first_name")
+  lastName               String   @map("last_name")
+  phone                  String
+  email                  String
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  @@map("trade_in_my_car")
+}
+
+enum ListingStatus {
+  Active
+  Archived
+  Sold
+}
+
+model Invite {
+  id        String       @id @default(uuid())
+  buyerId   String       @map("buyer_id")
+  dealerId  String       @map("dealer_id")
+  message   String?
+  status    InviteStatus @default(Pending)
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  buyer  User   @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  dealer Dealer @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+
+  @@map("invites")
+}
+
+enum InviteStatus {
+  Pending
+  Accepted
+  Rejected
+}
