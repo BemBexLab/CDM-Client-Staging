@@ -16,6 +16,8 @@ async function bootstrap() {
       /^http:\/\/localhost:4000$/,
       /^https:\/\/car-deal-marketplace\.vercel\.app$/,
       /^https:\/\/cdm-development-stage\.vercel\.app$/,
+      /^https:\/\/cardealmarketplace\.com$/,
+      /^https:\/\/www\.cardealmarketplace\.com$/,
     ],
     credentials: true,
   });
