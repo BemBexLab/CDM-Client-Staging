@@ -171,7 +171,7 @@ export default function CarDetails() {
               <div className="flex flex-row items-start justify-between gap-6 lg:gap-32">
                 <div className="flex flex-col">
                   <span className="text-[#7800B0] text-[24px] sm:text-[28px] font-bold">
-                    ${car.price}
+                    {'$' + new Intl.NumberFormat('en-US').format(car.price ?? 0)}
                   </span>
                   {car.dealerRating !== undefined && (
                     <>
@@ -221,7 +221,7 @@ export default function CarDetails() {
                   )}
                   {car.dealAmountBelowMarket && (
                     <span className="text-black text-xs font-semibold items-center gap-2 flex">
-                      ${car.dealAmountBelowMarket}{" "}below market
+                      {'$' + new Intl.NumberFormat('en-US').format(car.dealAmountBelowMarket ?? 0)} below market
                       <AiOutlineExclamationCircle size={18} />
                     </span>
                   )}
@@ -242,7 +242,7 @@ export default function CarDetails() {
                     { key: 'vin', label: 'VIN', value: car.vin, icon: FaInfoCircle },
                     { key: 'type', label: 'Body type', value: car.type, icon: FaRoad },
                     { key: 'stock', label: 'Stock number', value: car.id ? String(car.id).slice(0, 6).toUpperCase() : undefined, icon: FaTag },
-                    { key: 'mileage', label: 'Mileage', value: (car.mileage ?? 0) + ' mi', icon: FaTachometerAlt },
+                    { key: 'mileage', label: 'Mileage', value: `${new Intl.NumberFormat('en-US').format(car.mileage ?? 0)} mi`, icon: FaTachometerAlt },
                     { key: 'engine', label: 'Engine', value: car.engine, icon: FaGasPump },
                   ];
 

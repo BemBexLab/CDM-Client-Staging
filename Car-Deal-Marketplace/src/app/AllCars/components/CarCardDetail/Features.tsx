@@ -123,7 +123,7 @@
 //   // Safe dealer values (avoid undefined at runtime + satisfy TS)
 //   const dealerName = car.dealer?.name ?? "Unknown Dealer";
 //   const dealerPhone = car.dealer?.phone ?? "";
-//   const dealerImage = car.dealer?.profileImage ?? "/placeholder-dealer.png";
+//   const dealerImage = car.dealer?.profileImage ?? "/default-avatar-profile-icon-social-media-user-image-gray-blank-silhouette-vector-illustration-305503988.webp";
 //   const dealerId = car.dealer?.id;
 
 //   return (
@@ -765,7 +765,7 @@
 // export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
 //   const dealerName = car.dealer?.name ?? "Unknown Dealer";
 //   const dealerPhone = car.dealer?.phone ?? "";
-//   const dealerImage = car.dealer?.profileImage ?? "/placeholder-dealer.png";
+//   const dealerImage = car.dealer?.profileImage ?? "/default-avatar-profile-icon-social-media-user-image-gray-blank-silhouette-vector-illustration-305503988.webp";
 //   const dealerId = car.dealer?.id;
 
 //   return (
@@ -996,8 +996,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
   const dealerPhone = car.dealer?.phone ?? "";
   // Use an existing public SVG as a fallback to avoid Next.js image optimizer 400/404 errors
   // Accept both snake_case (from some endpoints) and camelCase (from listing responses)
-  const dealerImage =
-    car.dealer?.profile_picture ?? car.dealer?.profilePicture;
+  const dealerImage = car.dealer?.profile_picture ?? car.dealer?.profilePicture ?? "/default-avatar-profile-icon-social-media-user-image-gray-blank-silhouette-vector-illustration-305503988.webp";
   const dealerId = car.dealer?.id;
 
   const dealerAddressFromDealer = (car.dealer?.address ?? (car.dealer as any)?.adress) || '';

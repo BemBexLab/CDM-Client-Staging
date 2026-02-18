@@ -291,10 +291,10 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                   <div className="mb-3 flex flex-col gap-1">
                     <div className="flex justify-between items-baseline">
                       <span className="text-[15px] text-black font-medium leading-tight">
-                        {car.mileage ?? 0} mi
+                        {new Intl.NumberFormat('en-US').format(car.mileage ?? 0)} mi
                       </span>
                       <span className="text-[24px] font-bold text-[#7800B0] leading-tight">
-                        ${car.price}
+                        {'$' + new Intl.NumberFormat('en-US').format(car.price ?? 0)}
                       </span>
                     </div>
                     <span className="text-[15px] text-black font-normal">
