@@ -22,16 +22,16 @@ const navLinks = {
   sell: [
     { name: "Sell my car", href: "/SellMyCar" },
     { name: "Car values", href: "UsedCarValue" },
-    { name: "Sell my Car FAQS", href: "#" },
-    { name: "Dealership Signup", href: "#" },
-    { name: "Reviews", href: "#" },
+    // { name: "Sell my Car FAQS", href: "#" },
+    // { name: "Dealership Signup", href: "#" },
+    // { name: "Reviews", href: "#" },
   ],
   otherLinks: [
     // { name: "Finance", href: "/Finance" },
     // { name: "Vehicle Description", href: "/CarDealArchive" },
     // { name: "PNL Deals", href: "/PNL" },
     { name: "About Us", href: "/AboutUs" },
-    { name: "Demo Vehicles", href: "/DemoCars" },
+    // { name: "Demo Vehicles", href: "/DemoCars" },
     { name: "Contact Us", href: "/contact-us" },
   ],
   services: [
