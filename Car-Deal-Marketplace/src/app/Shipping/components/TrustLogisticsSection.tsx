@@ -28,7 +28,7 @@ const TrustLogisticsSection = () => {
         {/* Right Column: Content */}
         <div className="w-full lg:w-1/2">
           <h2 className="text-3xl md:text-4xl font-bold text-[#1A1A1A] leading-tight mb-2">
-            Trust <span className="text-[#8A49A1]">Car Deal Marketplace</span> REGISTRY Logistics To Deliver.
+            Trust <span className="text-[#8A49A1]">Car Deal Marketplace</span> Logistics To Deliver.
           </h2>
           
           <p className="text-gray-600 text-lg mb-2 leading-relaxed">

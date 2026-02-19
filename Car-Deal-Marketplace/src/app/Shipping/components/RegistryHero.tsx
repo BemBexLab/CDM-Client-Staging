@@ -20,7 +20,7 @@ const NewCarHero: React.FC<NewCarHeroProps> = ({
                 <h2 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 mb-10 font-geist-mono">
                     Logistics Excellence Achieved
                     <br />
-                    through <span className="text-[#7800B0]">Car Deal Marketplace</span> Registry
+                    through <span className="text-[#7800B0]">Car Deal Marketplace</span>
                 </h2>
             </div>
             <div className="text-center">
