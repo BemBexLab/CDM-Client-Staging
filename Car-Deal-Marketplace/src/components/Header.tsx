@@ -377,10 +377,10 @@ export default function Header() {
 
             </li>
 
-            {/* Non-dropdown Links (insert Services after Demo Vehicles) */}
+            {/* Non-dropdown Links (insert Services after About Us) */}
             {navLinks.otherLinks.map((link, idx) => {
-              // When we encounter "Demo Vehicles" insert the Services dropdown immediately after it
-              if (link.name === 'Demo Vehicles') {
+              // When we encounter "About Us" insert the Services dropdown immediately after it
+              if (link.name === 'About Us') {
                 return (
                   <>
                     <li key={`${idx}-link`} className="cursor-pointer hover:text-[#7800B0] transition">
@@ -411,6 +411,8 @@ export default function Header() {
               );
             })}
 
+
+
             {/* Research Dropdown */}
             {/* <li className="relative group cursor-pointer z-30">
               <span className="hover:text-[#7800B0] transition">Research</span>
@@ -426,6 +428,7 @@ export default function Header() {
               </ul>
 
             </li> */}
+
           </ul>
 
         </div>
@@ -694,7 +697,7 @@ export default function Header() {
             ))}
             {/* Non-dropdown Links (insert Services after Demo Vehicles for mobile) */}
             {navLinks.otherLinks.map((link, idx) => {
-              if (link.name === 'Demo Vehicles') {
+              if (link.name === 'About Us') {
                 return (
                   <>
                     <li key={`${idx}-link`} className="cursor-pointer hover:text-[#7800B0] transition">
@@ -726,6 +729,8 @@ export default function Header() {
                 </li>
               );
             })}
+
+
           </ul>
 
           <div className="flex items-center gap-4 mt-4">

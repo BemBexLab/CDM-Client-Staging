@@ -9,11 +9,11 @@ const VehicleTransportSection = () => {
           {/* Left Column: Text */}
           <div className="lg:w-1/2">
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 leading-tight mb-6">
-              Why Dealerships Trust <span className="text-[#8A49A1]">CDM REGISTRY</span> Logistics For Vehicle Transport
+              Why Dealerships Trust <span className="text-[#8A49A1]">Car Deal Marketplace</span> REGISTRY Logistics For Vehicle Transport
             </h2>
             <div className="space-y-4 text-gray-600 leading-relaxed">
               <p>
-                At CDM REGISTRY Logistics, we understand that your vehicle is more than just transportation, 
+                At Car Deal Marketplace REGISTRY Logistics, we understand that your vehicle is more than just transportation, 
                 it's an investment, a passion, and a statement.
               </p>
               <p>
