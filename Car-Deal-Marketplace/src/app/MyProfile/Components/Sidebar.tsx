@@ -16,7 +16,7 @@ const navigationItems = [
   { name: "Bulk Upload", link: "/MyProfile/BulkUploading", requiresDealer: true },
   // { name: "Leads Management", link: "/MyProfile/LeadsManagement" },
   // { name: "Contact Management", link: "/MyProfile/ContactManagement" },
-  { name: "HomePage", link: "/" },
+  // { name: "HomePage", link: "/" },
   // { name: "Content Management", link: "/AdminPanel/ContentManagement" },
   // { name: "Instant Cash Offers", link: "/AdminPanel/InstantCashOffers" },
   // { name: "Dealer Management", link: "/AdminPanel/DealerManagement" },
@@ -66,14 +66,14 @@ const SideBar = ({ mobile }: { mobile?: boolean } = {}) => {
   return (
     <div className={`${mobile ? 'w-full' : 'w-48'} bg-[#020615] text-white flex flex-col h-full`}>
       {/* Logo */}
-      <div className="py-3 p-1">
-        <Image
-          src="/logo/Logo 1 (1).png" // Replace with your image path
-          alt="Car Deal Marketplace Logo"
-          width={130} // Adjust the width as needed
-          height={130} // Adjust the height as needed
-        />
-      </div>
+      <Link href="/" className="py-3 p-1">
+          <Image
+            src="/logo/Logo 1 (1).png" // Replace with your image path
+            alt="Car Deal Marketplace Logo"
+            width={130} // Adjust the width as needed
+            height={130} // Adjust the height as needed
+          />
+        </Link>
 
       {/* Search */}
       <div className="p-2">
@@ -135,11 +135,11 @@ const SideBar = ({ mobile }: { mobile?: boolean } = {}) => {
       </div>
 
       {/* Explore More Button */}
-      <div className="p-4">
+      {/* <div className="p-4">
         <Button className="w-full bg-purple-600 hover:bg-purple-700">
           EXPLORE MORE
         </Button>
-      </div>
+      </div> */}
     </div>
   );
 };

@@ -31,14 +31,14 @@ const SideBar = () => {
     <>
       <div className="fixed left-0 top-0 h-screen w-48 min-w-[192px] bg-[#020615] text-white flex flex-col">
         {/* Logo */}
-        <div className="py-3 p-1">
+        <Link href="/" className="py-3 p-1">
           <Image
             src="/logo/Logo 1 (1).png" // Replace with your image path
             alt="Car Deal Marketplace Logo"
             width={130} // Adjust the width as needed
             height={130} // Adjust the height as needed
           />
-        </div>
+        </Link>
 
         {/* Search */}
         <div className="p-2">
