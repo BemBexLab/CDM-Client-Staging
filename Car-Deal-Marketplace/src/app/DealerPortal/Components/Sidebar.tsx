@@ -17,7 +17,7 @@ const navigationItems = [
   { name: "TradeInMyCar", link: "/DealerPortal/TradeInMyCar" },
   { name: "User Management", link: "/DealerPortal/UserManagement" },
   // { name: "Contact Management", link: "/DealerPortal/ContactManagement" },
-  { name: "HomePage", link: "/" },
+  // { name: "HomePage", link: "/" },
   // { name: "Content Management", link: "/AdminPanel/ContentManagement" },
   // { name: "Instant Cash Offers", link: "/AdminPanel/InstantCashOffers" },
   // { name: "Dealer Management", link: "/AdminPanel/DealerManagement" },
@@ -33,14 +33,14 @@ const SideBar = () => {
     <>
       <div className="fixed left-0 top-0 h-screen w-48 min-w-[192px] bg-[#020615] text-white flex flex-col">
         {/* Logo */}
-        <div className="py-3 p-1">
+        <Link href="/" className="py-3 p-1">
           <Image
             src="/logo/Logo 1 (1).png" // Replace with your image path
             alt="Car Deal Marketplace Logo"
             width={130} // Adjust the width as needed
             height={130} // Adjust the height as needed
           />
-        </div>
+        </Link>
 
         {/* Search */}
         <div className="p-2">
@@ -62,8 +62,8 @@ const SideBar = () => {
                 <Link href={item.link} key={index} passHref>
                   <div
                     className={`flex items-center gap-3 px-3 py-2 text-gray-300 rounded-lg cursor-pointer ${isActive
-                        ? "bg-[rgba(120,0,176,0.50)]"
-                        : "hover:bg-slate-700"
+                      ? "bg-[rgba(120,0,176,0.50)]"
+                      : "hover:bg-slate-700"
                       }`}
                   >
                     <div
@@ -86,11 +86,11 @@ const SideBar = () => {
         </div>
 
         {/* Explore More Button */}
-        <div className="p-4">
+        {/* <div className="p-4">
           <Button className="w-full bg-purple-600 hover:bg-purple-700">
             EXPLORE MORE
           </Button>
-        </div>
+        </div> */}
       </div>
 
       {/* Spacer to offset page content when sidebar is fixed on large screens */}

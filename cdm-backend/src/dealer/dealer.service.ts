@@ -122,6 +122,8 @@ export class DealerService {
           ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
           ...(dto.profileImage !== undefined ? { profilePicture: dto.profileImage } : {}),
           ...(dto.address !== undefined ? { adress: dto.address } : {}),
+          ...(dto.zip !== undefined ? { zip: dto.zip } : {}),
+          ...(dto.leadEmail !== undefined ? { leadEmail: dto.leadEmail } : {}),
         },
       });
     } catch (error) {

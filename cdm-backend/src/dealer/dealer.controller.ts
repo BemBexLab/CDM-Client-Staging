@@ -36,6 +36,8 @@ export class DealerController {
         email: dealer.email,
         phone: dealer.phone ?? null,
         address: (dealer as any).adress ?? null,
+        zip: (dealer as any).zip ?? null,
+        leadEmail: (dealer as any).leadEmail ?? (dealer as any).lead_email ?? null,
         profileImage: dealer.profilePicture ?? null,
         sftpUsername: dealer.sftpUsername ?? null,
         sftpPassword: dealer.sftpPassword ?? null,
@@ -68,7 +70,7 @@ export class DealerController {
     if (!dealerId) throw new NotFoundException('Dealer ID is missing from token.');
 
     const updateData: Partial<UpdateDealerDto> = {};
-    ['name', 'phone', 'profileImage', 'address'].forEach((key) => {
+    ['name', 'phone', 'profileImage', 'address', 'zip', 'leadEmail'].forEach((key) => {
       if (dto[key] !== undefined && dto[key] !== "") {
         updateData[key] = dto[key];
       }
@@ -86,6 +88,8 @@ export class DealerController {
       email: updatedDealer.email,
       phone: updatedDealer.phone ?? null,
       address: (updatedDealer as any).adress ?? null,
+      zip: (updatedDealer as any).zip ?? null,
+      leadEmail: (updatedDealer as any).leadEmail ?? (updatedDealer as any).lead_email ?? null,
       profileImage: updatedDealer.profilePicture ?? null,
     };
   }

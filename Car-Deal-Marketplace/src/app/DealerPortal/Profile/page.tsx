@@ -13,6 +13,8 @@ const Profile = () => {
     email: "",
     phone: "",
     address: "",
+    zip: "",
+    leadEmail: "",
     profileImage: "",
   });
   const [isEditing, setIsEditing] = useState({
@@ -20,6 +22,8 @@ const Profile = () => {
     email: false,
     phone: false,
     address: false,
+    zip: false,
+    leadEmail: false,
     profileImage: false,
   });
   const [loadingField, setLoadingField] = useState<string | null>(null);
@@ -36,6 +40,8 @@ const Profile = () => {
           email: profile.email || "",
           phone: profile.phone || "",
           address: profile.address || "",
+          zip: profile.zip || "",
+          leadEmail: profile.leadEmail || profile.lead_email || "",
           profileImage: profile.profileImage || "",
         });
       } catch (error) {
@@ -45,7 +51,7 @@ const Profile = () => {
 
     loadProfile();
   }, []);  // Save field (name or phone)
-  const handleSave = async (field: "name" | "phone" | "profileImage" | "address") => {
+  const handleSave = async (field: "name" | "phone" | "profileImage" | "address" | "zip" | "leadEmail") => {
     setLoadingField(field);
     setFieldError(null); // Clear previous error
 
@@ -61,6 +67,8 @@ const Profile = () => {
         email: profile.email || "",
         phone: profile.phone || "",
         address: profile.address || "",
+        zip: profile.zip || "",
+        leadEmail: profile.leadEmail || profile.lead_email || "",
         profileImage: profile.profileImage || "",
       });
 
@@ -86,6 +94,8 @@ const Profile = () => {
         email: profile.email || "",
         phone: profile.phone || "",
         address: profile.address || "",
+        zip: profile.zip || "",
+        leadEmail: profile.leadEmail || profile.lead_email || "",
         profileImage: profile.profileImage || "",
       });
       setIsEditing((prev) => ({ ...prev, address: false }));
@@ -102,7 +112,7 @@ const Profile = () => {
     if (name === 'name') setFieldError(null); // Clear error while typing
   };
 
-  const toggleEdit = (field: "name" | "phone" | "profileImage" | "address") => {
+  const toggleEdit = (field: "name" | "phone" | "profileImage" | "address" | "zip" | "leadEmail") => {
     setIsEditing((prev) => ({ ...prev, [field]: !prev[field] }));
   };
 
@@ -120,6 +130,8 @@ const Profile = () => {
         email: profile.email || "",
         phone: profile.phone || "",
         address: profile.address || "",
+        zip: profile.zip || "",
+        leadEmail: profile.leadEmail || profile.lead_email || "",
         profileImage: profile.profileImage || "",
       });
     } catch (err: any) {
@@ -135,7 +147,7 @@ const Profile = () => {
   return (
     <div className="p-6 rounded-xl bg-white border border-gray-200 space-y-6 w-full max-w-3xl mb-10">
       {/* Profile Picture */}
-      <div className="flex flex-col items-start">
+      {/* <div className="flex flex-col items-start">
         <span className="text-gray-800 font-medium text-sm mb-3">Profile Picture</span>
         <div className="relative w-36 h-36 rounded-lg border-2 border-dashed border-gray-300 overflow-hidden bg-gray-50 flex items-center justify-center">
           <Image
@@ -175,70 +187,9 @@ const Profile = () => {
             aria-hidden
           />
         </div>
+      </div> */}
 
-        {/* Address */}
-        <div className="relative">
-          <label htmlFor="dealer-address" className="block text-gray-800 font-medium text-sm mb-1.5">
-            Address
-          </label>
-          <div className="relative">
-            <input
-              id="dealer-address"
-              type="text"
-              name="address"
-              value={dealerInfo.address}
-              onChange={handleInputChange}
-              readOnly={!isEditing.address}
-              className={`w-full px-4 py-2.5 text-sm rounded-lg border ${isEditing.address
-                ? 'border-gray-300 bg-white focus:ring-2 focus:ring-[#7800B0]/10 focus:border-[#7800B0]'
-                : 'border-transparent bg-gray-100 cursor-default'
-                } text-gray-800`}
-              placeholder="Dealership address"
-            />
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
-              {isEditing.address ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => handleSave("address")}
-                    className="text-xs font-medium text-[#7800B0] hover:text-[#5a0088]"
-                  >
-                    {loadingField === "address" ? "Saving..." : "Save"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRemoveAddress}
-                    className="text-xs font-medium text-red-600 hover:text-red-700"
-                  >
-                    {loadingField === "address" ? "…" : "Remove"}
-                  </button>
-                </>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => toggleEdit("address")}
-                    className="text-[#7800B0]"
-                  >
-                    <FiEdit2 className="text-base" />
-                  </button>
-                  {dealerInfo.address && (
-                    <button
-                      type="button"
-                      onClick={handleRemoveAddress}
-                      className="text-xs font-medium text-red-600 hover:text-red-700"
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Name / Phone / Email */}
+      {/* Name / Phone / Email / Address / Zip */}
       <div className="flex flex-col w-full max-w-sm gap-5">
         {/* Name */}
         <div className="relative">
@@ -340,6 +291,129 @@ const Profile = () => {
             readOnly
             className="w-full px-4 py-2.5 text-sm rounded-lg border border-transparent bg-gray-100 text-gray-800 cursor-default"
           />
+        </div>
+
+        {/* Lead Email (for forwarding leads) */}
+        <div className="relative">
+          <label htmlFor="dealer-lead-email" className="block text-gray-800 font-medium text-sm mb-1.5">
+            Lead Email
+          </label>
+          <div className="relative">
+            <input
+              id="dealer-lead-email"
+              type="email"
+              name="leadEmail"
+              value={dealerInfo.leadEmail}
+              onChange={handleInputChange}
+              readOnly={!isEditing.leadEmail}
+              className={`w-full px-4 py-2.5 text-sm rounded-lg border ${isEditing.leadEmail
+                ? 'border-gray-300 bg-white focus:ring-2 focus:ring-[#7800B0]/10 focus:border-[#7800B0]'
+                : 'border-transparent bg-gray-100 cursor-default'
+                } text-gray-800`}
+              placeholder="Where leads should be sent"
+            />
+            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+              {isEditing.leadEmail ? (
+                <button
+                  type="button"
+                  onClick={() => handleSave("leadEmail")}
+                  className="text-xs font-medium text-[#7800B0] hover:text-[#5a0088]"
+                >
+                  {loadingField === "leadEmail" ? "Saving..." : "Save"}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => toggleEdit("leadEmail")}
+                  className="text-[#7800B0]"
+                >
+                  <FiEdit2 className="text-base" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Address */}
+        <div className="relative">
+          <label htmlFor="dealer-address" className="block text-gray-800 font-medium text-sm mb-1.5">
+            Address
+          </label>
+          <div className="relative">
+            <input
+              id="dealer-address"
+              type="text"
+              name="address"
+              value={dealerInfo.address}
+              onChange={handleInputChange}
+              readOnly={!isEditing.address}
+              className={`w-full px-4 py-2.5 text-sm rounded-lg border ${isEditing.address
+                ? 'border-gray-300 bg-white focus:ring-2 focus:ring-[#7800B0]/10 focus:border-[#7800B0]'
+                : 'border-transparent bg-gray-100 cursor-default'
+                } text-gray-800`}
+              placeholder="Dealership address"
+            />
+            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+              {isEditing.address ? (
+                <button
+                  type="button"
+                  onClick={() => handleSave("address")}
+                  className="text-xs font-medium text-[#7800B0] hover:text-[#5a0088]"
+                >
+                  {loadingField === "address" ? "Saving..." : "Save"}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => toggleEdit("address")}
+                  className="text-[#7800B0]"
+                >
+                  <FiEdit2 className="text-base" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Zip / Postcode */}
+        <div className="relative">
+          <label htmlFor="dealer-zip" className="block text-gray-800 font-medium text-sm mb-1.5">
+            Zip / Postcode
+          </label>
+          <div className="relative">
+            <input
+              id="dealer-zip"
+              type="text"
+              name="zip"
+              value={dealerInfo.zip}
+              onChange={handleInputChange}
+              readOnly={!isEditing.zip}
+              className={`w-full px-4 py-2.5 text-sm rounded-lg border ${isEditing.zip
+                ? 'border-gray-300 bg-white focus:ring-2 focus:ring-[#7800B0]/10 focus:border-[#7800B0]'
+                : 'border-transparent bg-gray-100 cursor-default'
+                } text-gray-800`}
+              placeholder="e.g. 2000"
+            />
+            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+              {isEditing.zip ? (
+                <button
+                  type="button"
+                  onClick={() => handleSave("zip")}
+                  className="text-xs font-medium text-[#7800B0] hover:text-[#5a0088]"
+                >
+                  {loadingField === "zip" ? "Saving..." : "Save"}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => toggleEdit("zip")}
+                  className="text-[#7800B0]"
+                >
+                  <FiEdit2 className="text-base" />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>
