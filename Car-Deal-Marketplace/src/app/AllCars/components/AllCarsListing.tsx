@@ -36,8 +36,11 @@ import DealerRating from "./ExtendableSideBar/Dealerrating";
 import SellerTypeOption from "./ExtendableSideBar/SellerType";
 import { carListings } from "../../Data/CarData"; // Only used for result count
 
+interface CarMarketplaceProps {
+  initialConditions?: string[];
+}
 
-export default function CarMarketplace() {
+export default function CarMarketplace({ initialConditions = [] }: CarMarketplaceProps) {
   const [activeTab, setActiveTab] = useState<"license" | "make">("license");
   const [selectedMake, setSelectedMake] = useState<string>("All Makes");
   const [selectedModel, setSelectedModel] = useState<string>("All Models");
@@ -150,7 +153,7 @@ export default function CarMarketplace() {
   const [doors, setDoors] = useState<number[]>([]);
   const [dealRatings, setDealRatings] = useState<string[]>([]);
   const [hideNoPhotos, setHideNoPhotos] = useState(false);
-  const [conditions, setConditions] = useState<string[]>([]);
+  const [conditions, setConditions] = useState<string[]>(initialConditions);
   const [daysOnMarket, setDaysOnMarket] = useState<[number, number]>([0, 1000]);
   const [gasMpg, setGasMpg] = useState<[number, number]>([9, 131]);
   const [nhtsaRatings, setNhtsaRatings] = useState<string[]>([]);
