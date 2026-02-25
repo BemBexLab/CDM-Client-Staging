@@ -28,8 +28,9 @@ export default function ShoppingForUsedCar({
   const onCardClick = (title: string) => {
     const q = new URLSearchParams();
     q.set('bodyTypes', title);
+    q.set('condition', 'Used');
     q.set('open', 'body');
-    router.push(`/AllCars?${q.toString()}`);
+    router.push(`/UsedCar?${q.toString()}#listings`);
   }
   return (
     <section className="flex max-w-full md:max-w-[1612px] mx-auto flex-col items-center gap-12 px-4 md:px-0 mt-30">

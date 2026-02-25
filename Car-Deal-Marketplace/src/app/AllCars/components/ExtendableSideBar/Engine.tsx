@@ -25,9 +25,10 @@ const ENGINES: MakeOption[] = [
 type Props = {
   value: string[]
   onChange: (vals: string[]) => void
+  conditions?: string[]
 }
 
-export default function Engine({ value, onChange }: Props) {
+export default function Engine({ value, onChange, conditions = [] }: Props) {
   const [open, setOpen] = useState<boolean>(false)
   const [availableEngines, setAvailableEngines] = useState<MakeOption[] | null>(null);
   // Local selection applied only when user clicks Apply
@@ -44,8 +45,17 @@ export default function Engine({ value, onChange }: Props) {
         const res = await fetchAllListings();
         if (!mounted || !Array.isArray(res)) return;
         const listings = res as Array<Record<string, unknown>>;
+
+        // Filter listings by conditions if any are provided
+        const filteredListings = conditions.length > 0
+          ? listings.filter((l) => {
+            const listingCondition = l?.condition ? String(l.condition).toLowerCase() : '';
+            return conditions.some(c => c.toLowerCase() === listingCondition);
+          })
+          : listings;
+
         const map = new Map<string, number>();
-        listings.forEach((r) => {
+        filteredListings.forEach((r) => {
           const eng = r?.engine ? String(r.engine) : (r?.overview && (r.overview as any).engine ? String((r.overview as any).engine) : null);
           if (eng) map.set(eng, (map.get(eng) || 0) + 1);
         });
@@ -58,7 +68,7 @@ export default function Engine({ value, onChange }: Props) {
     }
     load();
     return () => { mounted = false; };
-  }, []);
+  }, [conditions]);
 
   const toggle = (label: string) => {
     if (localSelected.includes(label)) setLocalSelected(localSelected.filter((v) => v !== label))

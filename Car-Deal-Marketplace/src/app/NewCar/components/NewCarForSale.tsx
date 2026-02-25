@@ -62,9 +62,14 @@ const NewCarForSale = () => {
       .then((res) => {
         const list = Array.isArray(res) ? res : [];
         if (!mounted) return;
-        setAllListings(list);
+        // Filter to only show "New" condition listings
+        const newListings = list.filter((l: any) => {
+          const condition = l?.condition ? String(l.condition).toLowerCase().trim() : '';
+          return condition === 'new';
+        });
+        setAllListings(newListings);
         const uniqueMakes = Array.from(
-          new Set(list.map((l: any) => l.make).filter(Boolean))
+          new Set(newListings.map((l: any) => l.make).filter(Boolean))
         ).sort();
         setMakes(uniqueMakes);
         setLoadingMakes(false);
@@ -117,9 +122,10 @@ const NewCarForSale = () => {
     if (selectedMake) params.set('make', selectedMake);
     if (selectedModel) params.set('model', selectedModel);
     if (zipCode) params.set('year', zipCode);
+    params.set('condition', 'New'); // Ensure we stay on new cars
 
     const query = params.toString();
-    const url = query ? `/AllCars?${query}` : '/AllCars';
+    const url = query ? `/NewCar?${query}#listings` : '/NewCar#listings';
     router.push(url);
   };
 
@@ -226,14 +232,18 @@ const NewCarForSale = () => {
                   const params = new URLSearchParams();
                   const body = car?.body ?? car?.title;
                   if (body) params.set('bodyTypes', body);
-                  router.push(`/AllCars?${params.toString()}`);
+                  params.set('condition', 'New');
+                  params.set('open', 'body');
+                  router.push(`/NewCar?${params.toString()}#listings`);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     const params = new URLSearchParams();
                     const body = car?.body ?? car?.title;
                     if (body) params.set('bodyTypes', body);
-                    router.push(`/AllCars?${params.toString()}`);
+                    params.set('condition', 'New');
+                    params.set('open', 'body');
+                    router.push(`/NewCar?${params.toString()}#listings`);
                   }
                 }}
                 className="p-4 group cursor-pointer hover:shadow-lg rounded-md focus:outline-none"

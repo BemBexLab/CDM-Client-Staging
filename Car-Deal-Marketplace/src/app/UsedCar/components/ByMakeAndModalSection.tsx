@@ -56,9 +56,14 @@ const ByMakeAndModalSection = () => {
       .then((res) => {
         const list = Array.isArray(res) ? res : [];
         if (!mounted) return;
-        setAllListings(list);
+        // Filter to only show "Used" condition listings
+        const usedListings = list.filter((l: any) => {
+          const condition = l?.condition ? String(l.condition).toLowerCase().trim() : '';
+          return condition === 'used';
+        });
+        setAllListings(usedListings);
         const uniqueMakes = Array.from(
-          new Set(list.map((l: any) => l.make).filter(Boolean))
+          new Set(usedListings.map((l: any) => l.make).filter(Boolean))
         ).sort();
         setMakes(uniqueMakes);
         setLoadingMakes(false);
@@ -222,8 +227,9 @@ const ByMakeAndModalSection = () => {
               if (selectedModel) params.set('model', selectedModel);
               if (minPrice) params.set('minPrice', minPrice);
               if (maxPrice) params.set('maxPrice', maxPrice);
+              params.set('condition', 'Used'); // Ensure we stay on used cars
               const query = params.toString();
-              const url = query ? `/AllCars?${query}` : '/AllCars';
+              const url = query ? `/UsedCar?${query}#listings` : '/UsedCar#listings';
               router.push(url);
             }}
           >

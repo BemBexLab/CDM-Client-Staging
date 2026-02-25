@@ -114,7 +114,7 @@ const Header = ({ onToggleSidebar }: { onToggleSidebar?: () => void }) => {
           </div> */}
 
           <div className="flex items-center gap-3">
-            <div className="relative">
+            {/* <div className="relative">
               <button
                 aria-label="Notifications"
                 onClick={async () => {
@@ -163,7 +163,7 @@ const Header = ({ onToggleSidebar }: { onToggleSidebar?: () => void }) => {
                   </div>
                 </div>
               )}
-            </div>
+            </div> */}
             <span className="text-sm text-gray-600">
               Hello, <span className="font-medium">{displayName}</span>
             </span>

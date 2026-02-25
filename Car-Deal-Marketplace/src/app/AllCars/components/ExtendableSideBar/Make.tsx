@@ -51,9 +51,10 @@ export const MODELS: Record<string, string[]> = {
 type Props = {
   value: string[];                    // selected makes, e.g. ["Toyota","Ford"]
   onChange: (vals: string[]) => void; // setter from parent
+  conditions?: string[];              // filter by conditions (e.g. ["Used"])
 };
 
-export default function Make({ value, onChange }: Props) {
+export default function Make({ value, onChange, conditions = [] }: Props) {
   const [open, setOpen] = useState<boolean>(false);
   const [availableMakes, setAvailableMakes] = useState<MakeOption[] | null>(null);
   // Local selection is applied only when user clicks Apply
@@ -71,8 +72,17 @@ export default function Make({ value, onChange }: Props) {
         const res = await fetchAllListings();
         if (!mounted || !Array.isArray(res)) return;
         const listings = res as Array<Record<string, unknown>>;
+
+        // Filter listings by conditions if any are provided
+        const filteredListings = conditions.length > 0
+          ? listings.filter((l) => {
+            const listingCondition = l?.condition ? String(l.condition).toLowerCase() : '';
+            return conditions.some(c => c.toLowerCase() === listingCondition);
+          })
+          : listings;
+
         const map = new Map<string, number>();
-        listings.forEach((r) => {
+        filteredListings.forEach((r) => {
           const mk = r?.make ? String(r.make) : null;
           if (mk) map.set(mk, (map.get(mk) || 0) + 1);
         });
@@ -88,7 +98,7 @@ export default function Make({ value, onChange }: Props) {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [conditions]);
 
   const toggle = (label: string) => {
     if (localSelected.includes(label)) {

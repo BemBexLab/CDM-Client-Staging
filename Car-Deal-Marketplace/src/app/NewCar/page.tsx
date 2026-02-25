@@ -5,22 +5,25 @@ import PopularHatchBacks from "@/app/NewCar/components/PopularHatchBacks";
 import TipsAndAdvice from "@/app/UsedCar/components/TipsAndAdvice";
 import { Suspense } from "react";
 import AllCarsListing from "../AllCars/components/AllCarsListing";
+import ScrollToSection from "../UsedCar/components/ScrollToSection";
 
 export default function Home() {
   return (
     <>
       <NewCarHero
-      title="Get New Cars"
+        title="Get New Cars"
         imageSrc="/HeroSectionsMainImages/new.webp"
         imageAlt="Shiny New Car"
-         />
+      />
       <NewCarForSale />
-      <Suspense fallback={<div className="p-6 text-center text-black">Loading listings...</div>}>
-              <AllCarsListing initialConditions={["New"]} />
-            </Suspense>
+      <ScrollToSection id="listings">
+        <Suspense fallback={<div className="p-6 text-center text-black">Loading listings...</div>}>
+          <AllCarsListing initialConditions={["New"]} />
+        </Suspense>
+      </ScrollToSection>
       <CarDealDifferenceSection />
-      <TipsAndAdvice  />
+      <TipsAndAdvice />
       <PopularHatchBacks />
-    </>  
+    </>
   );
 }

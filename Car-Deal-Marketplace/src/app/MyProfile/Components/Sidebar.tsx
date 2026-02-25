@@ -11,9 +11,9 @@ import { supabase } from "@/lib/supabaseClient";
 const navigationItems = [
   { name: "Profile", link: "/MyProfile" },
   { name: "Favorite", link: "/MyProfile/Favorite" },
-  { name: "Invite", link: "/MyProfile/Invite" },
-  { name: "Listing Management", link: "/MyProfile/ListingManagement", requiresDealer: true },
-  { name: "Bulk Upload", link: "/MyProfile/BulkUploading", requiresDealer: true },
+  // { name: "Invite", link: "/MyProfile/Invite" },
+  // { name: "Listing Management", link: "/MyProfile/ListingManagement", requiresDealer: true },
+  // { name: "Bulk Upload", link: "/MyProfile/BulkUploading", requiresDealer: true },
   // { name: "Leads Management", link: "/MyProfile/LeadsManagement" },
   // { name: "Contact Management", link: "/MyProfile/ContactManagement" },
   // { name: "HomePage", link: "/" },
@@ -76,7 +76,7 @@ const SideBar = ({ mobile }: { mobile?: boolean } = {}) => {
         </Link>
 
       {/* Search */}
-      <div className="p-2">
+      {/* <div className="p-2">
         <div className="relative flex items-center">
           <Search className="w-4 h-4 absolute left-3 text-gray-400" />
           <input
@@ -84,7 +84,7 @@ const SideBar = ({ mobile }: { mobile?: boolean } = {}) => {
             className="w-full bg-[#272E46] border-slate-600 text-white placeholder:text-gray-400 rounded-lg pl-10 py-1 focus:outline-none focus:ring-2 focus:ring-[#7800B0]"
           />
         </div>
-      </div>
+      </div> */}
 
       {/* Navigation */}
       <nav className="flex-1 mt-5">
@@ -128,11 +128,11 @@ const SideBar = ({ mobile }: { mobile?: boolean } = {}) => {
       </nav>
 
       {/* Footer */}
-      <div className="p-4 space-y-2 text-xs text-gray-400">
+      {/* <div className="p-4 space-y-2 text-xs text-gray-400">
         <div>About</div>
         <div>Privacy & Policy</div>
         <div>Contact</div>
-      </div>
+      </div> */}
 
       {/* Explore More Button */}
       {/* <div className="p-4">

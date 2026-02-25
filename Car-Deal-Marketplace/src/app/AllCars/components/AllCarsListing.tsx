@@ -62,6 +62,18 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
   const [filteredCount, setFilteredCount] = useState<number | null>(null);
   const searchParams = useSearchParams();
   const [bodyFilterOpen, setBodyFilterOpen] = useState<boolean>(false);
+  const [bodyTypes, setBodyTypes] = useState<string[]>([]);
+  const [engines, setEngines] = useState<string[]>([]);
+  const [doors, setDoors] = useState<number[]>([]);
+  const [dealRatings, setDealRatings] = useState<string[]>([]);
+  const [hideNoPhotos, setHideNoPhotos] = useState(false);
+  const [conditions, setConditions] = useState<string[]>(initialConditions);
+  const [daysOnMarket, setDaysOnMarket] = useState<[number, number]>([0, 1000]);
+  const [gasMpg, setGasMpg] = useState<[number, number]>([9, 131]);
+  const [nhtsaRatings, setNhtsaRatings] = useState<string[]>([]);
+  const [exteriorColors, setExteriorColors] = useState<string[]>([]);
+  const [interiorColors, setInteriorColors] = useState<string[]>([]);
+  const [priceRange, setPriceRange] = useState<[number, number]>([0, 200000]);
 
   useEffect(() => {
     let mounted = true;
@@ -72,8 +84,16 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
         const listings = res as ListingShort[];
         setAllListingsForFilters(listings);
 
+        // Filter listings by conditions if any are set
+        const filteredListings = conditions.length > 0
+          ? listings.filter((l: any) => {
+            const listingCondition = l?.condition ? String(l.condition).toLowerCase() : '';
+            return conditions.some(c => c.toLowerCase() === listingCondition);
+          })
+          : listings;
+
         const makesSet = new Set<string>();
-        listings.forEach((l) => {
+        filteredListings.forEach((l) => {
           if (l && l.make) makesSet.add(String(l.make));
         });
         setAvailableMakes(Array.from(makesSet).sort());
@@ -81,7 +101,7 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
         try {
           const counts: Record<string, number> = {};
           BODY_TYPES.forEach((b) => (counts[b.label] = 0));
-          listings.forEach((l: any) => {
+          filteredListings.forEach((l: any) => {
             const raw = (l.type ?? l.overview?.bodyType ?? "");
             if (!raw) return;
             const carType = String(raw).toLowerCase();
@@ -101,7 +121,7 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [conditions]);
   // Read query params to pre-fill filters / open sidebar sections
   useEffect(() => {
     try {
@@ -148,18 +168,6 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
       // ignore
     }
   }, [searchParams?.toString()]);
-  const [bodyTypes, setBodyTypes] = useState<string[]>([]);
-  const [engines, setEngines] = useState<string[]>([]);
-  const [doors, setDoors] = useState<number[]>([]);
-  const [dealRatings, setDealRatings] = useState<string[]>([]);
-  const [hideNoPhotos, setHideNoPhotos] = useState(false);
-  const [conditions, setConditions] = useState<string[]>(initialConditions);
-  const [daysOnMarket, setDaysOnMarket] = useState<[number, number]>([0, 1000]);
-  const [gasMpg, setGasMpg] = useState<[number, number]>([9, 131]);
-  const [nhtsaRatings, setNhtsaRatings] = useState<string[]>([]);
-  const [exteriorColors, setExteriorColors] = useState<string[]>([]);
-  const [interiorColors, setInteriorColors] = useState<string[]>([]);
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 200000]);
 
 
 
@@ -274,9 +282,17 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
                 const selectedMakes = selectedMake && selectedMake !== "All Makes" ? [selectedMake] : makes.length > 0 ? makes : [];
                 const modelSet = new Set<string>();
 
+                // Filter listings by conditions if any are set
+                const filteredListings = conditions.length > 0
+                  ? allListingsForFilters.filter((l: any) => {
+                    const listingCondition = l?.condition ? String(l.condition).toLowerCase() : '';
+                    return conditions.some(c => c.toLowerCase() === listingCondition);
+                  })
+                  : allListingsForFilters;
+
                 if (selectedMakes.length > 0) {
                   selectedMakes.forEach((mk) => {
-                    allListingsForFilters.forEach((l) => {
+                    filteredListings.forEach((l) => {
                       if (String(l.make).toLowerCase() === String(mk).toLowerCase() && l.model) {
                         modelSet.add(String(l.model));
                       }
@@ -284,7 +300,7 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
                   });
                 } else {
                   // No specific make filter — include all models from listings
-                  allListingsForFilters.forEach((l) => {
+                  filteredListings.forEach((l) => {
                     if (l.model) modelSet.add(String(l.model));
                   });
                 }
@@ -332,11 +348,11 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
             maxYear={yearRange.max}
             onChange={setYearRange}
           />
-          <Make value={makes} onChange={setMakes} />
+          <Make value={makes} onChange={setMakes} conditions={conditions} />
           <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} />
           {/* <PhotosOption value={hideNoPhotos} onChange={setHideNoPhotos} /> */}
           {/* <DaysOnMarket value={daysOnMarket} onChange={setDaysOnMarket} /> */}
-          <Engine value={engines} onChange={setEngines} />
+          <Engine value={engines} onChange={setEngines} conditions={conditions} />
 
           {/* <LocationAndDelivery />
 
