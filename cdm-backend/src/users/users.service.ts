@@ -14,6 +14,7 @@ export class UsersService {
         name: string;
         password: string;
         phone?: string | null;
+        zipCode?: string | null;
         role?: string;
         profilePicture?: string | null;
     }) {
@@ -27,6 +28,7 @@ export class UsersService {
             };
             if (data.id) createData.id = data.id;
             if (data.role) createData.role = data.role;
+            if (data.zipCode) createData.zip = data.zipCode;
 
             return await this.prisma.user.create({ data: createData });
         } catch (error) {

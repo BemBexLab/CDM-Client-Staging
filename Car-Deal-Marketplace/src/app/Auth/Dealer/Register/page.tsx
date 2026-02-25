@@ -17,6 +17,7 @@ export default function DealerRegisterForm() {
         name: "",
         email: "",
         phone: "",
+        zipCode: "",
         password: "",
         repeatPassword: "",
         role: "SELLER",
@@ -66,6 +67,7 @@ export default function DealerRegisterForm() {
                 email: email.trim(),
                 password: password,
                 phone: phone?.trim() || undefined,
+                zipCode: formData.zipCode?.trim() || undefined,
                 role: formData.role,
                 isDealer,
             });
@@ -169,6 +171,18 @@ export default function DealerRegisterForm() {
                             name="phone"
                             placeholder="Phone number (optional)"
                             value={formData.phone}
+                            onChange={handleInputChange}
+                            className="w-full h-12 px-4 bg-gray-50 border-0 rounded-md text-gray-700 placeholder-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200"
+                        />
+                    </div>
+
+                    {/* Zip Code */}
+                    <div>
+                        <input
+                            type="text"
+                            name="zipCode"
+                            placeholder="Zip code (optional)"
+                            value={formData.zipCode}
                             onChange={handleInputChange}
                             className="w-full h-12 px-4 bg-gray-50 border-0 rounded-md text-gray-700 placeholder-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200"
                         />

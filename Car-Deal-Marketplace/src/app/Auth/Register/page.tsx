@@ -17,6 +17,7 @@ export default function RegisterForm() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    zipCode: "",
     password: "",
     repeatPassword: "",
     role: "BUYER",
@@ -74,6 +75,7 @@ export default function RegisterForm() {
         name: name.trim(),
         email: email.trim(),
         password: password,
+        zipCode: formData.zipCode?.trim() || undefined,
         role: formData.role,
         isDealer: formData.isDealer,
       });
@@ -167,6 +169,18 @@ export default function RegisterForm() {
               name="email"
               placeholder="Your email"
               value={formData.email}
+              onChange={handleInputChange}
+              className="w-full h-12 px-4 bg-gray-50 border-0 rounded-md text-gray-700 placeholder-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200"
+            />
+          </div>
+
+          {/* Zip Code */}
+          <div>
+            <input
+              type="text"
+              name="zipCode"
+              placeholder="Zip code (optional)"
+              value={formData.zipCode}
               onChange={handleInputChange}
               className="w-full h-12 px-4 bg-gray-50 border-0 rounded-md text-gray-700 placeholder-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200"
             />

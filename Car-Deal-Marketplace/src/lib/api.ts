@@ -29,6 +29,7 @@ export async function registerDealer(data: {
   email: string;
   password: string;
   phone?: string;
+  zipCode?: string;
   role?: string;
   isDealer?: boolean;
 }) {

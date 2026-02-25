@@ -15,6 +15,7 @@ type CreateDealerInput = {
   email: string;
   password: string;
   phone?: string | null;
+  zipCode?: string | null;
   role?: string;
 };
 
@@ -34,6 +35,7 @@ export class DealerService {
       // Add optional fields
       if (data.id) createData.id = data.id;
       if (data.role) createData.role = data.role;
+      if (data.zipCode) createData.zip = data.zipCode;
       // `isDealer` flag removed from schema; ignore if present
 
       const created = await this.prisma.dealer.create({ data: createData });

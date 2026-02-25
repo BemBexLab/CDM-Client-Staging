@@ -30,6 +30,7 @@ export class AuthService {
     password: string,
     res: Response,
     phone?: string,
+    zipCode?: string,
     role?: string,
     isDealer?: boolean,
   ) {
@@ -132,6 +133,7 @@ export class AuthService {
             name,
             email,
             phone: phone?.trim() || null,
+            zipCode: zipCode?.trim() || null,
             password: hashedPassword,
             role: role || 'BUYER',
           });
@@ -141,6 +143,7 @@ export class AuthService {
             name,
             email,
             phone: phone?.trim() || null,
+            zipCode: zipCode?.trim() || null,
             password: hashedPassword,
             role: role || 'BUYER',
           });

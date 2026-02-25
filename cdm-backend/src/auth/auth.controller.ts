@@ -14,6 +14,7 @@ export class AuthController {
       email: string;
       password: string;
       phone?: string;
+      zipCode?: string;
       role?: string;
       isDealer?: boolean;
     },
@@ -26,6 +27,7 @@ export class AuthController {
       body.password,
       res,
       body.phone,
+      body.zipCode,
       body.role,
       body.isDealer
     );

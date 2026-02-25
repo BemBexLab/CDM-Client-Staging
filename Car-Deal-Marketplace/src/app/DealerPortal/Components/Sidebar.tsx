@@ -79,11 +79,11 @@ const SideBar = () => {
         </nav>
 
         {/* Footer */}
-        <div className="p-4 space-y-2 text-xs text-gray-400">
+        {/* <div className="p-4 space-y-2 text-xs text-gray-400">
           <div>About</div>
           <div>Privacy & Policy</div>
           <div>Contact</div>
-        </div>
+        </div> */}
 
         {/* Explore More Button */}
         {/* <div className="p-4">

@@ -76,12 +76,12 @@ export default function ProfileSection({
               <div className="relative group">
                 <div
                   onClick={() => showData && setShowImageModal(true)}
-                  className={`w-34 h-34 rounded-full border-4 border-[#7800B0] shadow-lg overflow-hidden bg-gray-100 transition-transform duration-300 group-hover:scale-105 ${isLoading ? "animate-pulse cursor-default" : "cursor-pointer"
+                  className={`w-34 h-34 rounded-full  border-[#7800B0] shadow-lg overflow-hidden bg-gray-100 transition-transform duration-300 ${isLoading ? "animate-pulse cursor-default" : "cursor-pointer"
                     }`}
                 >
                   {showData ? (
                     <img
-                      src={(profileImage || profile_picture) ?? "/placeholder.svg"}
+                      src={(profileImage || profile_picture) ?? "/default-avatar-profile-icon-social-media-user-image-gray-blank-silhouette-vector-illustration-305503988.webp"}
                       alt={`${name ?? "Dealer"}'s profile picture`}
                       className="w-full h-full object-cover"
                     />
@@ -260,7 +260,7 @@ export default function ProfileSection({
             {/* Circular image */}
             <div className="w-44 h-44 md:w-72 md:h-72 rounded-full overflow-hidden shadow-2xl animate-[zoomIn_.18s_ease]">
               <img
-                src={(profileImage || profile_picture) ?? "/placeholder.svg"}
+                src={(profileImage || profile_picture) ?? "/default-avatar-profile-icon-social-media-user-image-gray-blank-silhouette-vector-illustration-305503988.webp"}
                 alt={`${name ?? "Dealer"}'s profile enlarged`}
                 className="w-full h-full object-cover"
               />

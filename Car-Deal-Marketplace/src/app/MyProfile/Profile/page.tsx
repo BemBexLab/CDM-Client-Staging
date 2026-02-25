@@ -172,8 +172,8 @@ const Profile = () => {
               readOnly={!editingName}
               disabled={saving}
               className={`w-full px-4 py-2.5 text-sm rounded-lg border ${editingName
-                  ? 'border-blue-500 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500'
-                  : 'border-gray-200 bg-gray-100 cursor-default'
+                ? 'border-blue-500 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500'
+                : 'border-gray-200 bg-gray-100 cursor-default'
                 } text-gray-800 ${saving ? 'opacity-50' : ''}`}
             />
             {!editingName ? (
@@ -235,8 +235,8 @@ const Profile = () => {
               readOnly={!editingPhone}
               disabled={saving}
               className={`w-full px-4 py-2.5 text-sm rounded-lg border ${editingPhone
-                  ? 'border-blue-500 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500'
-                  : 'border-gray-200 bg-gray-100 cursor-default'
+                ? 'border-blue-500 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500'
+                : 'border-gray-200 bg-gray-100 cursor-default'
                 } text-gray-800 ${saving ? 'opacity-50' : ''}`}
             />
             {!editingPhone ? (
@@ -283,8 +283,8 @@ const Profile = () => {
               readOnly={!editingZip}
               disabled={saving}
               className={`w-full px-4 py-2.5 text-sm rounded-lg border ${editingZip
-                  ? 'border-blue-500 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500'
-                  : 'border-gray-200 bg-gray-100 cursor-default'
+                ? 'border-blue-500 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500'
+                : 'border-gray-200 bg-gray-100 cursor-default'
                 } text-gray-800 ${saving ? 'opacity-50' : ''}`}
             />
             {!editingZip ? (
