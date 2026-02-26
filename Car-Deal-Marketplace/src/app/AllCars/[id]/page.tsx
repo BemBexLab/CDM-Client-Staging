@@ -3,15 +3,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { useParams, notFound } from "next/navigation";
+import { useParams, notFound, useRouter } from "next/navigation";
 import { ChevronUp, ChevronDown } from "lucide-react";
 import { MdOutlineCall } from "react-icons/md";
 import { BsChatLeftText } from "react-icons/bs";
 import { IoStar as StarIcon } from "react-icons/io5";
 import { AiOutlineExclamationCircle } from "react-icons/ai";
 import { IoChevronBackOutline } from "react-icons/io5";
+import { FaHeart } from "react-icons/fa";
 
-import { fetchListingById } from "@/lib/api"; // << IMPORT API FUNCTION
+import { fetchListingById, fetchMyFavorites, createFavorite, removeFavoriteByListing } from "@/lib/api"; // << IMPORT API FUNCTION
+import { supabase } from '@/lib/supabaseClient';
+import { useAuth } from '@/components/AuthProvider';
 
 import NotifyMe from "@/app/AllCars/components/CarCardDetail/NotifyMe";
 import CarDetailsSection from "@/app/AllCars/components/CarCardDetail/Features";
@@ -21,6 +24,8 @@ import Brands from "../components/CarCardDetail/BrandsSlider";
 export default function CarDetails() {
   const params = useParams();
   const id = params?.id as string;
+  const router = useRouter();
+  const { user, profile } = useAuth();
 
   const [car, setCar] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -30,6 +35,8 @@ export default function CarDetails() {
   const [thumbnailPage, setThumbnailPage] = useState(0);
   const [thumbnailsPerPage, setThumbnailsPerPage] = useState(5);
   const [imageUrls, setImageUrls] = useState<string[]>([]); // ✅ NEW: Store extracted image URLs
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
+  const [togglingFavorite, setTogglingFavorite] = useState<boolean>(false);
 
   useEffect(() => {
     const handleResize = () => {
@@ -67,6 +74,22 @@ export default function CarDetails() {
       })
       .finally(() => setLoading(false));
   }, [id]);
+
+  // Load favorites
+  useEffect(() => {
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) return;
+        const favs = await fetchMyFavorites();
+        const ids = new Set<string>(favs.map((f: any) => String(f.listingId)));
+        setFavoriteIds(ids);
+      } catch (err) {
+        // ignore if not authenticated
+      }
+    })();
+  }, []);
 
   if (loading) {
     return (
@@ -155,6 +178,69 @@ export default function CarDetails() {
                 sizes="(max-width: 768px) 100vw, 580px"
                 priority
               />
+              {/* Favorite Heart Icon */}
+              {(!user || (profile && (profile.role || '').toString().toUpperCase() === 'BUYER')) && (
+                <button
+                  type="button"
+                  onClick={async (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    if (togglingFavorite) return;
+
+                    try {
+                      const { data } = await supabase.auth.getSession();
+                      const token = data.session?.access_token;
+                      if (!token) {
+                        router.push('/Auth/login');
+                        return;
+                      }
+
+                      setTogglingFavorite(true);
+                      const isFav = favoriteIds.has(id);
+
+                      // Optimistic UI update
+                      const optimisticCopy = new Set(favoriteIds);
+                      if (isFav) {
+                        optimisticCopy.delete(id);
+                      } else {
+                        optimisticCopy.add(id);
+                      }
+                      setFavoriteIds(optimisticCopy);
+
+                      // Make API call
+                      if (isFav) {
+                        await removeFavoriteByListing(id);
+                      } else {
+                        await createFavorite(id);
+                      }
+                    } catch (err: any) {
+                      console.error('Favorite action failed:', err);
+                      // Rollback on error
+                      const rollbackCopy = new Set(favoriteIds);
+                      if (favoriteIds.has(id)) {
+                        rollbackCopy.delete(id);
+                      } else {
+                        rollbackCopy.add(id);
+                      }
+                      setFavoriteIds(rollbackCopy);
+                    } finally {
+                      setTogglingFavorite(false);
+                    }
+                  }}
+                  disabled={togglingFavorite}
+                  className="absolute top-4 right-4 p-2 bg-white rounded-full shadow-md hover:shadow-lg hover:scale-110 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed group/heart z-10"
+                  aria-label="Toggle favorite"
+                >
+                  <FaHeart
+                    className={`h-5 w-5 transition-all duration-200 ${
+                      favoriteIds.has(id)
+                        ? 'text-red-500 drop-shadow-sm'
+                        : 'text-gray-400 group-hover/heart:text-red-300'
+                    }`}
+                  />
+                </button>
+              )}
             </div>
           </div>
 

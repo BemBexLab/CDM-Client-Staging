@@ -118,11 +118,48 @@ export class ListingService {
     return full;
   }
 
-  async findAll() {
-    return this.prisma.listing.findMany({
-      where: { status: 'Active' },
-      include: { dealer: true, images: { orderBy: { sortOrder: 'asc' } } },
-    });
+  async findAll(page: number = 1, limit: number = 12) {
+    const skip = (page - 1) * limit;
+
+    const [listings, total] = await Promise.all([
+      this.prisma.listing.findMany({
+        where: { status: 'Active' },
+        include: {
+          dealer: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              phone: true,
+            }
+          },
+          images: {
+            orderBy: { sortOrder: 'asc' },
+            select: {
+              id: true,
+              imageUrl: true,
+              sortOrder: true,
+            }
+          }
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.listing.count({
+        where: { status: 'Active' },
+      }),
+    ]);
+
+    return {
+      data: listings,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   // Admin: return all listings regardless of status

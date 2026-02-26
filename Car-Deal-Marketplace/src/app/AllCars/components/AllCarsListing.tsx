@@ -60,6 +60,7 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
   const [allListingsForFilters, setAllListingsForFilters] = useState<ListingShort[]>([]);
   const [bodyTypeCounts, setBodyTypeCounts] = useState<Record<string, number>>({});
   const [filteredCount, setFilteredCount] = useState<number | null>(null);
+  const [paginationData, setPaginationData] = useState<{ currentPage: number; itemsPerPage: number; totalCount: number; startIndex: number; endIndex: number } | null>(null);
   const searchParams = useSearchParams();
   const [bodyFilterOpen, setBodyFilterOpen] = useState<boolean>(false);
   const [bodyTypes, setBodyTypes] = useState<string[]>([]);
@@ -390,7 +391,13 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
               A trusted marketplace for quality vehicles.
             </h1>
             <div className="flex flex-wrap items-center gap-2 text-gray-600 text-sm md:text-base">
-              <span>{filteredCount !== null ? filteredCount : ((allListingsForFilters && allListingsForFilters.length > 0) ? allListingsForFilters.length : carListings.length)} results</span>
+              <span>
+                {paginationData ? (
+                  `${paginationData.startIndex} - ${paginationData.endIndex} of ${paginationData.totalCount.toLocaleString()} Results`
+                ) : (
+                  `${filteredCount !== null ? filteredCount : ((allListingsForFilters && allListingsForFilters.length > 0) ? allListingsForFilters.length : carListings.length)} results`
+                )}
+              </span>
               <div className="flex items-center gap-1">
                 <MapPinIcon className="h-4 w-4 text-[#7800B0]" />
                 <span className="text-[#7800B0] font-medium">Secaucus, NJ</span>
@@ -414,6 +421,7 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
           engines={engines}
           bodyTypes={bodyTypes}
           onFilteredCount={(c) => setFilteredCount(c)}
+          onPaginationChange={(data) => setPaginationData(data)}
         />
 
 

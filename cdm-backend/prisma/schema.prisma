@@ -82,6 +82,14 @@ model Listing {
   images           ListingImage[]
   dealer           Dealer            @relation(fields: [dealerId], references: [id], onDelete: Cascade)
 
+  @@index([status])
+  @@index([createdAt])
+  @@index([dealerId])
+  @@index([make])
+  @@index([model])
+  @@index([year])
+  @@index([price])
+  @@index([condition])
   @@map("vehicles")
 }
 
@@ -129,6 +137,9 @@ model Favorite {
   buyer     Dealer   @relation(fields: [buyerId], references: [id], onDelete: Cascade)
   listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
+  @@index([buyerId])
+  @@index([listingId])
+  @@unique([buyerId, listingId])
   @@map("favorites")
 }
 

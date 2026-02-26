@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Fragment } from "react";
 import Image from "next/image";
 import { Menu, X, User } from "lucide-react";
 import Link from "next/link";
@@ -12,7 +12,7 @@ import { fetchMyFavorites, getMyNotifications, markMyNotificationRead, deleteMyN
 
 const navLinks = {
   buy: [
-    // { name: "All Cars", href: "/AllCars" },
+    { name: "All Cars", href: "/AllCars" },
     { name: "Used Cars", href: "/UsedCar" },
     { name: "New Cars", href: "/NewCar" },
     // { name: "Certified Cars", href: "/Certified" },
@@ -382,12 +382,12 @@ export default function Header() {
               // When we encounter "About Us" insert the Services dropdown immediately after it
               if (link.name === 'About Us') {
                 return (
-                  <>
-                    <li key={`${idx}-link`} className="cursor-pointer hover:text-[#7800B0] transition">
+                  <Fragment key={`${idx}-aboutus-services`}>
+                    <li className="cursor-pointer hover:text-[#7800B0] transition">
                       <Link href={link.href}>{link.name}</Link>
                     </li>
 
-                    <li key={`${idx}-services`} className="relative group cursor-pointer z-30">
+                    <li className="relative group cursor-pointer z-30">
                       <div className="flex items-center gap-1">
                         <div className="hover:text-[#7800B0] transition font-medium">Services</div>
                         <span className="text-[#282828]"><RiArrowDropDownLine size={30} /></span>
@@ -400,7 +400,7 @@ export default function Header() {
                         ))}
                       </ul>
                     </li>
-                  </>
+                  </Fragment>
                 );
               }
 

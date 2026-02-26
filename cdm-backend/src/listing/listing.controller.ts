@@ -11,6 +11,8 @@ import {
   ForbiddenException,
   BadRequestException,
   NotFoundException,
+  Header,
+  Query,
 } from '@nestjs/common';
 import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
 import { ListingService } from './listing.service';
@@ -61,8 +63,15 @@ export class ListingController {
   }
 
   @Get()
-  findAll() {
-    return this.listingService.findAll();
+  @Header('Cache-Control', 'public, max-age=60, s-maxage=60, stale-while-revalidate=120')
+  @Header('CDN-Cache-Control', 'max-age=60')
+  findAll(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const pageNum = page ? parseInt(page, 10) : 1;
+    const limitNum = limit ? parseInt(limit, 10) : 12;
+    return this.listingService.findAll(pageNum, limitNum);
   }
 
   @Get('my-listings')

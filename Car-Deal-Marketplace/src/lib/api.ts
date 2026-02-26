@@ -169,7 +169,29 @@ export async function fetchAllListings() {
   const res = await fetch(`${API_URL}/listing`, {
     method: 'GET',
     headers: { 'Content-Type': 'application/json' },
-    cache: "no-store",
+    next: { revalidate: 60 }, // Cache for 60 seconds (ISR)
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// PUBLIC: PAGINATED LISTINGS
+export async function fetchListingsPaginated(page: number = 1, limit: number = 12) {
+  const res = await fetch(`${API_URL}/listing?page=${page}&limit=${limit}`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    cache: 'no-store', // Don't cache paginated requests to ensure fresh data
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// Server-side only: fetch listings with better caching for static generation
+export async function fetchAllListingsSSR() {
+  const res = await fetch(`${API_URL}/listing`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    next: { revalidate: 60 }, // Revalidate every 60 seconds
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
