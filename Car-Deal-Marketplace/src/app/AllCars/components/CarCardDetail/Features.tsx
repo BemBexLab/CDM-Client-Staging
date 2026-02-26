@@ -1467,7 +1467,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
 
 
           {/* Pricing Bar */}
-          <div className="relative w-full h-44">
+          {/* <div className="relative w-full h-44">
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 bg-black h-1.5 w-11/12 rounded-full"></div>
             <div className="absolute left-1/2 top-1/2 -translate-x-1/2 flex flex-col items-center">
               <div className="h-3 w-3 bg-black rounded-full"></div>
@@ -1489,7 +1489,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
               <div className="bg-black w-[2px] h-4 my-0.5"></div>
               <div className="h-3 w-3 bg-black rounded-full"></div>
             </div>
-          </div>
+          </div> */}
 
           {/* Estimated Financing */}
 

@@ -18,13 +18,13 @@ export default function Certified() {
       <Suspense fallback={<div className="p-6 text-center text-black">Loading listings...</div>}>
         <AllCarsListing />
       </Suspense>
-      <ReviewsSection />
-      <br />
+      {/* <ReviewsSection /> */}
+      {/* <br />
       <ShopByPrice title2="Shop By City" carMakes={carMakes20} />
       <ShopByPrice title2="SUVs / Crossovers by Make" carMakes={carMakes20} />
       <ShopByPrice title2="Popular SUVs / Crossovers" carMakes={carMakes20} />
       <ShopByPrice title2="Hybrid SUVs" carMakes={carMakes20} />
-      <ShopByPrice title2="Shop by Fuel Type" carMakes={carMakes20} />
+      <ShopByPrice title2="Shop by Fuel Type" carMakes={carMakes20} /> */}
     </>
   );
 }

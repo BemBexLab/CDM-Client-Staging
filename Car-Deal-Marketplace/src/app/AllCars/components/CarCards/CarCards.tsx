@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { FaHeart } from "react-icons/fa";
@@ -197,11 +196,11 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
   useEffect(() => {
     try {
       onFilteredCount?.(filteredListings.length);
-      
+
       // Calculate pagination range
       const startIndex = totalCount > 0 ? (currentPage - 1) * CARDS_PER_PAGE + 1 : 0;
       const endIndex = Math.min(currentPage * CARDS_PER_PAGE, totalCount);
-      
+
       onPaginationChange?.({
         currentPage,
         itemsPerPage: CARDS_PER_PAGE,
@@ -238,11 +237,18 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
             : "/placeholder.svg";
 
           return (
-            <Link
+            <div
               key={car.id}
-              href={`/AllCars/${car.id}`}
-              className="block group"
-              prefetch={false}
+              className="group cursor-pointer"
+              onClick={(e: any) => {
+                // Don't navigate when clicking interactive children (buttons/links)
+                const el = e.target as HTMLElement;
+                if (el && el.closest && el.closest('button, a')) return;
+                router.push(`/AllCars/${car.id}`);
+              }}
+              role="link"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter') router.push(`/AllCars/${car.id}`); }}
             >
               <div className="w-[280px] h-[420px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col">
                 <div className="relative mt-4 px-2">
@@ -257,8 +263,10 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                   {(!user || (profile && (profile.role || '').toString().toUpperCase() === 'BUYER')) && (
                     <button
                       type="button"
+                      className="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md hover:shadow-lg hover:scale-110 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed group/heart"
+                      aria-label="Toggle favorite"
+                      disabled={togglingFavorite === car.id}
                       onClick={async (e) => {
-                        e.preventDefault();
                         e.stopPropagation();
 
                         const listingId = car.id;
@@ -308,9 +316,6 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                           setTogglingFavorite(null);
                         }
                       }}
-                      disabled={togglingFavorite === car.id}
-                      className="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md hover:shadow-lg hover:scale-110 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed group/heart"
-                      aria-label="Toggle favorite"
                     >
                       <FaHeart
                         className={`h-5 w-5 transition-all duration-200 ${favoriteIds.has(car.id)
@@ -356,8 +361,9 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                     )}
                   </div>
                   <button
+                    type="button"
                     onClick={(e) => {
-                      e.preventDefault();
+                      e.stopPropagation();
                       setSelectedListingId(car.id);
                       setSelectedDealerId(car.dealerId);
                       setShowPopup(true);
@@ -368,7 +374,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                   </button>
                 </div>
               </div>
-            </Link>
+            </div>
           );
         })}
       </div>

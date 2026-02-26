@@ -233,11 +233,10 @@ export default function CarDetails() {
                   aria-label="Toggle favorite"
                 >
                   <FaHeart
-                    className={`h-5 w-5 transition-all duration-200 ${
-                      favoriteIds.has(id)
+                    className={`h-5 w-5 transition-all duration-200 ${favoriteIds.has(id)
                         ? 'text-red-500 drop-shadow-sm'
                         : 'text-gray-400 group-hover/heart:text-red-300'
-                    }`}
+                      }`}
                   />
                 </button>
               )}

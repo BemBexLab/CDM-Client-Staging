@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { MapPinIcon } from "@heroicons/react/24/solid";
 import CarCardGrid from "@/app/AllCars/components/CarCards/CarCards"; // <-- import your card grid component here!
@@ -62,6 +62,13 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
   const [filteredCount, setFilteredCount] = useState<number | null>(null);
   const [paginationData, setPaginationData] = useState<{ currentPage: number; itemsPerPage: number; totalCount: number; startIndex: number; endIndex: number } | null>(null);
   const searchParams = useSearchParams();
+  const handleFilteredCount = useCallback((c: number) => {
+    setFilteredCount(c);
+  }, []);
+
+  const handlePaginationChange = useCallback((data: { currentPage: number; itemsPerPage: number; totalCount: number; startIndex: number; endIndex: number }) => {
+    setPaginationData(data);
+  }, []);
   const [bodyFilterOpen, setBodyFilterOpen] = useState<boolean>(false);
   const [bodyTypes, setBodyTypes] = useState<string[]>([]);
   const [engines, setEngines] = useState<string[]>([]);
@@ -337,7 +344,7 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
           </div>
         </div> */}
         {/* Search Button */}
-        <button className="w-full bg-[#7800B0] text-white py-3 rounded-3xl font-medium hover:bg-white hover:text-[#7800B0] border-[2px] border-[#7800B0] transition-colors mb-6">
+        <button className="w-full bg-[#7800B0] text-white py-3 rounded-3xl font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors mb-6">
           Search
         </button>
         {/* Expandable Sections */}
@@ -420,8 +427,8 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
           daysOnMarket={daysOnMarket}
           engines={engines}
           bodyTypes={bodyTypes}
-          onFilteredCount={(c) => setFilteredCount(c)}
-          onPaginationChange={(data) => setPaginationData(data)}
+          onFilteredCount={handleFilteredCount}
+            onPaginationChange={handlePaginationChange}
         />
 
 
