@@ -28,9 +28,9 @@ const VehicleTransportSection = () => {
           {/* Right Column: Image */}
           <div className="lg:w-1/2">
             <div className="rounded-3xl overflow-hidden shadow-xl">
-              <img 
-                src="/Rectangle 59.png" 
-                alt="Luxury vehicle transport" 
+              <img
+                src="/Rectangle 59.png"
+                alt="Luxury vehicle transport"
                 className="w-full h-auto object-cover"
               />
             </div>
@@ -40,7 +40,7 @@ const VehicleTransportSection = () => {
         {/* Bottom Content: Feature Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Card 1 */}
-            <div className="bg-gray-50 p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
+          <div className="bg-gray-50 p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
             <h3 className="text-xl font-bold text-gray-800 mb-4">Vetted Carrier Network</h3>
             <p className="text-gray-600 text-sm leading-relaxed">
               We partner with carriers who meet strict vetting standards so dealerships can rely on experienced teams for safe transport.
@@ -48,7 +48,7 @@ const VehicleTransportSection = () => {
           </div>
 
           {/* Card 2 */}
-            <div className="bg-gray-50  p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
+          <div className="bg-gray-50  p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
             <h3 className="text-xl font-bold text-gray-800 mb-4">Flexible Service Options</h3>
             <p className="text-gray-600 text-sm leading-relaxed">
               Partner carriers offer enclosed transport, expedited moves, and tailored logistics to match each vehicle's needs.
@@ -56,7 +56,7 @@ const VehicleTransportSection = () => {
           </div>
 
           {/* Card 3 */}
-            <div className="bg-gray-50  p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
+          <div className="bg-gray-50  p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
             <h3 className="text-xl font-bold text-gray-800 mb-4">Clear Accountability</h3>
             <p className="text-gray-600 text-sm leading-relaxed">
               Carrier responsibilities, insurance coverage, and claims procedures are managed by the shipping company; Cardio Marketplace does not assume carrier liability.

@@ -4,7 +4,7 @@ const HiddenCostsSection = () => {
   return (
     <section className="bg-white py-16 px-6 md:px-12 lg:px-24 font-sans">
       <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-8 items-start">
-        
+
         {/* Left Column: Heading and Description */}
         <div className="lg:w-1/2 pr-4">
           <h2 className="text-3xl md:text-4xl font-bold text-gray-900 leading-tight mb-8">
@@ -20,10 +20,10 @@ const HiddenCostsSection = () => {
 
         {/* Right Column: Information Cards */}
         <div className="lg:w-1/2 flex flex-col md:flex-row gap-6">
-          
+
           {/* Card 1: Administrative Burdens */}
           <div className="flex-1 bg-[#F5F5F5] p-6 rounded-2xl min-h-[100px]">
-              <h3 className="text-lg font-bold text-gray-900 mb-6">
+            <h3 className="text-lg font-bold text-gray-900 mb-6">
               Administrative Burdens:
             </h3>
             <ul className="space-y-4 text-sm text-gray-600">
@@ -48,7 +48,7 @@ const HiddenCostsSection = () => {
 
           {/* Card 2: Industry Knowledge Risks */}
           <div className="flex-1 bg-[#F5F5F5] p-8 rounded-2xl min-h-[100px]">
-              <h3 className="text-lg font-bold text-gray-900 mb-6">
+            <h3 className="text-lg font-bold text-gray-900 mb-6">
               Risks of Not Having Industry Knowledge:
             </h3>
             <ul className="space-y-4 text-gray-600 text-sm leading-snug">
