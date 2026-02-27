@@ -9,17 +9,18 @@ const VehicleTransportSection = () => {
           {/* Left Column: Text */}
           <div className="lg:w-1/2">
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 leading-tight mb-6">
-              Why Dealerships Trust <span className="text-[#8A49A1]">Car Deal Marketplace</span> Logistics For Vehicle Transport
+              Why Dealerships Rely On Our Vetted Shipping Partners
             </h2>
             <div className="space-y-4 text-gray-600 leading-relaxed">
               <p>
-                At Car Deal Marketplace Logistics, we understand that your vehicle is more than just transportation, 
-                it's an investment, a passion, and a statement.
+                We work with experienced, third‑party carriers who specialize in vehicle transport. These partners
+                provide pickup, secure transit options, and delivery — backed by their own insurance and operational
+                procedures.
               </p>
               <p>
-                Whether you're relocating, purchasing a luxury car, attending an auto show, or shipping a 
-                vehicle to a collector, our premium auto transport service ensures a seamless and stress-free 
-                experience.
+                Cardio Marketplace facilitates connections to these carriers and helps coordinate service, but we are
+                not the shipping provider. Any operational matters, insurance claims, or carrier liabilities are handled
+                by the shipping company.
               </p>
             </div>
           </div>
@@ -39,26 +40,26 @@ const VehicleTransportSection = () => {
         {/* Bottom Content: Feature Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Card 1 */}
-          <div className="bg-gray-50 p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
-            <h3 className="text-xl font-bold text-gray-800 mb-4">Unmatched Expertise</h3>
+            <div className="bg-gray-50 p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
+            <h3 className="text-xl font-bold text-gray-800 mb-4">Vetted Carrier Network</h3>
             <p className="text-gray-600 text-sm leading-relaxed">
-              With decades of experience in the luxury automotive industry, CDM Logistics has a deep understanding of the unique requirements for transporting high-end vehicles.
+              We partner with carriers who meet strict vetting standards so dealerships can rely on experienced teams for safe transport.
             </p>
           </div>
 
           {/* Card 2 */}
-          <div className="bg-gray-50  p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
-            <h3 className="text-xl font-bold text-gray-800 mb-4">Comprehensive Services</h3>
+            <div className="bg-gray-50  p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
+            <h3 className="text-xl font-bold text-gray-800 mb-4">Flexible Service Options</h3>
             <p className="text-gray-600 text-sm leading-relaxed">
-              Our tailored transportation solutions encompass a wide range of services, including enclosed transport for added protection, expedited shipping for time-sensitive needs.
+              Partner carriers offer enclosed transport, expedited moves, and tailored logistics to match each vehicle's needs.
             </p>
           </div>
 
           {/* Card 3 */}
-          <div className="bg-gray-50  p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
-            <h3 className="text-xl font-bold text-gray-800 mb-4">Trusted Network</h3>
+            <div className="bg-gray-50  p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
+            <h3 className="text-xl font-bold text-gray-800 mb-4">Clear Accountability</h3>
             <p className="text-gray-600 text-sm leading-relaxed">
-              We collaborate only with vetted carriers who share our commitment to excellence, ensuring your vehicle remains in capable hands throughout its journey.
+              Carrier responsibilities, insurance coverage, and claims procedures are managed by the shipping company; Cardio Marketplace does not assume carrier liability.
             </p>
           </div>
         </div>

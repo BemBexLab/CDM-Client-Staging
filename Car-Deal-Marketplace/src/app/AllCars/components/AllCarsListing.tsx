@@ -428,7 +428,7 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
           engines={engines}
           bodyTypes={bodyTypes}
           onFilteredCount={handleFilteredCount}
-            onPaginationChange={handlePaginationChange}
+          onPaginationChange={handlePaginationChange}
         />
 
 

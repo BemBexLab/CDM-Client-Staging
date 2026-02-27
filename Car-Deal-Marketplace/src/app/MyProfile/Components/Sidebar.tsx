@@ -1,7 +1,7 @@
 "use client";
 
 import Button from "@/components/Button";
-import { Search, Lock } from "lucide-react";
+import { Search, Lock, User } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -9,8 +9,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 
 const navigationItems = [
-  { name: "Profile", link: "/MyProfile" },
-  { name: "Favorite", link: "/MyProfile/Favorite" },
+  { name: "Favorites", link: "/MyProfile/Favorite" },
   // { name: "Invite", link: "/MyProfile/Invite" },
   // { name: "Listing Management", link: "/MyProfile/ListingManagement", requiresDealer: true },
   // { name: "Bulk Upload", link: "/MyProfile/BulkUploading", requiresDealer: true },
@@ -67,13 +66,13 @@ const SideBar = ({ mobile }: { mobile?: boolean } = {}) => {
     <div className={`${mobile ? 'w-full' : 'w-48'} bg-[#020615] text-white flex flex-col h-full`}>
       {/* Logo */}
       <Link href="/" className="py-3 p-1">
-          <Image
-            src="/logo/Logo 1 (1).png" // Replace with your image path
-            alt="Car Deal Marketplace Logo"
-            width={130} // Adjust the width as needed
-            height={130} // Adjust the height as needed
-          />
-        </Link>
+        <Image
+          src="/logo/Logo 1 (1).png" // Replace with your image path
+          alt="Car Deal Marketplace Logo"
+          width={130} // Adjust the width as needed
+          height={130} // Adjust the height as needed
+        />
+      </Link>
 
       {/* Search */}
       {/* <div className="p-2">
@@ -134,12 +133,18 @@ const SideBar = ({ mobile }: { mobile?: boolean } = {}) => {
         <div>Contact</div>
       </div> */}
 
-      {/* Explore More Button */}
-      {/* <div className="p-4">
-        <Button className="w-full bg-purple-600 hover:bg-purple-700">
-          EXPLORE MORE
-        </Button>
-      </div> */}
+      {/* Profile Button */}
+      <div className="p-4">
+        <Link href="/MyProfile">
+          <Button className={`w-full ${pathname === "/MyProfile"
+              ? "bg-purple-600 hover:bg-purple-700"
+              : "bg-purple-600 hover:bg-purple-700"
+            }`}>
+            <User className="w-4 h-4 mr-2 inline-block" />
+            PROFILE
+          </Button>
+        </Link>
+      </div>
     </div>
   );
 };

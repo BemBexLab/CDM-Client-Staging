@@ -18,7 +18,7 @@ export default function GetInstantOffer() {
 
         {/* Button (link to contact) */}
         <Link
-          href="/Shipping/Contact"
+          href="/SellMyCar"
           className="bg-[#7800B0] text-white rounded-full text-[16px] md:text-[20px] font-geist-mono capitalize hover:bg-[#5a0080] transition z-10 inline-flex items-center justify-center px-6 py-3"
         >
           Get Your Offer

@@ -8,11 +8,13 @@ const HiddenCostsSection = () => {
         {/* Left Column: Heading and Description */}
         <div className="lg:w-1/2 pr-4">
           <h2 className="text-3xl md:text-4xl font-bold text-gray-900 leading-tight mb-8">
-            Unveiling The Hidden Costs And <br />
-            <span className="text-[#8A49A1]">Risks Of DIY Auto Transport</span>
+            Avoid Hidden Costs with Vetted Shipping Partners
           </h2>
           <p className="text-gray-600 leading-relaxed text-lg">
-            While it may seem cost-effective for dealerships to manage their own vehicle transport, the reality is often more complicated. DIY auto transport can create hidden administrative burdens, tying up internal resources and exposing them to increased risks and fraud. What initially looks like savings can quickly become operational strain and unforeseen expenses.
+            Managing vehicle transport in-house can introduce unexpected administrative work, operational
+            delays, and exposure to fraudulent or under‑insured carriers. We partner with vetted, professional
+            shippers so dealerships can reduce those risks and focus on core operations. Shipping is handled
+            by our third‑party partners — Cardio Marketplace is not the shipping provider.
           </p>
         </div>
 
@@ -21,7 +23,7 @@ const HiddenCostsSection = () => {
           
           {/* Card 1: Administrative Burdens */}
           <div className="flex-1 bg-[#F5F5F5] p-6 rounded-2xl min-h-[100px]">
-            <h3 className="text-lg font-bold text-gray-900 mb-6">
+              <h3 className="text-lg font-bold text-gray-900 mb-6">
               Administrative Burdens:
             </h3>
             <ul className="space-y-4 text-sm text-gray-600">
@@ -46,8 +48,8 @@ const HiddenCostsSection = () => {
 
           {/* Card 2: Industry Knowledge Risks */}
           <div className="flex-1 bg-[#F5F5F5] p-8 rounded-2xl min-h-[100px]">
-            <h3 className="text-lg font-bold text-gray-900 mb-6">
-              Risks of Not Having an Industry Knowledge:
+              <h3 className="text-lg font-bold text-gray-900 mb-6">
+              Risks of Not Having Industry Knowledge:
             </h3>
             <ul className="space-y-4 text-gray-600 text-sm leading-snug">
               <li className="flex items-start">

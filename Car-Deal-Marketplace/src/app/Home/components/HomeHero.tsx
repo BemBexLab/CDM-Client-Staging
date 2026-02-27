@@ -1,14 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { FaChevronDown } from "react-icons/fa";
 import Button from "../../../components/Button";
 import { fetchAllListings } from "../../../lib/api";
 
 export default function HomeHero() {
-  const [activeTab, setActiveTab] = useState<"Buy" | "Sell/Trades">("Buy");
+  const [activeTab, setActiveTab] = useState<"Buy" | "Sell/Trades">("Sell/Trades");
 
   const [allListings, setAllListings] = useState<any[]>([]);
   const [makes, setMakes] = useState<string[]>([]);
@@ -33,7 +33,7 @@ export default function HomeHero() {
     setLoadingMakes(true);
     fetchAllListings()
       .then((res) => {
-        const list = Array.isArray(res) ? res : [];
+        const list = Array.isArray(res) ? res : Array.isArray((res as any)?.data) ? (res as any).data : [];
         if (!mounted) return;
         setAllListings(list);
         const uniqueMakes = Array.from(
@@ -53,6 +53,25 @@ export default function HomeHero() {
     };
   }, []);
 
+  // Derive displayed makes based on selected condition (Used/New or all)
+  const displayedMakes = useMemo(() => {
+    const allMakes = Array.from(new Set(allListings.map((l: any) => l.make).filter(Boolean))).sort();
+    if (!selectedCondition) return allMakes.length ? allMakes : makes;
+    const cond = String(selectedCondition).toLowerCase();
+    const filtered = Array.from(
+      new Set(
+        allListings
+          .filter((l: any) => {
+            const listingCond = l?.condition ? String(l.condition).toLowerCase().trim() : "";
+            return listingCond === cond;
+          })
+          .map((l: any) => l.make)
+          .filter(Boolean)
+      )
+    ).sort();
+    return filtered;
+  }, [selectedCondition, allListings, makes]);
+
   useEffect(() => {
     if (!selectedMake) {
       setModels([]);
@@ -61,7 +80,14 @@ export default function HomeHero() {
     const ms = Array.from(
       new Set(
         allListings
-          .filter((l: any) => l.make === selectedMake)
+          .filter((l: any) => {
+            if (l.make !== selectedMake) return false;
+            if (selectedCondition) {
+              const listingCond = l?.condition ? String(l.condition).toLowerCase().trim() : "";
+              return listingCond === String(selectedCondition).toLowerCase();
+            }
+            return true;
+          })
           .map((l: any) => l.model)
           .filter(Boolean)
       )
@@ -89,6 +115,17 @@ export default function HomeHero() {
     if (selectedCondition) params.set("condition", selectedCondition);
 
     const query = params.toString();
+    if (selectedCondition === "Used") {
+      const url = query ? `/UsedCar?${query}#listings` : "/UsedCar#listings";
+      router.push(url);
+      return;
+    }
+    if (selectedCondition === "New") {
+      const url = query ? `/NewCar?${query}#listings` : "/NewCar#listings";
+      router.push(url);
+      return;
+    }
+
     const url = query ? `/AllCars?${query}` : "/AllCars";
     router.push(url);
   };
@@ -135,13 +172,6 @@ export default function HomeHero() {
             {/* Tabs */}
             <div className="flex bg-[#F8F8F8] p-1 rounded-full">
               <button
-                className={`w-1/2 py-2 text-sm font-medium rounded-full ${activeTab === "Buy" ? "bg-[#7800B0] text-white" : "text-black"
-                  }`}
-                onClick={() => handleTabClick("Buy")}
-              >
-                Buy
-              </button>
-              <button
                 className={`w-1/2 py-2 text-sm font-medium rounded-full ${activeTab === "Sell/Trades"
                   ? "bg-[#7800B0] text-white"
                   : "text-black"
@@ -149,6 +179,13 @@ export default function HomeHero() {
                 onClick={() => handleTabClick("Sell/Trades")}
               >
                 Sell/Trades
+              </button>
+              <button
+                className={`w-1/2 py-2 text-sm font-medium rounded-full ${activeTab === "Buy" ? "bg-[#7800B0] text-white" : "text-black"
+                  }`}
+                onClick={() => handleTabClick("Buy")}
+              >
+                Buy
               </button>
             </div>
 
@@ -160,7 +197,12 @@ export default function HomeHero() {
                   <div className="relative w-full">
                     <select
                       value={selectedCondition}
-                      onChange={(e) => setSelectedCondition(e.target.value)}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setSelectedCondition(v);
+                        setSelectedMake("");
+                        setSelectedModel("");
+                      }}
                       className="bg-[#F1F1F1] text-black py-3 px-4 pr-10 rounded-full w-full focus:outline-none appearance-none"
                     >
                       <option value="">Condition</option>
@@ -184,8 +226,8 @@ export default function HomeHero() {
                     >
                       <option value="">Make</option>
                       {loadingMakes && <option value="">Loading...</option>}
-                      {!loadingMakes && makes.length === 0 && <option value="">No makes</option>}
-                      {makes.map((m) => (
+                      {!loadingMakes && displayedMakes.length === 0 && <option value="">No makes</option>}
+                      {displayedMakes.map((m) => (
                         <option key={m} value={m}>
                           {m}
                         </option>
@@ -322,7 +364,7 @@ export default function HomeHero() {
             {/* Submit Button – Full width in both tabs */}
             <div className="w-full">
               <Button onClick={handleGetOffers} className="text-center py-3 px-4 rounded-3xl font-semibold w-full">
-                Get Your Offers
+                {activeTab === "Buy" ? "Search" : "Continue"}
               </Button>
             </div>
           </div>

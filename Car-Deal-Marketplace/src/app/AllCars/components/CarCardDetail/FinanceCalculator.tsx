@@ -319,10 +319,10 @@ const EstimatedFinancing: React.FC<EstimatedFinancingProps> = ({ car }) => {
           <div>
             <h3 className="font-semibold text-sm mb-3">Financing</h3>
             <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
+              {/* <div className="flex justify-between">
                 <span>Total amount financed</span>
                 <span>${totalFinanced.toFixed(0)}</span>
-              </div>
+              </div> */}
               <div className="flex justify-between">
                 <span>Estimated APR</span>
                 <span>{parseFloat(aprPercent || '0').toFixed(1)}%</span>
@@ -331,10 +331,10 @@ const EstimatedFinancing: React.FC<EstimatedFinancingProps> = ({ car }) => {
                 <span>Loan Term</span>
                 <span>{loanTerm} months</span>
               </div>
-              <div className="flex justify-between">
+              {/* <div className="flex justify-between">
                 <span>Est. total interest</span>
                 <span>${Math.max(0, (monthlyPayment * months - totalFinanced)).toFixed(0)}</span>
-              </div>
+              </div> */}
               <div className="flex justify-between border-t pt-2 font-semibold">
                 <span>Est. monthly payment</span>
                 <span>${formattedMonthly}/mo</span>
