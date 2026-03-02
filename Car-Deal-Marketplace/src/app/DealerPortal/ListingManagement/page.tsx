@@ -185,7 +185,7 @@ function ListingForm({
     [currentYear]
   );
 
-  // ✅ FIXED: Fetch VIN via your own API route (no CORS!)
+  // Fetch VIN with production-friendly base URL (falls back to relative /api)
   const fetchVinData = async () => {
     if (!formData.vin || formData.vin.length !== 17) {
       setVinError("VIN must be exactly 17 characters.");
@@ -196,16 +196,19 @@ function ListingForm({
     setVinError(null);
 
     try {
-      const response = await fetch(`/api/vin?vin=${encodeURIComponent(formData.vin)}`);
+      const frontendBase = (process.env.NEXT_PUBLIC_FRONTEND_API_URL || "").replace(/\/$/, "");
+      const endpoint = frontendBase
+        ? `${frontendBase}/api/vin?vin=${encodeURIComponent(formData.vin)}`
+        : `/api/vin?vin=${encodeURIComponent(formData.vin)}`;
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to decode VIN.");
+      const res = await fetch(endpoint, { credentials: "same-origin" });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({ error: "Failed to decode VIN" }));
+        throw new Error(errBody.error || "Failed to decode VIN");
       }
 
-      const data = await response.json();
+      const data = await res.json();
 
-      // Auto-fill fields from VIN response
       setFormData((prev) => ({
         ...prev,
         year: data.vehicle?.year?.toString() || prev.year,
@@ -214,21 +217,19 @@ function ListingForm({
         trim: data.trim || prev.trim,
         type: data.style || prev.type,
         engine: data.engine || prev.engine,
-        condition: data.vehicle?.year && parseInt(data.vehicle.year) >= new Date().getFullYear() - 1 ? "New" : "Used",
-        // Leave these for manual input:
-        // price, mileage, description, location*, images
+        condition:
+          data.vehicle?.year && parseInt(data.vehicle.year, 10) >= new Date().getFullYear() - 1
+            ? "New"
+            : "Used",
       }));
 
-      // If backend returned photos, use the first photo as the main preview
       const firstPhoto = Array.isArray(data.photos) && data.photos.length > 0 ? data.photos[0] : null;
       if (firstPhoto) {
         setMainImagePreview(firstPhoto);
         setExistingMainImageUrl(firstPhoto);
       }
 
-      // ✅ Switch to Manual Entry tab
       setEntryMode("manual");
-
     } catch (err: any) {
       setVinError(err.message || "Failed to decode VIN. Please check the VIN and try again.");
     } finally {
