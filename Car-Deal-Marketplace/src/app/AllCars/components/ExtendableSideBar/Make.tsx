@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { fetchAllListings } from "@/lib/api";
+import { fetchAllListings, fetchListingsPaginated } from "@/lib/api";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 
 type MakeOption = { label: string; count: number };
@@ -69,17 +69,31 @@ export default function Make({ value, onChange, conditions = [] }: Props) {
     let mounted = true;
     async function load() {
       try {
-        const res = await fetchAllListings();
-        if (!mounted || !Array.isArray(res)) return;
-        const listings = res as Array<Record<string, unknown>>;
+        if (!mounted) return;
+
+        // Fetch all paginated listings by iterating pages
+        const perPage = 100;
+        let page = 1;
+        let allListings: Array<Record<string, unknown>> = [];
+
+        while (mounted) {
+          const res = await fetchListingsPaginated(page, perPage);
+          if (!mounted) return;
+          const data = res?.data || [];
+          allListings = allListings.concat(Array.isArray(data) ? data : []);
+
+          const totalPages = res?.meta?.totalPages || 1;
+          if (page >= totalPages) break;
+          page += 1;
+        }
 
         // Filter listings by conditions if any are provided
         const filteredListings = conditions.length > 0
-          ? listings.filter((l) => {
+          ? allListings.filter((l) => {
             const listingCondition = l?.condition ? String(l.condition).toLowerCase() : '';
             return conditions.some(c => c.toLowerCase() === listingCondition);
           })
-          : listings;
+          : allListings;
 
         const map = new Map<string, number>();
         filteredListings.forEach((r) => {
@@ -90,8 +104,8 @@ export default function Make({ value, onChange, conditions = [] }: Props) {
         list.sort((a, b) => b.count - a.count);
         if (mounted) setAvailableMakes(list);
       } catch (e) {
-        // fail silently and keep using static MAKES
         console.error("Failed to populate makes:", e);
+        if (mounted) setAvailableMakes([]);
       }
     }
     load();
@@ -132,42 +146,48 @@ export default function Make({ value, onChange, conditions = [] }: Props) {
 
       {open && (
         <div className="mt-2">
-          {(availableMakes ?? MAKES).map((option) => {
-            const checked = localSelected.includes(option.label);
-            return (
-              <label
-                key={option.label}
-                className="flex items-center cursor-pointer gap-3 mb-1.5 group select-none pl-0.5"
-              >
-                <span className="relative flex items-center justify-center w-6 h-6">
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggle(option.label)}
-                    className="peer appearance-none w-6 h-6 rounded-md border-2 border-gray-300 bg-white checked:bg-white checked:border-[#7800B0] focus:ring-0 transition-all"
-                    aria-label={`Select ${option.label}`}
-                  />
-                  <svg
-                    className="pointer-events-none absolute left-1 top-1 w-4 h-4 text-[#7800B0] opacity-0 peer-checked:opacity-100"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2.5}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="4,10 8,15 16,6" />
-                  </svg>
-                </span>
-                <span className="text-[16px] font-normal text-black">
-                  {option.label}{" "}
-                  <span className="text-[15px] text-gray-600 font-normal">
-                    ({option.count.toLocaleString()})
+          {availableMakes === null ? (
+            <div className="py-2 text-sm text-gray-600">Loading makes...</div>
+          ) : availableMakes.length === 0 ? (
+            <div className="py-2 text-sm text-gray-600">No makes available</div>
+          ) : (
+            availableMakes.map((option) => {
+              const checked = localSelected.includes(option.label);
+              return (
+                <label
+                  key={option.label}
+                  className="flex items-center cursor-pointer gap-3 mb-1.5 group select-none pl-0.5"
+                >
+                  <span className="relative flex items-center justify-center w-6 h-6">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggle(option.label)}
+                      className="peer appearance-none w-6 h-6 rounded-md border-2 border-gray-300 bg-white checked:bg-white checked:border-[#7800B0] focus:ring-0 transition-all"
+                      aria-label={`Select ${option.label}`}
+                    />
+                    <svg
+                      className="pointer-events-none absolute left-1 top-1 w-4 h-4 text-[#7800B0] opacity-0 peer-checked:opacity-100"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2.5}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <polyline points="4,10 8,15 16,6" />
+                    </svg>
                   </span>
-                </span>
-              </label>
-            );
-          })}
+                  <span className="text-[16px] font-normal text-black">
+                    {option.label}{" "}
+                    <span className="text-[15px] text-gray-600 font-normal">
+                      ({option.count.toLocaleString()})
+                    </span>
+                  </span>
+                </label>
+              );
+            })
+          )}
 
           {localSelected.length > 0 && (
             <button

@@ -65,11 +65,16 @@ export async function signInWithEmail(email: string, password: string) {
 /**
  * Sign in with Google OAuth
  */
-export async function signInWithGoogle() {
+export async function signInWithGoogle(opts?: { role?: string; is_dealer?: boolean }) {
+    // Build redirect URL and append optional params so callback can detect intent
+    const redirectUrl = new URL(`${window.location.origin}/Auth/callback`);
+    if (opts?.role) redirectUrl.searchParams.set('role', opts.role);
+    if (typeof opts?.is_dealer === 'boolean') redirectUrl.searchParams.set('is_dealer', String(opts.is_dealer));
+
     const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-            redirectTo: `${window.location.origin}/Auth/callback`,
+            redirectTo: redirectUrl.toString(),
             queryParams: {
                 access_type: 'offline',
                 prompt: 'consent',

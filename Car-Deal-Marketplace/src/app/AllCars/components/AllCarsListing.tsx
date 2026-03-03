@@ -357,7 +357,7 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
             onChange={setYearRange}
           />
           <Make value={makes} onChange={setMakes} conditions={conditions} />
-          <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} />
+          <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} conditions={conditions} />
           {/* <PhotosOption value={hideNoPhotos} onChange={setHideNoPhotos} /> */}
           {/* <DaysOnMarket value={daysOnMarket} onChange={setDaysOnMarket} /> */}
           <Engine value={engines} onChange={setEngines} conditions={conditions} />

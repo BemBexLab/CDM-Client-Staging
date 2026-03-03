@@ -117,7 +117,8 @@ export default function DealerRegisterForm() {
     const handleGoogleSignup = async () => {
         try {
             setLoading(true);
-            await signInWithGoogle();
+            // Pass role/is_dealer so callback can upsert as Dealer (SELLER)
+            await signInWithGoogle({ role: 'SELLER', is_dealer: true });
             // User will be redirected to Google, then back to /auth/callback
         } catch (err: any) {
             console.error("Google signup error:", err);

@@ -65,6 +65,7 @@ export default function Header() {
   const [favOpen, setFavOpen] = useState(false);
   const [favoritesList, setFavoritesList] = useState<any[]>([]);
   const [loadingFavorites, setLoadingFavorites] = useState(false);
+  const [favoritesLoaded, setFavoritesLoaded] = useState(false);
   const [backendUser, setBackendUser] = useState<BackendUser | null>(null);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const lastScrollYRef = useRef(0);
@@ -76,6 +77,27 @@ export default function Header() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
+  const [notificationsLoaded, setNotificationsLoaded] = useState(false);
+  const [dismissedNotificationIds, setDismissedNotificationIds] = useState<Set<string>>(new Set());
+
+  const getDismissedKey = (userId?: string) => `dismissedNotifications:${userId || 'anon'}`;
+
+  // Load dismissed ids from localStorage for current user
+  useEffect(() => {
+    try {
+      const userId = (sessionUser as any)?.id || (backendUser as any)?.id;
+      const key = getDismissedKey(userId);
+      const raw = typeof window !== 'undefined' ? window.localStorage.getItem(key) : null;
+      if (raw) {
+        const arr = JSON.parse(raw) as string[];
+        setDismissedNotificationIds(new Set(arr));
+      } else {
+        setDismissedNotificationIds(new Set());
+      }
+    } catch (err) {
+      setDismissedNotificationIds(new Set());
+    }
+  }, [sessionUser, backendUser]);
 
   // Check for backend authentication (custom dealer login)
   useEffect(() => {
@@ -179,6 +201,7 @@ export default function Header() {
     try {
       const data = await fetchMyFavorites();
       setFavoritesList(Array.isArray(data) ? data : []);
+      setFavoritesLoaded(true);
     } catch (err) {
       if (process.env.NODE_ENV !== 'production') console.warn('Failed to load favorites', err);
       setFavoritesList([]);
@@ -191,7 +214,20 @@ export default function Header() {
     setLoadingNotifications(true);
     try {
       const data = await getMyNotifications();
-      setNotifications(Array.isArray(data) ? data : []);
+      // Filter out dismissed ids stored locally (handles role-targeted notifications)
+      const arr = Array.isArray(data) ? data : [];
+      try {
+        const userId = (sessionUser as any)?.id || (backendUser as any)?.id;
+        const key = getDismissedKey(userId);
+        const raw = typeof window !== 'undefined' ? window.localStorage.getItem(key) : null;
+        const dismissed = raw ? (JSON.parse(raw) as string[]) : [];
+        const filtered = arr.filter((n: any) => !dismissed.includes(String(n.id)));
+        setNotifications(filtered);
+        setDismissedNotificationIds(new Set(dismissed));
+      } catch (e) {
+        setNotifications(arr);
+      }
+      setNotificationsLoaded(true);
     } catch (err) {
       if (process.env.NODE_ENV !== 'production') console.warn('Failed to load notifications', err);
       setNotifications([]);
@@ -204,6 +240,7 @@ export default function Header() {
     try {
       await markMyNotificationRead(id);
       setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+      try { window.dispatchEvent(new CustomEvent('notifications:changed', { detail: { action: 'read', id } })); } catch (e) { }
     } catch (err) {
       if (process.env.NODE_ENV !== 'production') console.warn('Failed to mark read', err);
     }
@@ -213,6 +250,17 @@ export default function Header() {
     try {
       await deleteMyNotification(id);
       setNotifications(prev => prev.filter(n => n.id !== id));
+      try { window.dispatchEvent(new CustomEvent('notifications:changed', { detail: { action: 'deleted', id } })); } catch (e) { }
+      // Also record dismissal locally in case notification is role-targeted and cannot be deleted server-side
+      try {
+        const userId = (sessionUser as any)?.id || (backendUser as any)?.id;
+        const key = getDismissedKey(userId);
+        const raw = typeof window !== 'undefined' ? window.localStorage.getItem(key) : null;
+        const arr = raw ? JSON.parse(raw) as string[] : [];
+        if (!arr.includes(String(id))) arr.push(String(id));
+        if (typeof window !== 'undefined') window.localStorage.setItem(key, JSON.stringify(arr));
+        setDismissedNotificationIds(new Set(arr));
+      } catch (e) { }
     } catch (err) {
       if (process.env.NODE_ENV !== 'production') console.warn('Failed to delete notification', err);
     }
@@ -222,6 +270,15 @@ export default function Header() {
     try {
       await clearMyNotifications();
       setNotifications([]);
+      try { window.dispatchEvent(new CustomEvent('notifications:changed', { detail: { action: 'cleared' } })); } catch (e) { }
+      // persist dismissal of currently-visible notifications so role-targeted ones don't reappear
+      try {
+        const userId = (sessionUser as any)?.id || (backendUser as any)?.id;
+        const key = getDismissedKey(userId);
+        const arr = Array.from(new Set([...(Array.isArray(notifications) ? notifications.map(n => String(n.id)) : [])]));
+        if (typeof window !== 'undefined') window.localStorage.setItem(key, JSON.stringify(arr));
+        setDismissedNotificationIds(new Set(arr));
+      } catch (e) { }
     } catch (err) {
       if (process.env.NODE_ENV !== 'production') console.warn('Failed to clear notifications', err);
     }
@@ -280,7 +337,7 @@ export default function Header() {
     // If authenticated and buyer role, toggle favorites dropdown
     if (role === 'BUYER') {
       setFavOpen(prev => !prev);
-      if (!favOpen) loadFavorites();
+      if (!favOpen && !favoritesLoaded && !loadingFavorites) loadFavorites();
       return;
     }
 
@@ -295,8 +352,94 @@ export default function Header() {
 
     // Load favorites in background (doesn't open dropdown)
     loadFavorites();
+    // Also preload notifications so they are available immediately like favorites
+    if (!notificationsLoaded && !loadingNotifications) loadNotifications();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, role]);
+
+  // Preload notifications in background when authenticated
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    if (!notificationsLoaded && !loadingNotifications) loadNotifications();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated]);
+
+  // Listen for favorites changes emitted from other components (optimistic updates)
+  useEffect(() => {
+    const handler = (e: Event) => {
+      try {
+        const ce = e as CustomEvent;
+        const detail = ce?.detail || {};
+        const action = detail.action;
+        if (action === 'added' && detail.listing) {
+          // Prepend a lightweight local entry unless already present
+          const listing = detail.listing;
+          setFavoritesList((prev) => {
+            if (prev.some((f) => String(f.listing?.id) === String(listing.id))) return prev;
+            const newEntry = { id: `local-${listing.id}`, listing };
+            return [newEntry, ...prev];
+          });
+        } else if (action === 'removed' && detail.listingId) {
+          const idToRemove = String(detail.listingId);
+          setFavoritesList((prev) => prev.filter((f) => String(f.listing?.id) !== idToRemove));
+        } else {
+          // fallback: refetch to ensure canonical state
+          if (!loadingFavorites) loadFavorites();
+        }
+      } catch (err) {
+        if (process.env.NODE_ENV !== 'production') console.warn('favorites:changed handler error', err);
+      }
+    };
+
+    window.addEventListener('favorites:changed', handler as EventListener);
+    return () => window.removeEventListener('favorites:changed', handler as EventListener);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadingFavorites]);
+
+  // Listen for notifications changes emitted from other components
+  useEffect(() => {
+    const handler = (e: Event) => {
+      try {
+        const ce = e as CustomEvent;
+        const detail = ce?.detail || {};
+        const action = detail.action;
+        if (action === 'read' && detail.id) {
+          const id = detail.id;
+          setNotifications((prev) => prev.map(n => n.id === id ? { ...n, read: true } : n));
+        } else if (action === 'deleted' && detail.id) {
+          const id = detail.id;
+          setNotifications((prev) => prev.filter(n => n.id !== id));
+          try {
+            const userId = (sessionUser as any)?.id || (backendUser as any)?.id;
+            const key = getDismissedKey(userId);
+            const raw = typeof window !== 'undefined' ? window.localStorage.getItem(key) : null;
+            const arr = raw ? JSON.parse(raw) as string[] : [];
+            if (!arr.includes(String(id))) arr.push(String(id));
+            if (typeof window !== 'undefined') window.localStorage.setItem(key, JSON.stringify(arr));
+            setDismissedNotificationIds(new Set(arr));
+          } catch (e) { }
+        } else if (action === 'cleared') {
+          setNotifications([]);
+          try {
+            const userId = (sessionUser as any)?.id || (backendUser as any)?.id;
+            const key = getDismissedKey(userId);
+            const arr = Array.from(new Set([...(Array.isArray(notifications) ? notifications.map(n => String(n.id)) : [])]));
+            if (typeof window !== 'undefined') window.localStorage.setItem(key, JSON.stringify(arr));
+            setDismissedNotificationIds(new Set(arr));
+          } catch (e) { }
+        } else {
+          // fallback: refetch
+          if (!loadingNotifications) loadNotifications();
+        }
+      } catch (err) {
+        if (process.env.NODE_ENV !== 'production') console.warn('notifications:changed handler error', err);
+      }
+    };
+
+    window.addEventListener('notifications:changed', handler as EventListener);
+    return () => window.removeEventListener('notifications:changed', handler as EventListener);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadingNotifications]);
 
   const adminMenu = [
     { name: 'Dashboard', href: '/AdminPanel' },
@@ -443,7 +586,7 @@ export default function Header() {
               }
               if (!isAuthenticated) return;
               setNotifOpen(true);
-              await loadNotifications();
+              if (!notificationsLoaded && !loadingNotifications) await loadNotifications();
             }}
             onMouseLeave={() => {
               if (notifCloseTimeoutRef.current) window.clearTimeout(notifCloseTimeoutRef.current);
@@ -458,7 +601,7 @@ export default function Header() {
               aria-label="Notifications"
               onClick={async () => {
                 setNotifOpen((o) => !o);
-                if (!notifOpen) await loadNotifications();
+                if (!notifOpen && !notificationsLoaded && !loadingNotifications) await loadNotifications();
               }}
               className="relative focus:outline-none"
             >
@@ -478,7 +621,7 @@ export default function Header() {
             </button>
 
             {notifOpen && (
-              <div className="origin-top-right absolute right-0 mt-2 w-80 bg-white border border-gray-200 rounded shadow-lg z-50">
+              <div className="origin-top-right absolute right-0 mt-2 w-80 bg-white border border-gray-200 rounded-xl shadow-lg z-50">
                 <div className="p-3 border-b flex items-center justify-between">
                   <span className="font-medium text-black">Notifications</span>
                   <button className="text-sm text-gray-500 hover:underline" onClick={clearAll}>Clear</button>
@@ -522,7 +665,7 @@ export default function Header() {
               if (!isAuthenticated) return;
               if (role !== 'BUYER') return;
               setFavOpen(true);
-              await loadFavorites();
+              if (!favoritesLoaded && !loadingFavorites) await loadFavorites();
             }}
             onMouseLeave={() => {
               if (favCloseTimeoutRef.current) window.clearTimeout(favCloseTimeoutRef.current);
@@ -552,7 +695,7 @@ export default function Header() {
             </div>
 
             {favOpen && (
-              <div className="origin-top-right absolute right-0 mt-2 w-80 bg-white border border-gray-200 rounded shadow-lg z-50">
+              <div className="origin-top-right absolute right-0 mt-2 w-80 bg-white border border-gray-200 rounded-xl shadow-lg z-50">
                 <div className="p-3 border-b flex items-center justify-between">
                   <span className="font-medium text-black">Favorites</span>
                   <button className="text-sm text-gray-500 hover:underline" onClick={() => { setFavoritesList([]); setFavOpen(false); }}>Close</button>
@@ -563,24 +706,28 @@ export default function Header() {
                   ) : favoritesList.length === 0 ? (
                     <div className="p-4 text-sm text-gray-600">No favorites</div>
                   ) : (
-                    favoritesList.slice(0, 5).map((f: any) => (
-                      <Link key={f.id} href={`/AllCars/${f.listing?.id || ''}`}>
-                        <div className={`p-3 border-b hover:bg-gray-50 cursor-pointer flex items-center gap-3`} onClick={() => setFavOpen(false)}>
-                          <div className="w-14 h-10 bg-gray-100 rounded overflow-hidden flex-shrink-0">
-                            {f.listing?.images && f.listing.images.length > 0 ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={f.listing.images[0].imageUrl || f.listing.images[0].url} alt="thumb" className="w-full h-full object-cover" />
-                            ) : (
-                              <div className="w-full h-full bg-gray-200 flex items-center justify-center text-xs text-gray-500">No image</div>
-                            )}
+                    favoritesList.slice(0, 5).map((f: any) => {
+                      const title = `${f.listing?.make || ''} ${f.listing?.model || ''} ${f.listing?.year || ''}`.trim();
+                      const truncated = title.length > 20 ? title.slice(0, 20) + '...' : title;
+                      return (
+                        <Link key={f.id} href={`/AllCars/${f.listing?.id || ''}`}>
+                          <div className={`p-3 border-b hover:bg-gray-50 cursor-pointer flex items-center gap-3`} onClick={() => setFavOpen(false)}>
+                            <div className="w-14 h-10 bg-gray-100 rounded overflow-hidden flex-shrink-0">
+                              {f.listing?.images && f.listing.images.length > 0 ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={f.listing.images[0].imageUrl || f.listing.images[0].url} alt="thumb" className="w-full h-full object-cover" />
+                              ) : (
+                                <div className="w-full h-full bg-gray-200 flex items-center justify-center text-xs text-gray-500">No image</div>
+                              )}
+                            </div>
+                            <div className="flex-1">
+                              <div className="text-sm text-gray-800">{truncated}</div>
+                              <div className="text-xs text-gray-400">{f.listing?.locationCity || ''} {f.listing?.locationState || ''}</div>
+                            </div>
                           </div>
-                          <div className="flex-1">
-                            <div className="text-sm text-gray-800 truncate">{`${f.listing?.make || ''} ${f.listing?.model || ''} ${f.listing?.year || ''}`.trim()}</div>
-                            <div className="text-xs text-gray-400">{f.listing?.locationCity || ''} {f.listing?.locationState || ''}</div>
-                          </div>
-                        </div>
-                      </Link>
-                    ))
+                        </Link>
+                      );
+                    })
                   )}
                 </div>
               </div>
@@ -764,24 +911,28 @@ export default function Header() {
               ) : favoritesList.length === 0 ? (
                 <div className="p-2 text-sm text-gray-600">No favorites</div>
               ) : (
-                favoritesList.slice(0, 5).map((f: any) => (
-                  <Link key={f.id} href={`/CarDealArchive/${f.listing?.id || ''}`} onClick={closeMenu}>
-                    <div className="flex items-center gap-3 p-2 border-b last:border-b-0">
-                      <div className="w-14 h-10 bg-gray-100 rounded overflow-hidden flex-shrink-0">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {f.listing?.images && f.listing.images.length > 0 ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={f.listing.images[0].imageUrl || f.listing.images[0].url} alt="thumb" className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full bg-gray-200 flex items-center justify-center text-xs text-gray-500">No image</div>
-                        )}
+                favoritesList.slice(0, 5).map((f: any) => {
+                  const title = `${f.listing?.make || ''} ${f.listing?.model || ''} ${f.listing?.year || ''}`.trim();
+                  const truncated = title.length > 20 ? title.slice(0, 20) + '...' : title;
+                  return (
+                    <Link key={f.id} href={`/CarDealArchive/${f.listing?.id || ''}`} onClick={closeMenu}>
+                      <div className="flex items-center gap-3 p-2 border-b last:border-b-0">
+                        <div className="w-14 h-10 bg-gray-100 rounded overflow-hidden flex-shrink-0">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          {f.listing?.images && f.listing.images.length > 0 ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={f.listing.images[0].imageUrl || f.listing.images[0].url} alt="thumb" className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="w-full h-full bg-gray-200 flex items-center justify-center text-xs text-gray-500">No image</div>
+                          )}
+                        </div>
+                        <div className="flex-1">
+                          <div className="text-sm text-gray-800">{truncated}</div>
+                        </div>
                       </div>
-                      <div className="flex-1">
-                        <div className="text-sm text-gray-800">{`${f.listing?.make || ''} ${f.listing?.model || ''} ${f.listing?.year || ''}`.trim()}</div>
-                      </div>
-                    </div>
-                  </Link>
-                ))
+                    </Link>
+                  );
+                })
               )}
             </div>
           )}

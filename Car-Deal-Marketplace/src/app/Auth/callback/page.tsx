@@ -38,12 +38,16 @@ export default function AuthCallback() {
                     // Upsert user profile to backend, but do not force Seller for everyone.
                     try {
                         const user = data.session.user;
+                        // Allow redirect query params to force role/is_dealer (e.g., from Dealer register)
+                        const urlRole = urlParams.get('role');
+                        const urlIsDealer = urlParams.get('is_dealer');
+
                         const profileData = {
                             id: user.id,
                             email: user.email,
                             name: user.user_metadata?.name || user.email?.split('@')[0] || 'User',
-                            is_dealer: user.user_metadata?.is_dealer !== undefined ? Boolean(user.user_metadata?.is_dealer) : false,
-                            role: (user.user_metadata?.user_type as string) || 'BUYER',
+                            is_dealer: urlIsDealer !== null ? urlIsDealer === 'true' : (user.user_metadata?.is_dealer !== undefined ? Boolean(user.user_metadata.is_dealer) : false),
+                            role: (urlRole || (user.user_metadata?.user_type as string) || 'BUYER'),
                             phone: user.user_metadata?.phone || null,
                         };
 

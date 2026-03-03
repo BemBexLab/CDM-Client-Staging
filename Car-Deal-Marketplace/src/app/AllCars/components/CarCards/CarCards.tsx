@@ -67,6 +67,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
   const [selectedDealerId, setSelectedDealerId] = useState<string>("");
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
   const [togglingFavorite, setTogglingFavorite] = useState<string | null>(null);
+  const [pendingAddIds, setPendingAddIds] = useState<Set<string>>(new Set());
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
 
@@ -75,20 +76,117 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
     async function loadListings() {
       try {
         setLoading(true);
-        const response = await fetchListingsPaginated(currentPage, CARDS_PER_PAGE);
-        setCarListings(response?.data || []);
-        setTotalPages(response?.meta?.totalPages || 1);
-        setTotalCount(response?.meta?.total || 0);
+
+        // Determine if any filters are active. If so, we need to fetch all listings
+        const hasFilters = (
+          (Array.isArray(makes) && makes.length > 0) ||
+          (Array.isArray(models) && models.length > 0) ||
+          (Array.isArray(conditions) && conditions.length > 0) ||
+          (Array.isArray(engines) && engines.length > 0) ||
+          (Array.isArray(bodyTypes) && bodyTypes.length > 0) ||
+          photosOnly ||
+          (yearRange && (yearRange.min != null || yearRange.max != null)) ||
+          (mileageRange != null) ||
+          (priceRange != null)
+        );
+
+        if (!hasFilters) {
+          // No filters: fetch only the current page from server
+          const response = await fetchListingsPaginated(currentPage, CARDS_PER_PAGE);
+          setCarListings(response?.data || []);
+          setTotalPages(response?.meta?.totalPages || 1);
+          setTotalCount(response?.meta?.total || 0);
+          return;
+        }
+
+        // Filters active: fetch all pages, apply client-side filters, then paginate locally
+        const perPage = 200;
+        let page = 1;
+        let allListings: CarListing[] = [];
+        while (true) {
+          const res = await fetchListingsPaginated(page, perPage);
+          const data = res?.data || [];
+          if (!Array.isArray(data) || data.length === 0) break;
+          allListings = allListings.concat(data as CarListing[]);
+          const totalPagesRes = res?.meta?.totalPages || 1;
+          if (page >= totalPagesRes) break;
+          page += 1;
+        }
+
+        // Apply the same filter logic used below to the full set
+        const applyFilters = (list: CarListing[]) => list.filter((c) => {
+          if (priceRange) {
+            if (c.price < priceRange[0] || c.price > priceRange[1]) return false;
+          }
+          if (mileageRange != null) {
+            const m = c.mileage ?? 0;
+            const [minM, maxM] = mileageRange;
+            if (m < minM || m > maxM) return false;
+          }
+          if (yearRange) {
+            if (yearRange.min != null && c.year < yearRange.min) return false;
+            if (yearRange.max != null && c.year > yearRange.max) return false;
+          }
+          if (Array.isArray(makes) && makes.length > 0) {
+            if (!c.make) return false;
+            if (!makes.includes(c.make)) return false;
+          }
+          if (Array.isArray(models) && models.length > 0) {
+            if (!c.model) return false;
+            if (!models.includes(c.model)) return false;
+          }
+          if (Array.isArray(conditions) && conditions.length > 0) {
+            if (!c.condition) return false;
+            if (!conditions.includes(c.condition)) return false;
+          }
+          if (Array.isArray(engines) && engines.length > 0) {
+            if (!c.engine) return false;
+            if (!engines.includes(c.engine)) return false;
+          }
+          if (Array.isArray(bodyTypes) && bodyTypes.length > 0) {
+            const rawType = (c.type ?? (c as any).overview?.bodyType ?? "");
+            if (!rawType) return false;
+            const carType = String(rawType).toLowerCase();
+            const matches = bodyTypes.some((bt) => carType.includes(String(bt).toLowerCase()));
+            if (!matches) return false;
+          }
+          if (photosOnly) {
+            if (!c.images || c.images.length === 0) return false;
+          }
+          if (Array.isArray(daysOnMarket) && daysOnMarket.length === 2) {
+            const minDays = daysOnMarket[0];
+            const maxDays = daysOnMarket[1];
+            if (!c.createdAt) return false;
+            const created = new Date(c.createdAt);
+            if (isNaN(created.getTime())) return false;
+            const now = new Date();
+            const diffMs = now.getTime() - created.getTime();
+            const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            if (diffDays < minDays || diffDays > maxDays) return false;
+          }
+          return true;
+        });
+
+        const filteredAll = applyFilters(allListings);
+        const total = filteredAll.length;
+        setTotalCount(total);
+        const pages = Math.max(1, Math.ceil(total / CARDS_PER_PAGE));
+        setTotalPages(pages);
+
+        // slice for current page
+        const start = (currentPage - 1) * CARDS_PER_PAGE;
+        const pageSlice = filteredAll.slice(start, start + CARDS_PER_PAGE);
+        setCarListings(pageSlice);
       } catch (err: any) {
         setError(err?.message || "Failed to load listings.");
-        setCarListings([]); // Reset to empty array on error
+        setCarListings([]);
       } finally {
         setLoading(false);
       }
     }
 
     loadListings();
-  }, [currentPage]); // Refetch when page changes
+  }, [currentPage, priceRange, mileageRange, makes, yearRange, models, conditions, engines, bodyTypes, photosOnly, daysOnMarket]); // Refetch when page or filters change
 
   // Load favorites on mount
   useEffect(() => {
@@ -195,23 +293,36 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
   // notify parent of filtered count and pagination data when it changes
   useEffect(() => {
     try {
-      onFilteredCount?.(filteredListings.length);
+      // If we have server-side totalCount representing the full filtered set, use it. Otherwise fallback to length of filteredListings (client-side page items)
+      const hasActiveFilters = (
+        (Array.isArray(makes) && makes.length > 0) ||
+        (Array.isArray(models) && models.length > 0) ||
+        (Array.isArray(conditions) && conditions.length > 0) ||
+        (Array.isArray(engines) && engines.length > 0) ||
+        (Array.isArray(bodyTypes) && bodyTypes.length > 0) ||
+        photosOnly ||
+        (yearRange && (yearRange.min != null || yearRange.max != null)) ||
+        (mileageRange != null) ||
+        (priceRange != null)
+      );
 
-      // Calculate pagination range
-      const startIndex = totalCount > 0 ? (currentPage - 1) * CARDS_PER_PAGE + 1 : 0;
-      const endIndex = Math.min(currentPage * CARDS_PER_PAGE, totalCount);
+      const filteredCountToReport = hasActiveFilters ? totalCount : filteredListings.length;
+      onFilteredCount?.(filteredCountToReport);
+
+      const startIndex = filteredCountToReport > 0 ? (currentPage - 1) * CARDS_PER_PAGE + 1 : 0;
+      const endIndex = Math.min(currentPage * CARDS_PER_PAGE, filteredCountToReport);
 
       onPaginationChange?.({
         currentPage,
         itemsPerPage: CARDS_PER_PAGE,
-        totalCount,
+        totalCount: filteredCountToReport,
         startIndex,
         endIndex,
       });
     } catch (e) {
       // ignore callback errors
     }
-  }, [filteredListings.length, onFilteredCount, onPaginationChange, currentPage, totalCount]);
+  }, [filteredListings.length, onFilteredCount, onPaginationChange, currentPage, totalCount, makes, models, conditions, engines, bodyTypes, photosOnly, yearRange, mileageRange, priceRange]);
 
   // Reset to page 1 when filters change
   useEffect(() => {
@@ -263,9 +374,8 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                   {(!user || (profile && (profile.role || '').toString().toUpperCase() === 'BUYER')) && (
                     <button
                       type="button"
-                      className="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md hover:shadow-lg hover:scale-110 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed group/heart"
+                      className={`absolute top-3 right-3 p-2 bg-white rounded-full shadow-md hover:shadow-lg hover:scale-110 active:scale-95 transition-all duration-200 group/heart ${togglingFavorite === car.id ? 'cursor-wait' : 'cursor-pointer'}`}
                       aria-label="Toggle favorite"
-                      disabled={togglingFavorite === car.id}
                       onClick={async (e) => {
                         e.stopPropagation();
 
@@ -274,54 +384,91 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                         // Prevent multiple clicks on the same listing
                         if (togglingFavorite === listingId) return;
 
+                        // Start toggling immediately so the UI responds right away
+                        setTogglingFavorite(listingId);
+
+                        // Compute current state and apply optimistic update immediately
+                        const isFav = favoriteIds.has(listingId);
+                        setFavoriteIds((prev) => {
+                          const copy = new Set(prev);
+                          if (isFav) copy.delete(listingId);
+                          else copy.add(listingId);
+                          return copy;
+                        });
+                        // If we're adding a favorite, mark it in pendingAddIds so the UI shows red instantly
+                        if (!isFav) {
+                          setPendingAddIds((prev) => {
+                            const copy = new Set(prev);
+                            copy.add(listingId);
+                            return copy;
+                          });
+                        }
+
                         try {
+                          // Check auth after updating UI. If not authenticated, rollback and redirect.
                           const { data } = await supabase.auth.getSession();
                           const token = data.session?.access_token;
                           if (!token) {
+                            // rollback optimistic change
+                            setFavoriteIds((prev) => {
+                              const copy = new Set(prev);
+                              if (isFav) copy.add(listingId);
+                              else copy.delete(listingId);
+                              return copy;
+                            });
                             router.push('/Auth/login');
                             return;
                           }
 
-                          setTogglingFavorite(listingId);
-                          const isFav = favoriteIds.has(listingId);
-
-                          // Optimistic UI update - update immediately for instant feedback
-                          const optimisticCopy = new Set(favoriteIds);
-                          if (isFav) {
-                            optimisticCopy.delete(listingId);
-                          } else {
-                            optimisticCopy.add(listingId);
-                          }
-                          setFavoriteIds(optimisticCopy);
-
-                          // Make API call in background
+                          // Perform API call
                           if (isFav) {
                             console.log('Removing favorite, payload=', { listingId });
                             await removeFavoriteByListing(listingId);
+                            // notify header / other components
+                            try { window.dispatchEvent(new CustomEvent('favorites:changed', { detail: { action: 'removed', listingId } })); } catch (e) { }
                           } else {
                             console.log('Creating favorite, payload=', { listingId });
                             await createFavorite(listingId);
+                            // On success, clear pendingAdd flag for this id
+                            setPendingAddIds((prev) => {
+                              const copy = new Set(prev);
+                              copy.delete(listingId);
+                              return copy;
+                            });
+                            // notify header / other components
+                            try { window.dispatchEvent(new CustomEvent('favorites:changed', { detail: { action: 'added', listing: car } })); } catch (e) { }
+                            // trigger notifications refresh so header shows any new notifications immediately
+                            try { window.dispatchEvent(new CustomEvent('notifications:changed', { detail: { action: 'refresh' } })); } catch (e) { }
+                            // retry refresh a couple times in case backend creates notifications slightly after response
+                            try {
+                              setTimeout(() => window.dispatchEvent(new CustomEvent('notifications:changed', { detail: { action: 'refresh' } })), 700);
+                              setTimeout(() => window.dispatchEvent(new CustomEvent('notifications:changed', { detail: { action: 'refresh' } })), 2000);
+                            } catch (e) { }
                           }
                         } catch (err: any) {
                           console.error('Favorite action failed:', err);
                           // Rollback on error - revert to previous state
-                          const rollbackCopy = new Set(favoriteIds);
-                          if (favoriteIds.has(listingId)) {
-                            rollbackCopy.delete(listingId);
-                          } else {
-                            rollbackCopy.add(listingId);
-                          }
-                          setFavoriteIds(rollbackCopy);
+                          setFavoriteIds((prev) => {
+                            const copy = new Set(prev);
+                            if (isFav) copy.add(listingId);
+                            else copy.delete(listingId);
+                            return copy;
+                          });
+                          // Also clear pendingAdd flag if present
+                          setPendingAddIds((prev) => {
+                            const copy = new Set(prev);
+                            copy.delete(listingId);
+                            return copy;
+                          });
                         } finally {
                           setTogglingFavorite(null);
                         }
                       }}
                     >
                       <FaHeart
-                        className={`h-5 w-5 transition-all duration-200 ${favoriteIds.has(car.id)
-                          ? 'text-red-500 drop-shadow-sm'
-                          : 'text-gray-400 group-hover/heart:text-red-300'
-                          }`}
+                        className={`h-5 w-5 transition-all duration-200 ${(
+                          favoriteIds.has(car.id) || pendingAddIds.has(car.id)
+                        ) ? 'text-red-500 drop-shadow-sm' : 'text-gray-400 group-hover/heart:text-red-300'}`}
                       />
                     </button>
                   )}

@@ -37,6 +37,7 @@ export default function CarDetails() {
   const [imageUrls, setImageUrls] = useState<string[]>([]); // ✅ NEW: Store extracted image URLs
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
   const [togglingFavorite, setTogglingFavorite] = useState<boolean>(false);
+  const [pendingAddIds, setPendingAddIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     const handleResize = () => {
@@ -200,42 +201,69 @@ export default function CarDetails() {
                       const isFav = favoriteIds.has(id);
 
                       // Optimistic UI update
-                      const optimisticCopy = new Set(favoriteIds);
-                      if (isFav) {
-                        optimisticCopy.delete(id);
-                      } else {
-                        optimisticCopy.add(id);
+                      setFavoriteIds((prev) => {
+                        const copy = new Set(prev);
+                        if (isFav) copy.delete(id);
+                        else copy.add(id);
+                        return copy;
+                      });
+
+                      // If adding, mark pending so UI stays red immediately
+                      if (!isFav) {
+                        setPendingAddIds((prev) => {
+                          const copy = new Set(prev);
+                          copy.add(id);
+                          return copy;
+                        });
                       }
-                      setFavoriteIds(optimisticCopy);
 
                       // Make API call
                       if (isFav) {
                         await removeFavoriteByListing(id);
+                        try { window.dispatchEvent(new CustomEvent('favorites:changed', { detail: { action: 'removed', listingId: id } })); } catch (e) { }
                       } else {
                         await createFavorite(id);
+                        // on success clear pending
+                        setPendingAddIds((prev) => {
+                          const copy = new Set(prev);
+                          copy.delete(id);
+                          return copy;
+                        });
+                        try { window.dispatchEvent(new CustomEvent('favorites:changed', { detail: { action: 'added', listing: car } })); } catch (e) { }
+                        // trigger notifications refresh so header shows any new notifications immediately
+                        try { window.dispatchEvent(new CustomEvent('notifications:changed', { detail: { action: 'refresh' } })); } catch (e) { }
+                        // retry refresh a couple times in case backend creates notifications slightly after response
+                        try {
+                          setTimeout(() => window.dispatchEvent(new CustomEvent('notifications:changed', { detail: { action: 'refresh' } })), 700);
+                          setTimeout(() => window.dispatchEvent(new CustomEvent('notifications:changed', { detail: { action: 'refresh' } })), 2000);
+                        } catch (e) { }
                       }
                     } catch (err: any) {
                       console.error('Favorite action failed:', err);
                       // Rollback on error
-                      const rollbackCopy = new Set(favoriteIds);
-                      if (favoriteIds.has(id)) {
-                        rollbackCopy.delete(id);
-                      } else {
-                        rollbackCopy.add(id);
-                      }
-                      setFavoriteIds(rollbackCopy);
+                      setFavoriteIds((prev) => {
+                        const copy = new Set(prev);
+                        if (copy.has(id)) copy.delete(id);
+                        else copy.add(id);
+                        return copy;
+                      });
+                      // clear pending if present
+                      setPendingAddIds((prev) => {
+                        const copy = new Set(prev);
+                        copy.delete(id);
+                        return copy;
+                      });
                     } finally {
                       setTogglingFavorite(false);
                     }
                   }}
-                  disabled={togglingFavorite}
-                  className="absolute top-4 right-4 p-2 bg-white rounded-full shadow-md hover:shadow-lg hover:scale-110 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed group/heart z-10"
+                  className={`absolute top-4 right-4 p-2 bg-white rounded-full shadow-md hover:shadow-lg hover:scale-110 active:scale-95 transition-all duration-200 group/heart ${togglingFavorite ? 'cursor-wait' : 'cursor-pointer'} z-10`}
                   aria-label="Toggle favorite"
                 >
                   <FaHeart
-                    className={`h-5 w-5 transition-all duration-200 ${favoriteIds.has(id)
-                        ? 'text-red-500 drop-shadow-sm'
-                        : 'text-gray-400 group-hover/heart:text-red-300'
+                    className={`h-5 w-5 transition-all duration-200 ${(favoriteIds.has(id) || pendingAddIds.has(id))
+                      ? 'text-red-500 drop-shadow-sm'
+                      : 'text-gray-400 group-hover/heart:text-red-300'
                       }`}
                   />
                 </button>

@@ -44,9 +44,8 @@ export default function Transmission({ value, onChange }: Props) {
       >
         <span className="font-medium text-black text-lg">Transmission</span>
         <ChevronDownIcon
-          className={`h-5 w-5 text-black transition-transform duration-200 ${
-            open ? "rotate-180" : ""
-          }`}
+          className={`h-5 w-5 text-black transition-transform duration-200 ${open ? "rotate-180" : ""
+            }`}
         />
       </button>
 

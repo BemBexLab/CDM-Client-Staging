@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, MessageSquare, Menu } from "lucide-react";
+import { Bell, MessageSquare, Heart } from "lucide-react";
+import { usePathname } from "next/navigation";
+import Link from "next/link";
 import Image from "next/image";
 import { getDealerProfile } from "@/lib/api";
 import {
@@ -17,10 +19,12 @@ const Header = ({ onToggleSidebar }: { onToggleSidebar?: () => void }) => {
   const [dealerInfo, setDealerInfo] = useState<DealerProfile>({});
   const [notifications, setNotifications] = useState<any[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
+  const pathname = usePathname();
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
-  const loadNotifications = async () => {Bell
+  const loadNotifications = async () => {
+    Bell
     try {
       const data = await getMyNotifications();
       if (process.env.NODE_ENV !== 'production') console.log('MyProfile Header: loadNotifications ->', data);
@@ -89,17 +93,19 @@ const Header = ({ onToggleSidebar }: { onToggleSidebar?: () => void }) => {
   return (
     <header className="bg-white border-b border-gray-200 px-4 py-4">
       <div className="flex items-center justify-between">
-        {/* Mobile hamburger - visible on small screens only */}
-        <button
-          type="button"
-          onClick={() => onToggleSidebar?.()}
-          className="md:hidden mr-3 p-2 rounded-md text-gray-600 hover:bg-gray-100"
-          aria-label="Open menu"
-        >
-          <Menu className="w-5 h-5" />
-        </button>
-
-        <h1 className="text-2xl font-semibold text-gray-900">My Profile</h1>
+        <div className="flex items-center gap-3">
+          <Link href="/" className="flex items-center">
+            <Image
+              src="/logo/cdn-logo.png"
+              alt="Car Deal Marketplace Logo"
+              width={100}
+              height={100}
+              className="object-contain"
+              unoptimized
+            />
+          </Link>
+          {/* <h1 className="text-2xl font-semibold text-gray-900">My Profile</h1> */}
+        </div>
 
         <div className="flex items-center gap-4">
           {/* <div className="flex items-center gap-2 text-sm">
@@ -114,6 +120,14 @@ const Header = ({ onToggleSidebar }: { onToggleSidebar?: () => void }) => {
           </div> */}
 
           <div className="flex items-center gap-3">
+            <nav className="flex items-center gap-3">
+              <Link href="/MyProfile/Favorite" className={`px-3 py-2 rounded text-sm ${pathname === '/MyProfile/Favorite' ? ' text-purple-600' : 'text-gray-600 hover:bg-gray-100'}`}>
+                Favorites
+              </Link>
+              <Link href="/MyProfile" className={`px-3 py-2 rounded text-sm ${pathname === '/MyProfile' ? ' text-purple-600' : 'text-gray-600 hover:bg-gray-100'}`}>
+                Profile
+              </Link>
+            </nav>
             {/* <div className="relative">
               <button
                 aria-label="Notifications"
@@ -164,26 +178,28 @@ const Header = ({ onToggleSidebar }: { onToggleSidebar?: () => void }) => {
                 </div>
               )}
             </div> */}
-            <span className="text-sm text-gray-600">
+            <span className="text-sm text-gray-600 hidden sm:inline">
               Hello, <span className="font-medium">{displayName}</span>
             </span>
 
             {/* Profile avatar: image when available, initials fallback */}
             <div className="ml-2">
-              {dealerInfo.profileImage ? (
-                <Image
-                  src={dealerInfo.profileImage}
-                  alt={`${displayName} profile`}
-                  width={36}
-                  height={36}
-                  className="rounded-full object-cover border border-gray-200"
-                  unoptimized
-                />
-              ) : (
-                <div className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-sm font-medium text-gray-700 border border-gray-200">
-                  {getInitials(displayName)}
-                </div>
-              )}
+              <Link href="/MyProfile">
+                {dealerInfo.profileImage ? (
+                  <Image
+                    src={dealerInfo.profileImage}
+                    alt={`${displayName} profile`}
+                    width={36}
+                    height={36}
+                    className="rounded-full object-cover border border-gray-200"
+                    unoptimized
+                  />
+                ) : (
+                  <div className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-sm font-medium text-gray-700 border border-gray-200">
+                    {getInitials(displayName)}
+                  </div>
+                )}
+              </Link>
             </div>
           </div>
         </div>
