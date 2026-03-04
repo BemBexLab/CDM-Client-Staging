@@ -33,14 +33,14 @@ const NewCarHero: React.FC<NewCarHeroProps> = ({
             <div className="button-center justify-center flex gap-2">
                 <Link
                     href="/Shipping/Contact"
-                    className="bg-[#7800B0] text-white px-6 py-3 rounded-full text-sm font-medium hover:bg-[#5e0080] transition duration-300 inline-flex items-center justify-center"
+                    className="bg-[#7800B0] text-white px-10 py-3 rounded-full text-sm font-medium hover:bg-[#5e0080] transition duration-300 inline-flex items-center justify-center"
                 >
-                    Get Started
+                    Shipping
                 </Link>
-                <button className="bg-transparent border border-[#7800B0] text-[#7800B0] px-6 py-3 rounded-full text-sm font-medium hover:bg-[#7800B0] hover:text-white transition duration-300 rounded-full">
+                {/* <button className="bg-transparent border border-[#7800B0] text-[#7800B0] px-6 py-3 rounded-full text-sm font-medium hover:bg-[#7800B0] hover:text-white transition duration-300 rounded-full">
                     <FiPhone className="inline mr-2" />
                     (866) 782-7519
-                </button>
+                </button> */}
             </div>
 
 

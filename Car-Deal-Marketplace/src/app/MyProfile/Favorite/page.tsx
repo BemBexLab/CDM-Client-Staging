@@ -58,7 +58,7 @@ const Favorite = () => {
     if (error) return <div className="p-6 text-red-500">{error}</div>;
 
     return (
-        <div className="p-6">
+        <div className="p-6 max-w-7xl mx-auto">
             <h2 className="text-xl font-semibold mb-4 text-black">My Favorites</h2>
             {favs.length === 0 && <div className="text-gray-500">No favorites yet.</div>}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 place-items-center w-full">
@@ -74,7 +74,7 @@ const Favorite = () => {
                             className="block group"
                             prefetch={false}
                         >
-                            <div className="w-[280px] h-auto bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col">
+                            <div className="w-[280px] h-[420px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col">
                                 <div className="relative mt-4 px-2">
                                     <Image
                                         src={imageUrl}
@@ -110,7 +110,7 @@ const Favorite = () => {
                                     </button>
                                 </div>
 
-                                <div className="p-4 flex flex-col flex-grow">
+                                <div className="p-4 flex flex-col grow justify-between">
                                     <h3 className="font-bold text-gray-900 mb-2 text-base">
                                         {listing.year || ''} {listing.make || ''} {listing.model || ''}
                                     </h3>
@@ -136,7 +136,7 @@ const Favorite = () => {
                                             setSelectedDealerId(listing.dealerId || '');
                                             setShowPopup(true);
                                         }}
-                                        className="flex-1 bg-[#7800B0] text-white py-2 px-4 rounded-full text-sm font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors my-5"
+                                        className="w-full bg-[#7800B0] text-white py-2 px-4 rounded-full text-sm font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors my-5"
                                     >
                                         Request info
                                     </button>

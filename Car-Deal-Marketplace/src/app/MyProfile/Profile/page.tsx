@@ -133,7 +133,7 @@ const Profile = () => {
   }
 
   return (
-    <div className="p-6 rounded-xl bg-white space-y-6 w-full max-w-3xl mb-10 shadow-md">
+    <div className="p-6 rounded-xl bg-white space-y-6 w-full max-w-md mx-auto mb-10 shadow-md">
       {/* Profile Picture */}
       {/* <div className="flex flex-col items-start">
         <span className="text-gray-800 font-medium text-sm mb-3">Profile Picture</span>

@@ -93,18 +93,29 @@ const Header = ({ onToggleSidebar }: { onToggleSidebar?: () => void }) => {
   return (
     <header className="bg-white border-b border-gray-200 px-4 py-4">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           <Link href="/" className="flex items-center">
             <Image
               src="/logo/cdn-logo.png"
               alt="Car Deal Marketplace Logo"
-              width={100}
-              height={100}
+              width={140}
+              height={140}
               className="object-contain"
               unoptimized
             />
           </Link>
-          {/* <h1 className="text-2xl font-semibold text-gray-900">My Profile</h1> */}
+          <nav className="hidden sm:flex items-center gap-3">
+            <Link href="/" className={`px-3 py-2 rounded text-sm ${pathname === '/' ? 'text-purple-600' : 'text-gray-600 hover:bg-gray-100'}`}>
+              Home
+            </Link>
+            <Link href="/MyProfile/Favorite" className={`px-3 py-2 rounded text-sm ${pathname === '/MyProfile/Favorite' ? 'text-purple-600' : 'text-gray-600 hover:bg-gray-100'}`}>
+              Favorites
+            </Link>
+            <Link href="/MyProfile" className={`px-3 py-2 rounded text-sm ${pathname === '/MyProfile' ? 'text-purple-600' : 'text-gray-600 hover:bg-gray-100'}`}>
+              Profile
+            </Link>
+          </nav>
+
         </div>
 
         <div className="flex items-center gap-4">
@@ -120,14 +131,7 @@ const Header = ({ onToggleSidebar }: { onToggleSidebar?: () => void }) => {
           </div> */}
 
           <div className="flex items-center gap-3">
-            <nav className="flex items-center gap-3">
-              <Link href="/MyProfile/Favorite" className={`px-3 py-2 rounded text-sm ${pathname === '/MyProfile/Favorite' ? ' text-purple-600' : 'text-gray-600 hover:bg-gray-100'}`}>
-                Favorites
-              </Link>
-              <Link href="/MyProfile" className={`px-3 py-2 rounded text-sm ${pathname === '/MyProfile' ? ' text-purple-600' : 'text-gray-600 hover:bg-gray-100'}`}>
-                Profile
-              </Link>
-            </nav>
+            {/* nav moved to left */}
             {/* <div className="relative">
               <button
                 aria-label="Notifications"
