@@ -70,7 +70,7 @@ export default function YearsFilter({ minYear, maxYear, onChange }: Props) {
                   </option>
                 ))}
               </select>
-              <ChevronDownIcon className="pointer-events-none absolute right-2 top-1/2 h-5 w-5 text-gray-800 -translate-y-1/2" />
+              <ChevronDownIcon className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 text-gray-800 -translate-y-1/2" />
             </div>
             <span className="mx-1 text-base text-black">to</span>
             {/* Max Year */}
@@ -88,7 +88,7 @@ export default function YearsFilter({ minYear, maxYear, onChange }: Props) {
                   </option>
                 ))}
               </select>
-              <ChevronDownIcon className="pointer-events-none absolute right-2 top-1/2 h-5 w-5 text-gray-800 -translate-y-1/2" />
+              <ChevronDownIcon className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 text-gray-800 -translate-y-1/2" />
             </div>
           </div>
           {/* Apply / Clear buttons */}

@@ -54,7 +54,11 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
   // with your other useState calls at the top
   const [transmissions, setTransmissions] = useState<string[]>([]);
   const [makes, setMakes] = useState<string[]>([]);
-  const [models, setModels] = useState<string[]>([]);
+  // `availableModels` are the options shown in the Model dropdown (derived from listings)
+  const [availableModels, setAvailableModels] = useState<string[]>([]);
+  // `appliedMakes` / `appliedModels` are the filters actually passed to the grid
+  const [appliedMakes, setAppliedMakes] = useState<string[]>([]);
+  const [appliedModels, setAppliedModels] = useState<string[]>([]);
   type ListingShort = { make?: string | null; model?: string | null };
   const [availableMakes, setAvailableMakes] = useState<string[]>([]);
   const [allListingsForFilters, setAllListingsForFilters] = useState<ListingShort[]>([]);
@@ -88,8 +92,15 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
     async function loadFilterData() {
       try {
         const res = await fetchAllListings();
-        if (!mounted || !Array.isArray(res)) return;
-        const listings = res as ListingShort[];
+        if (!mounted) return;
+        // Handle API returning either an array or an object with a `data` array
+        let listings: ListingShort[] = [];
+        if (Array.isArray(res)) listings = res as ListingShort[];
+        else if (res && Array.isArray((res as any).data)) listings = (res as any).data as ListingShort[];
+        else {
+          // unknown shape — try to be resilient
+          listings = Array.isArray(res?.data) ? res.data : [];
+        }
         setAllListingsForFilters(listings);
 
         // Filter listings by conditions if any are set
@@ -155,12 +166,15 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
       const qMake = searchParams?.get('make');
       if (qMake) {
         setSelectedMake(qMake);
+        // Prefill multi-select makes and also apply on initial load
         setMakes([qMake]);
+        setAppliedMakes([qMake]);
       }
       const qModel = searchParams?.get('model');
       if (qModel) {
         setSelectedModel(qModel);
-        setModels([qModel]);
+        // Apply model filter on initial load
+        setAppliedModels([qModel]);
       }
       const qYear = searchParams?.get('year');
       if (qYear) {
@@ -176,6 +190,55 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
       // ignore
     }
   }, [searchParams?.toString()]);
+
+  // Compute available models whenever listings or selected make(s) change
+  useEffect(() => {
+    try {
+      const selectedMakes = selectedMake && selectedMake !== "All Makes" ? [selectedMake] : makes.length > 0 ? makes : [];
+      const modelSet = new Set<string>();
+
+      // Filter listings by conditions if any are set
+      const filteredListings = conditions.length > 0
+        ? allListingsForFilters.filter((l: any) => {
+          const listingCondition = l?.condition ? String(l.condition).toLowerCase() : '';
+          return conditions.some(c => c.toLowerCase() === listingCondition);
+        })
+        : allListingsForFilters;
+
+      if (Array.isArray(filteredListings) && filteredListings.length > 0) {
+        if (selectedMakes.length > 0) {
+          selectedMakes.forEach((mk) => {
+            filteredListings.forEach((l: any) => {
+              if (l && l.make && String(l.make).toLowerCase() === String(mk).toLowerCase() && l.model) {
+                modelSet.add(String(l.model));
+              }
+            });
+          });
+        } else {
+          filteredListings.forEach((l: any) => {
+            if (l && l.model) modelSet.add(String(l.model));
+          });
+        }
+      }
+
+      setAvailableModels(Array.from(modelSet).sort());
+    } catch (e) {
+      // ignore
+    }
+  }, [allListingsForFilters, selectedMake, makes, conditions]);
+
+  // Apply staged filters when user clicks Search
+  const handleSearch = () => {
+    // If the Expandable Make multi-select has values, prefer those; otherwise use the top quick-select
+    const newAppliedMakes = (Array.isArray(makes) && makes.length > 0)
+      ? makes
+      : (selectedMake && selectedMake !== "All Makes" ? [selectedMake] : []);
+
+    const newAppliedModels = (selectedModel && selectedModel !== "All Models") ? [selectedModel] : [];
+
+    setAppliedMakes(newAppliedMakes);
+    setAppliedModels(newAppliedModels);
+  };
 
 
 
@@ -251,9 +314,7 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
               onChange={(e) => {
                 const v = e.target.value;
                 setSelectedMake(v);
-                // update the multi-select `makes` filter: empty -> all makes
-                if (v === "All Makes") setMakes([]);
-                else setMakes([v]);
+                // Don't apply filters yet — wait for Search click.
               }}
               className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
             >
@@ -278,48 +339,17 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
               onChange={(e) => {
                 const v = e.target.value;
                 setSelectedModel(v);
-                if (v === "All Models") setModels([]);
-                else setModels([v]);
+                // Do not apply model filter immediately; wait for Search click.
               }}
               className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
             >
               <option>All Models</option>
-              {/* Determine model options based on selectedMake or selected makes */}
-              {(() => {
-                // Build model list from listings in DB
-                const selectedMakes = selectedMake && selectedMake !== "All Makes" ? [selectedMake] : makes.length > 0 ? makes : [];
-                const modelSet = new Set<string>();
-
-                // Filter listings by conditions if any are set
-                const filteredListings = conditions.length > 0
-                  ? allListingsForFilters.filter((l: any) => {
-                    const listingCondition = l?.condition ? String(l.condition).toLowerCase() : '';
-                    return conditions.some(c => c.toLowerCase() === listingCondition);
-                  })
-                  : allListingsForFilters;
-
-                if (selectedMakes.length > 0) {
-                  selectedMakes.forEach((mk) => {
-                    filteredListings.forEach((l) => {
-                      if (String(l.make).toLowerCase() === String(mk).toLowerCase() && l.model) {
-                        modelSet.add(String(l.model));
-                      }
-                    });
-                  });
-                } else {
-                  // No specific make filter — include all models from listings
-                  filteredListings.forEach((l) => {
-                    if (l.model) modelSet.add(String(l.model));
-                  });
-                }
-
-                // Fallback: if still empty, keep the select empty (or you may opt to show a placeholder)
-                return Array.from(modelSet).map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ));
-              })()}
+              {/* Render model options computed in state */}
+              {availableModels.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
             </select>
             <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
           </div>
@@ -344,7 +374,7 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
           </div>
         </div> */}
         {/* Search Button */}
-        <button className="w-full bg-[#7800B0] text-white py-3 rounded-3xl font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors mb-6">
+        <button onClick={handleSearch} className="w-full bg-[#7800B0] text-white py-3 rounded-3xl font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors mb-6">
           Search
         </button>
         {/* Expandable Sections */}
@@ -419,9 +449,9 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
         <CarCardGrid
           priceRange={priceRange}
           mileageRange={mileageRange}
-          makes={makes}
+          makes={appliedMakes}
           yearRange={yearRange}
-          models={models}
+          models={appliedModels}
           conditions={conditions}
           photosOnly={hideNoPhotos}
           daysOnMarket={daysOnMarket}
