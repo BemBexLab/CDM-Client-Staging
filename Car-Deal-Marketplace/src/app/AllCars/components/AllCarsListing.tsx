@@ -14,7 +14,7 @@ import ExteriorColorFilter from "./ExtendableSideBar/ExteriorColorFilter";
 import InteriorColorFilter from "./ExtendableSideBar/InteriorColorFilter";
 import Transmission from "./ExtendableSideBar/Transmission";
 import Make from "./ExtendableSideBar/Make";
-import { fetchAllListings } from "@/lib/api";
+import { fetchAllListings, fetchListingsPaginated } from "@/lib/api";
 import { useSearchParams } from 'next/navigation';
 import BodyType, { BODY_TYPES } from "./ExtendableSideBar/BodyType";
 import FuelType from "./ExtendableSideBar/FuelType";
@@ -91,16 +91,23 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
     let mounted = true;
     async function loadFilterData() {
       try {
-        const res = await fetchAllListings();
-        if (!mounted) return;
-        // Handle API returning either an array or an object with a `data` array
-        let listings: ListingShort[] = [];
-        if (Array.isArray(res)) listings = res as ListingShort[];
-        else if (res && Array.isArray((res as any).data)) listings = (res as any).data as ListingShort[];
-        else {
-          // unknown shape — try to be resilient
-          listings = Array.isArray(res?.data) ? res.data : [];
+        // Fetch all paginated listings by iterating through all pages (same as Make.tsx)
+        const perPage = 100;
+        let page = 1;
+        let allListings: Array<Record<string, unknown>> = [];
+
+        while (mounted) {
+          const res = await fetchListingsPaginated(page, perPage);
+          if (!mounted) return;
+          const data = res?.data || [];
+          allListings = allListings.concat(Array.isArray(data) ? data : []);
+
+          const totalPages = res?.meta?.totalPages || 1;
+          if (page >= totalPages) break;
+          page += 1;
         }
+
+        const listings = allListings as ListingShort[];
         setAllListingsForFilters(listings);
 
         // Filter listings by conditions if any are set
@@ -239,6 +246,13 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
     setAppliedMakes(newAppliedMakes);
     setAppliedModels(newAppliedModels);
   };
+
+  // When the expandable Make multi-select calls `onChange`, it updates `makes`.
+  // Apply those staged makes immediately so the grid reflects the selection
+  // when the user clicks "Apply" inside the Make component.
+  useEffect(() => {
+    setAppliedMakes(makes);
+  }, [makes]);
 
 
 

@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import Button from '../../../components/Button';
 import { FiChevronDown } from "react-icons/fi";
-import { fetchAllListings } from '../../../lib/api';
+import { fetchAllListings, fetchListingsPaginated } from '../../../lib/api';
 import { cards } from '@/app/Data/BodyTypeData'; // <-- Your imported cards
 
 const LocationIcon = dynamic(
@@ -58,27 +58,47 @@ const NewCarForSale = () => {
   useEffect(() => {
     let mounted = true;
     setLoadingMakes(true);
-    fetchAllListings()
-      .then((res) => {
-        const list = Array.isArray(res) ? res : [];
+
+    async function loadAllListings() {
+      try {
+        // Fetch all paginated listings by iterating through all pages
+        const perPage = 100;
+        let page = 1;
+        let allListings: Array<Record<string, unknown>> = [];
+
+        while (mounted) {
+          const res = await fetchListingsPaginated(page, perPage);
+          if (!mounted) return;
+          const data = res?.data || [];
+          allListings = allListings.concat(Array.isArray(data) ? data : []);
+
+          const totalPages = res?.meta?.totalPages || 1;
+          if (page >= totalPages) break;
+          page += 1;
+        }
+
         if (!mounted) return;
+
         // Filter to only show "New" condition listings
-        const newListings = list.filter((l: any) => {
+        const newListings = allListings.filter((l: any) => {
           const condition = l?.condition ? String(l.condition).toLowerCase().trim() : '';
           return condition === 'new';
         });
+
         setAllListings(newListings);
         const uniqueMakes = Array.from(
           new Set(newListings.map((l: any) => l.make).filter(Boolean))
         ).sort();
         setMakes(uniqueMakes);
         setLoadingMakes(false);
-      })
-      .catch((e) => {
+      } catch (e) {
         if (!mounted) return;
         setMakesError(e?.message || String(e));
         setLoadingMakes(false);
-      });
+      }
+    }
+
+    loadAllListings();
 
     return () => {
       mounted = false;

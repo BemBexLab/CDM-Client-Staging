@@ -33,6 +33,7 @@ export class AuthService {
     zipCode?: string,
     role?: string,
     isDealer?: boolean,
+    leadEmail?: string,
   ) {
     try {
       // Create Supabase auth user first so auth.users has name/phone stored
@@ -136,6 +137,7 @@ export class AuthService {
             zipCode: zipCode?.trim() || null,
             password: hashedPassword,
             role: role || 'BUYER',
+            leadEmail: leadEmail?.trim() || null,
           });
         } else {
           account = await this.usersService.createUser({

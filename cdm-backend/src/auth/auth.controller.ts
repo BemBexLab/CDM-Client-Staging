@@ -17,6 +17,7 @@ export class AuthController {
       zipCode?: string;
       role?: string;
       isDealer?: boolean;
+      leadEmail?: string;
     },
     @Res({ passthrough: true }) res: Response
   ) {
@@ -29,7 +30,8 @@ export class AuthController {
       body.phone,
       body.zipCode,
       body.role,
-      body.isDealer
+      body.isDealer,
+      body.leadEmail
     );
   }
 

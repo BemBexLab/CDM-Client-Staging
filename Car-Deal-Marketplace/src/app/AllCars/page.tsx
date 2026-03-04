@@ -15,9 +15,10 @@ export default function Certified() {
   console.log("Rendered on SERVER");
   return (
     <>
-      <Suspense fallback={<div className="p-6 text-center text-black">Loading listings...</div>}>
+      <Suspense fallback={<div>Loading...</div>}>
         <AllCarsListing />
       </Suspense>
+
       {/* <ReviewsSection /> */}
       {/* <br />
       <ShopByPrice title2="Shop By City" carMakes={carMakes20} />

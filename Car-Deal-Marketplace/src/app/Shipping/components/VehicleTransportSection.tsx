@@ -18,9 +18,14 @@ const VehicleTransportSection = () => {
                 procedures.
               </p>
               <p>
-                Cardio Marketplace facilitates connections to these carriers and helps coordinate service, but we are
-                not the shipping provider. Any operational matters, insurance claims, or carrier liabilities are handled
-                by the shipping company.
+                Cardio Marketplace facilitates connections to these carriers and helps coordinate service, but we do not
+                perform shipping or take custody of vehicles. Shipping services are provided directly by third‑party
+                carriers; Cardio Marketplace is not the shipping provider.
+              </p>
+              <p>
+                Any operational matters, insurance claims, or carrier liabilities are the responsibility of the shipping
+                company. Cardio Marketplace is not responsible or liable for any loss, damage, delay, or claims arising
+                from third‑party shipping services.
               </p>
             </div>
           </div>
@@ -59,7 +64,9 @@ const VehicleTransportSection = () => {
           <div className="bg-gray-50  p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
             <h3 className="text-xl font-bold text-gray-800 mb-4">Clear Accountability</h3>
             <p className="text-gray-600 text-sm leading-relaxed">
-              Carrier responsibilities, insurance coverage, and claims procedures are managed by the shipping company; Cardio Marketplace does not assume carrier liability.
+              Carrier responsibilities, insurance coverage, and claims procedures are managed by the shipping company.
+              Cardio Marketplace does not assume carrier liability and is not responsible or liable for any loss, damage,
+              delay, or claims arising from third‑party shipping services.
             </p>
           </div>
         </div>

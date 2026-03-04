@@ -16,6 +16,7 @@ export default function DealerRegisterForm() {
     const [formData, setFormData] = useState({
         name: "",
         email: "",
+        leadEmail: "",
         phone: "",
         zipCode: "",
         password: "",
@@ -65,6 +66,7 @@ export default function DealerRegisterForm() {
             await registerDealer({
                 name: name.trim(),
                 email: email.trim(),
+                leadEmail: formData.leadEmail?.trim() || "leads@cardealmarketplace.com",
                 password: password,
                 phone: phone?.trim() || undefined,
                 zipCode: formData.zipCode?.trim() || undefined,
@@ -166,6 +168,19 @@ export default function DealerRegisterForm() {
                             className="w-full h-12 px-4 bg-gray-50 border-0 rounded-md text-gray-700 placeholder-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200"
                         />
                     </div>
+
+                    {/* Lead Email */}
+                    <div>
+                        <input
+                            type="email"
+                            name="leadEmail"
+                            placeholder="Lead Email (optional, default: leads@cardealmarketplace.com)"
+                            value={formData.leadEmail}
+                            onChange={handleInputChange}
+                            className="w-full h-12 px-4 bg-gray-50 border-0 rounded-md text-gray-700 placeholder-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200"
+                        />
+                    </div>
+
                     <div>
                         <input
                             type="tel"

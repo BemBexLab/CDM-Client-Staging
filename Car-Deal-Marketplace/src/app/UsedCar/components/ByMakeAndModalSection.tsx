@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import React, { useState, useEffect } from 'react';
 import Button from '../../../components/Button';
 import { useRouter } from 'next/navigation';
-import { fetchAllListings } from '../../../lib/api';
+import { fetchAllListings, fetchListingsPaginated } from '../../../lib/api';
 
 // Dynamically loaded ZipCodeInput to avoid hydration error
 const ZipCodeInput = dynamic(() => Promise.resolve(() => (
@@ -52,27 +52,47 @@ const ByMakeAndModalSection = () => {
   useEffect(() => {
     let mounted = true;
     setLoadingMakes(true);
-    fetchAllListings()
-      .then((res) => {
-        const list = Array.isArray(res) ? res : [];
+
+    async function loadAllListings() {
+      try {
+        // Fetch all paginated listings by iterating through all pages
+        const perPage = 100;
+        let page = 1;
+        let allListings: Array<Record<string, unknown>> = [];
+
+        while (mounted) {
+          const res = await fetchListingsPaginated(page, perPage);
+          if (!mounted) return;
+          const data = res?.data || [];
+          allListings = allListings.concat(Array.isArray(data) ? data : []);
+
+          const totalPages = res?.meta?.totalPages || 1;
+          if (page >= totalPages) break;
+          page += 1;
+        }
+
         if (!mounted) return;
+
         // Filter to only show "Used" condition listings
-        const usedListings = list.filter((l: any) => {
+        const usedListings = allListings.filter((l: any) => {
           const condition = l?.condition ? String(l.condition).toLowerCase().trim() : '';
           return condition === 'used';
         });
+
         setAllListings(usedListings);
         const uniqueMakes = Array.from(
           new Set(usedListings.map((l: any) => l.make).filter(Boolean))
         ).sort();
         setMakes(uniqueMakes);
         setLoadingMakes(false);
-      })
-      .catch((e) => {
+      } catch (e) {
         if (!mounted) return;
         setMakesError(e?.message || String(e));
         setLoadingMakes(false);
-      });
+      }
+    }
+
+    loadAllListings();
 
     return () => {
       mounted = false;

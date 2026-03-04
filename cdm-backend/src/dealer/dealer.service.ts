@@ -17,6 +17,7 @@ type CreateDealerInput = {
   phone?: string | null;
   zipCode?: string | null;
   role?: string;
+  leadEmail?: string | null;
 };
 
 @Injectable()
@@ -36,6 +37,7 @@ export class DealerService {
       if (data.id) createData.id = data.id;
       if (data.role) createData.role = data.role;
       if (data.zipCode) createData.zip = data.zipCode;
+      if (data.leadEmail) createData.leadEmail = data.leadEmail;
       // `isDealer` flag removed from schema; ignore if present
 
       const created = await this.prisma.dealer.create({ data: createData });

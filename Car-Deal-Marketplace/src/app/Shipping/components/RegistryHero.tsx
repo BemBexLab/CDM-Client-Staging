@@ -37,10 +37,14 @@ const NewCarHero: React.FC<NewCarHeroProps> = ({
                 >
                     Shipping
                 </Link>
-                {/* <button className="bg-transparent border border-[#7800B0] text-[#7800B0] px-6 py-3 rounded-full text-sm font-medium hover:bg-[#7800B0] hover:text-white transition duration-300 rounded-full">
+                <a
+                    href="tel:+18667827519"
+                    aria-label="Call (866) 782-7519"
+                    className="bg-transparent border border-[#7800B0] text-[#7800B0] px-6 py-3 rounded-full text-sm font-medium hover:bg-[#7800B0] hover:text-white transition duration-300 inline-flex items-center justify-center"
+                >
                     <FiPhone className="inline mr-2" />
                     (866) 782-7519
-                </button> */}
+                </a>
             </div>
 
 

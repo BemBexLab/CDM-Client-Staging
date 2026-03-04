@@ -27,6 +27,7 @@ async function getAuthHeaders() {
 export async function registerDealer(data: {
   name: string;
   email: string;
+  leadEmail?: string;
   password: string;
   phone?: string;
   zipCode?: string;

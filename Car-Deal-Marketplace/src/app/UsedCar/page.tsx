@@ -24,9 +24,11 @@ export default function Home() {
       <br className="hidden md:block" />
       <ByMakeAndModalSection />
       <ScrollToSection id="listings">
-        <Suspense fallback={<div className="p-6 text-center text-black">Loading listings...</div>}>
+<Suspense fallback={<div>Loading...</div>}>
+        
+      
           <AllCarsListing initialConditions={["Used"]} />
-        </Suspense>
+</Suspense>
       </ScrollToSection>
 
       {/* <ShoppingForUsedCar

@@ -334,15 +334,8 @@ export default function Header() {
       return;
     }
 
-    // If authenticated and buyer role, toggle favorites dropdown
-    if (role === 'BUYER') {
-      setFavOpen(prev => !prev);
-      if (!favOpen && !favoritesLoaded && !loadingFavorites) loadFavorites();
-      return;
-    }
-
-    // If authenticated but seller or admin, do nothing
-    return;
+    // Navigate authenticated users to the Favorites page
+    router.push('/MyProfile/Favorite');
   };
 
   // Load favorites count when authenticated as buyer so we can show a badge
