@@ -73,7 +73,7 @@ export async function POST(req: Request) {
                 try {
                     const dealer = await fetchDealerPublicProfile(String(dealerId));
                     // try common fields
-                    sellerEmail = dealer?.email || dealer?.contactEmail || dealer?.profile?.email || dealer?.profileEmail;
+                    sellerEmail = dealer?.leadEmail || dealer?.contactEmail || dealer?.profile?.email || dealer?.profileEmail;
                 } catch (e) {
                     console.warn('Failed to fetch dealer profile for email notification', e);
                 }

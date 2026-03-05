@@ -51,7 +51,7 @@ export default function AboutOurCar() {
   };
 
   return (
-    <section className="max-w-full md:max-w-[1612px] mx-auto items-center gap-12 px-4 md:px-0 mt-20">
+    <section className="max-w-full md:max-w-[1612px] mx-auto items-center gap-12 px-4 pb-10 md:px-0 mt-20">
       <div className="flex w-full max-w-[1586px] flex-col items-center gap-11 px-2">
         <div className="self-stretch text-[#282828] text-center font-geist-mono text-xl text-[36px] md:text-[42px] font-bold capitalize">
           About our car value tool
