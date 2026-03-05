@@ -31,11 +31,11 @@ type Listing = {
 
 export default function LeadsManagement() {
   // Use context data instead of fetching directly
-  const { 
-    leads, 
-    leadsLoading, 
-    leadsError, 
-    listings, 
+  const {
+    leads,
+    leadsLoading,
+    leadsError,
+    listings,
     listingsLoading,
     dealerProfile,
     dealerProfileLoading,
