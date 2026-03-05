@@ -106,6 +106,7 @@ export class DealerController {
       id: dealer.id,
       name: dealer.name,
       email: dealer.email,        // optional, remove if sensitive
+      leadEmail: (dealer as any).leadEmail ?? (dealer as any).lead_email ?? null,
       phone: dealer.phone ?? null,
       address: (dealer as any).adress ?? null,
       // expose profile image publicly (both camelCase and snake_case for frontend callers)
