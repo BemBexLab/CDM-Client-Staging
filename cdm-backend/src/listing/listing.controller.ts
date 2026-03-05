@@ -103,8 +103,8 @@ export class ListingController {
   @Get('filter-options')
   @Header('Cache-Control', 'public, max-age=300, s-maxage=300')
   getFilterOptions(@Query('conditions') conditions?: string) {
-    const conditionsArray = conditions 
-      ? conditions.split(',').map(s => s.trim()).filter(Boolean) 
+    const conditionsArray = conditions
+      ? conditions.split(',').map(s => s.trim()).filter(Boolean)
       : undefined;
     return this.listingService.getFilterOptions(conditionsArray);
   }

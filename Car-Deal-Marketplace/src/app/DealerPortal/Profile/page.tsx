@@ -142,7 +142,7 @@ const Profile = () => {
     }
   };
 
-  if (!dealerInfo.email) return <div className="p-6">Loading...</div>;
+
 
   return (
     <div className="p-6 rounded-xl bg-white border border-gray-200 space-y-6 w-full max-w-3xl mb-10">

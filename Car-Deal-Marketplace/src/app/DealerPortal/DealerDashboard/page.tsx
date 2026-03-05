@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { fetchMyListings, fetchDealerLeads } from "@/lib/api";
+import { useEffect, useState, useMemo } from "react";
+import { useDealerPortal } from "../DealerPortalContext";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -18,74 +18,29 @@ import {
 const FILTERS = ['yearly', 'monthly', 'weekly', 'daily'];
 
 const DealerDashboard = () => {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const [stats, setStats] = useState({ totalListings: 0, leads: 0, revenue: 0 });
+  // Use context data instead of fetching directly
+  const { listings, listingsLoading, leads, leadsLoading } = useDealerPortal();
 
   const [listingsFilter, setListingsFilter] = useState<'yearly' | 'monthly' | 'weekly' | 'daily'>('monthly');
   const [leadsFilter, setLeadsFilter] = useState<'yearly' | 'monthly' | 'weekly' | 'daily'>('daily');
 
-  const [listingsSeries, setListingsSeries] = useState<any[]>([]);
-  const [leadsSeries, setLeadsSeries] = useState<any[]>([]);
+  // Calculate stats from context data
+  const stats = useMemo(() => ({
+    totalListings: listings.length,
+    leads: leads.length,
+    revenue: 0
+  }), [listings, leads]);
 
-  useEffect(() => {
-    let mounted = true;
+  // Calculate series data when filter or data changes
+  const listingsSeries = useMemo(() => {
+    return buildSeriesFromItems(listings, listingsFilter);
+  }, [listings, listingsFilter]);
 
-    async function loadCounts() {
-      try {
-        setLoading(true);
-        setError(null);
+  const leadsSeries = useMemo(() => {
+    return buildSeriesFromItems(leads, leadsFilter);
+  }, [leads, leadsFilter]);
 
-        // Fetch both in parallel (cookie-based auth)
-        const [myListings, myLeads] = await Promise.all([
-          fetchMyListings().catch(() => []),
-          fetchDealerLeads().catch(() => []),
-        ]);
-
-        if (!mounted) return;
-
-        const listingsArr = Array.isArray(myListings) ? myListings : [];
-        const leadsArr = Array.isArray(myLeads) ? myLeads : [];
-
-        setStats({ totalListings: listingsArr.length, leads: leadsArr.length, revenue: 0 });
-
-        // Build initial series
-        setListingsSeries(buildSeriesFromItems(listingsArr, listingsFilter));
-        setLeadsSeries(buildSeriesFromItems(leadsArr, leadsFilter));
-      } catch (e: any) {
-        if (!mounted) return;
-        setError(e?.message || "Failed to load dashboard data.");
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-
-    loadCounts();
-    return () => {
-      mounted = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Rebuild when filters change
-  useEffect(() => {
-    async function rebuild() {
-      try {
-        const [myListings, myLeads] = await Promise.all([
-          fetchMyListings().catch(() => []),
-          fetchDealerLeads().catch(() => []),
-        ]);
-        const listingsArr = Array.isArray(myListings) ? myListings : [];
-        const leadsArr = Array.isArray(myLeads) ? myLeads : [];
-        setListingsSeries(buildSeriesFromItems(listingsArr, listingsFilter));
-        setLeadsSeries(buildSeriesFromItems(leadsArr, leadsFilter));
-      } catch (err) {
-        console.error(err);
-      }
-    }
-    rebuild();
-  }, [listingsFilter, leadsFilter]);
+  const loading = listingsLoading || leadsLoading;
 
   return (
     <div className="p-3">

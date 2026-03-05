@@ -18,16 +18,16 @@ const NewCarHero: React.FC<NewCarHeroProps> = ({
         <div className="bg-[#EFE3F5] py-16 relative overflow-visible">
             <div className="text-center">
                 <h2 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 mb-10 font-geist-mono">
-                    Logistics Excellence Achieved
+                    Vehicle Deals Made Easy
                     <br />
-                    through <span className="text-[#7800B0]">Car Deal Marketplace</span>
+                    via <span className="text-[#7800B0]">Car Deal Marketplace</span>
                 </h2>
             </div>
             <div className="text-center">
                 <h2 className="text-sm xl:text-lg text-gray-500 mb-10 font-geist-mono">
-                    Fast, Safe, and Hassle-Free
-                    <br />
-                    Fast, Safe, and Hassle-Free Dealership Logistics
+                    Connecting Buyers, Sellers, and
+  <br />
+  Trusted Third-Party Shipping Partners
                 </h2>
             </div>
             <div className="button-center justify-center flex gap-2">

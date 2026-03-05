@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Search, ChevronDown } from "lucide-react";
 import { MdInfo } from "react-icons/md";
 import { RiDeleteBin6Fill } from "react-icons/ri";
-import { fetchDealerLeads, fetchMyListings, fetchListingById, getDealerProfile, fetchDealerPublicProfile } from "@/lib/api";
+import { fetchListingById } from "@/lib/api";
+import { useDealerPortal } from "../DealerPortalContext";
 
 type Lead = {
   id: string;
@@ -29,11 +30,25 @@ type Listing = {
 };
 
 export default function LeadsManagement() {
-  const [leads, setLeads] = useState<Lead[]>([]);
-  const [listingsMap, setListingsMap] = useState<Record<string, Listing>>({});
-  const [loading, setLoading] = useState(true);
-  const [listingsLoading, setListingsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Use context data instead of fetching directly
+  const { 
+    leads, 
+    leadsLoading, 
+    leadsError, 
+    listings, 
+    listingsLoading,
+    dealerProfile,
+    dealerProfileLoading,
+    dealerProfileError
+  } = useDealerPortal();
+
+  // Build listings map from context data
+  const listingsMap = useMemo(() => {
+    const map: Record<string, Listing> = {};
+    for (const l of listings) map[l.id] = l;
+    return map;
+  }, [listings]);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
   const [showSortDropdown, setShowSortDropdown] = useState(false);
@@ -41,58 +56,13 @@ export default function LeadsManagement() {
   const [modalListing, setModalListing] = useState<Listing | null>(null);
   const [modalListingLoading, setModalListingLoading] = useState(false);
   const [modalListingError, setModalListingError] = useState<string | null>(null);
-  const [dealerName, setDealerName] = useState<string | null>(null);
-  const [dealerLoading, setDealerLoading] = useState(false);
-  const [dealerError, setDealerError] = useState<string | null>(null);
 
-  // Auth is now handled by layout ProtectedRoute  // Load leads
-  useEffect(() => {
-    (async () => {
-      try {
-        setLoading(true);
-        const data = await fetchDealerLeads();
-        setLeads(data);
-      } catch (err: any) {
-        setError(err?.message || "Failed to load leads.");
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+  // Extract dealer name from context
+  const dealerName = useMemo(() => {
+    return dealerProfile?.name ?? dealerProfile?.dealerName ?? dealerProfile?.businessName ?? null;
+  }, [dealerProfile]);
 
-  // Load my listings once; build id -> listing map
-  useEffect(() => {
-    (async () => {
-      try {
-        setListingsLoading(true);
-        const myListings: Listing[] = await fetchMyListings();
-        const map: Record<string, Listing> = {};
-        for (const l of myListings) map[l.id] = l;
-        setListingsMap(map);
-      } catch (e) {
-        console.error("Failed to load my listings", e);
-      } finally {
-        setListingsLoading(false);
-      }
-    })();
-  }, []);
-
-  // Load current dealer profile once (to show dealer name)
-  useEffect(() => {
-    (async () => {
-      try {
-        setDealerLoading(true);
-        const profile = await getDealerProfile();
-        const name = profile?.name ?? profile?.dealerName ?? profile?.businessName ?? null;
-        setDealerName(name);
-      } catch (e: any) {
-        console.error("Failed to load dealer profile", e);
-        setDealerError(e?.message ?? "Failed to load dealer");
-      } finally {
-        setDealerLoading(false);
-      }
-    })();
-  }, []);
+  const loading = leadsLoading || listingsLoading;
 
   // Filter + sort; include listing title/bodyType in search
   const filteredLeads = useMemo(() => {
@@ -152,8 +122,8 @@ export default function LeadsManagement() {
     };
   }, [selectedLead, listingsMap]);
 
-  if (loading) return <div>Loading leads...</div>;
-  if (error) return <div className="text-red-500">{error}</div>;
+
+  if (leadsError) return <div className="text-red-500">{leadsError}</div>;
 
   return (
     <div className="flex-1 p-6">
@@ -345,7 +315,7 @@ export default function LeadsManagement() {
                       {lead.phone}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {dealerLoading ? (
+                      {dealerProfileLoading ? (
                         <span className="text-sm text-gray-400">Loading…</span>
                       ) : (
                         <span className="text-sm text-gray-700">{dealerName ?? '—'}</span>

@@ -22,8 +22,8 @@ export default function Home() {
     <GetInstantOffer />
     <WhyChoose />
     <AboutOurCar />
-    <CarReviewsSection />
-    <BuyingGuides />
+    {/* <CarReviewsSection />
+    <BuyingGuides /> */}
     </>
   );
 }

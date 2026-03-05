@@ -92,7 +92,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
       try {
         // Fetch filter options from the new optimized endpoint
         const filterOptions = await fetchFilterOptions(conditions.length > 0 ? conditions : undefined);
-        
+
         if (!mounted) return;
 
         // Update available makes
@@ -106,7 +106,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
         // Update body type counts
         const counts: Record<string, number> = {};
         BODY_TYPES.forEach((b) => (counts[b.label] = 0));
-        
+
         filterOptions.bodyTypes.forEach((bt: any) => {
           const rawType = String(bt.value || '').toLowerCase();
           BODY_TYPES.forEach((b) => {
@@ -115,7 +115,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
             }
           });
         });
-        
+
         setBodyTypeCounts(counts);
 
         // Store models grouped by make for later use

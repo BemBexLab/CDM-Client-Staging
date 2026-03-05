@@ -99,7 +99,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
 
         // Always fetch from server with filters - no more client-side filtering!
         const response = await fetchListingsPaginated(
-          currentPage, 
+          currentPage,
           CARDS_PER_PAGE,
           Object.keys(filters).length > 0 ? filters : undefined
         );

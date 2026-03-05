@@ -16,13 +16,13 @@ import Image from "next/image";
 import { uploadToSupabase } from "@/lib/uploadToSupabase";
 import {
   submitListing,
-  fetchMyListings,
   deleteListing,
   updateListing,
   activateListing,
   archiveListing,
   markListingAsSold,
 } from "@/lib/api";
+import { useDealerPortal } from "../DealerPortalContext";
 
 type ListingFormProps = {
   mode: "create" | "edit";
@@ -1003,29 +1003,21 @@ function DealerListingTable({
 }
 
 export default function ListingManagement() {
+  // Use context data instead of fetching directly
+  const { listings, listingsLoading: loadingListings, refetchListings } = useDealerPortal();
   const [showCreateForm, setShowCreateForm] = useState(false);
-  const [listings, setListings] = useState<any[]>([]);
-  const [loadingListings, setLoadingListings] = useState(true);
 
   const loadListings = async () => {
-    setLoadingListings(true);
     try {
-      const res = await fetchMyListings();
-      setListings(res);
+      await refetchListings();
     } catch (e: any) {
       if (typeof window !== "undefined" && e.message?.toLowerCase().includes("unauthorized")) {
         window.location.href = "/Auth/login";
         return;
       }
       alert("Failed to fetch listings: " + (e.message || "Unknown error"));
-    } finally {
-      setLoadingListings(false);
     }
   };
-
-  useEffect(() => {
-    loadListings();
-  }, []);
 
   const handleDeleteListing = async (listingId: string) => {
     // ✅ Show confirmation popup

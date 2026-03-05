@@ -184,13 +184,13 @@ export default function SftpSetup() {
     };
 
     // If profile is loading, show minimal placeholder (prevent flicker)
-    if (loadingProfile) {
-        return (
-            <div className="max-w-2xl mx-auto p-6">
-                <div className="bg-white rounded-xl shadow-md p-6">Loading…</div>
-            </div>
-        );
-    }
+    // if (loadingProfile) {
+    //     return (
+    //         <div className="max-w-2xl mx-auto p-6">
+    //             <div className="bg-white rounded-xl shadow-md p-6">Loading…</div>
+    //         </div>
+    //     );
+    // }
 
     // If dealer already has an SFTP username saved in DB, show credentials (host/port/username)
     if (existingSftpUsername && !success) {

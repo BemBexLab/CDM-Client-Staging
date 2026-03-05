@@ -885,6 +885,7 @@ import { FaCar, FaCalendar, FaTachometerAlt, FaGasPump, FaCogs, FaRoad, FaPalett
 import EstimatedFinancing from "./FinanceCalculator";
 import { MdOutlineCall } from "react-icons/md";
 import { BsChatLeftText } from "react-icons/bs";
+import ServicesSection from "@/app/Shipping/components/ServicesSection";
 
 type Dealer = {
   id: string;
@@ -1496,7 +1497,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
           <div ref={financeRef}>
             <EstimatedFinancing car={car} />
           </div>
-
+           <ServicesSection />
           {/* Dealer Section */}
           <div className="mt-16 text-sm text-black">
             <h2 className="font-semibold text-2xl mb-6">Dealer</h2>

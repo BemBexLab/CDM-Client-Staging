@@ -28,13 +28,15 @@ const TrustLogisticsSection = () => {
         {/* Right Column: Content */}
         <div className="w-full lg:w-1/2">
           <h2 className="text-3xl md:text-4xl font-bold text-[#1A1A1A] leading-tight mb-2">
-            Trust <span className="text-[#8A49A1]">Car Deal Marketplace</span> Logistics To Deliver.
-          </h2>
-          
-          <p className="text-gray-600 text-lg mb-2 leading-relaxed">
-            We provide a fully managed, stress-free transport solution for dealerships, ensuring fast 
-            responses, expert communication, and guaranteed reliability.
-          </p>
+  Trust <span className="text-[#8A49A1]">Car Deal Marketplace</span> to Connect You with Reliable Logistics.
+</h2>
+
+<p className="text-gray-600 text-lg mb-2 leading-relaxed">
+  Our marketplace connects dealerships with trusted third-party transport providers, helping ensure
+  fast responses and professional communication. All vehicle transportation services are handled by
+  independent shipping partners, and Car Deal Marketplace does not operate or take responsibility for
+  shipping services.
+</p>
 
           <ul className="space-y-4">
             {features.map((feature, index) => (

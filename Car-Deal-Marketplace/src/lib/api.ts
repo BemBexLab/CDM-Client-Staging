@@ -178,7 +178,7 @@ export async function fetchAllListings() {
 
 // PUBLIC: PAGINATED LISTINGS
 export async function fetchListingsPaginated(
-  page: number = 1, 
+  page: number = 1,
   limit: number = 12,
   filters?: {
     makes?: string[];

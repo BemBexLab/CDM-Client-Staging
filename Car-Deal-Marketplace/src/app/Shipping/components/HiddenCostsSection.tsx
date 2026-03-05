@@ -8,14 +8,15 @@ const HiddenCostsSection = () => {
         {/* Left Column: Heading and Description */}
         <div className="lg:w-1/2 pr-4">
           <h2 className="text-3xl md:text-4xl font-bold text-gray-900 leading-tight mb-8">
-            Avoid Hidden Costs with Vetted Shipping Partners
-          </h2>
-          <p className="text-gray-600 leading-relaxed text-lg">
-            Managing vehicle transport in-house can introduce unexpected administrative work, operational
-            delays, and exposure to fraudulent or under‑insured carriers. We partner with vetted, professional
-            shippers so dealerships can reduce those risks and focus on core operations. Shipping is handled
-            by our third‑party partners — Cardio Marketplace is not the shipping provider.
-          </p>
+  Transparent Shipping with Trusted Third-Party Partners
+</h2>
+<p className="text-gray-600 leading-relaxed text-lg">
+  Managing vehicle transport independently can introduce unexpected administrative work, operational
+  delays, and exposure to fraudulent or under-insured carriers. Our marketplace connects dealerships
+  with vetted, professional shipping companies to help reduce these risks and streamline logistics.
+  All transportation services are provided by independent third-party carriers, and Cardio Marketplace
+  does not operate or assume responsibility for shipping services.
+</p>
         </div>
 
         {/* Right Column: Information Cards */}
