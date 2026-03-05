@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { fetchMyFavorites, removeFavoriteByListing } from '@/lib/api';
+import { removeFavoriteByListing } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/components/AuthProvider';
@@ -13,8 +13,9 @@ import { FaHeart } from 'react-icons/fa';
 import LeadForm from '@/app/AllCars/components/CarCards/LeadForm';
 
 const Favorite = () => {
-    const [favs, setFavs] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
+    const { favorites, loadFavorites, setFavorites } = useAuth();
+    const [favs, setFavs] = useState<any[]>(favorites ?? []);
+    const [loading, setLoading] = useState(favorites === null || favorites === undefined);
     const [error, setError] = useState<string | null>(null);
     const router = useRouter();
     const { user, profile } = useAuth();
@@ -27,9 +28,16 @@ const Favorite = () => {
         let mounted = true;
         (async () => {
             try {
-                const data = await fetchMyFavorites();
-                if (!mounted) return;
-                setFavs(data);
+                if (favorites !== null && favorites !== undefined) {
+                    setFavs(favorites);
+                    return;
+                }
+
+                if (loadFavorites) {
+                    const data = await loadFavorites();
+                    if (!mounted) return;
+                    setFavs(Array.isArray(data) ? data : []);
+                }
             } catch (err: any) {
                 console.error('Failed to load favorites:', err);
                 setError(err?.message || 'Failed to load favorites');
@@ -43,12 +51,15 @@ const Favorite = () => {
         })();
 
         return () => { mounted = false; };
-    }, [router]);
+    }, [router, favorites, loadFavorites]);
 
     const handleRemove = async (listingId: string) => {
         try {
             await removeFavoriteByListing(listingId);
-            setFavs((p) => p.filter((f) => f.listingId !== listingId));
+            const next = favs.filter((f) => f.listingId !== listingId);
+            setFavs(next);
+            if (setFavorites) setFavorites(next);
+            try { window.dispatchEvent(new CustomEvent('favorites:changed', { detail: { action: 'removed', listingId } })); } catch (e) { }
         } catch (err) {
             console.error('Failed to remove favorite:', err);
         }

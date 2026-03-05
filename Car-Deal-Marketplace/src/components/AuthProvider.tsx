@@ -3,12 +3,17 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabaseClient';
+import { fetchMyFavorites } from '@/lib/api';
 
 interface AuthContextType {
     user: User | null;
     session: Session | null;
     loading: boolean;
     profile?: any | null;
+    setProfile?: (p: any | null) => void;
+    favorites?: any[] | null;
+    setFavorites?: (f: any[] | null) => void;
+    loadFavorites?: () => Promise<any[] | null>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -22,6 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [session, setSession] = useState<Session | null>(null);
     const [loading, setLoading] = useState(true);
     const [profile, setProfile] = useState<any | null>(null);
+    const [favorites, setFavorites] = useState<any[] | null>(null);
 
     useEffect(() => {
         // Get initial session
@@ -104,8 +110,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
     }
 
+    // Load favorites on demand and cache in provider so pages/components
+    // can avoid re-fetching on each navigation.
+    async function loadFavorites() {
+        try {
+            if (favorites !== null) return favorites;
+            const data = await fetchMyFavorites();
+            setFavorites(Array.isArray(data) ? data : []);
+            return data;
+        } catch (err) {
+            console.error('Error loading favorites:', err);
+            setFavorites([]);
+            throw err;
+        }
+    }
+
     return (
-        <AuthContext.Provider value={{ user, session, loading, profile }}>
+        <AuthContext.Provider value={{ user, session, loading, profile, setProfile, favorites, setFavorites, loadFavorites }}>
             {children}
         </AuthContext.Provider>
     );

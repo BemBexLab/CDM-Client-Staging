@@ -1,6 +1,7 @@
 import GetInstantOffer from "./components/GetInstantOffer";
 import HiddenCostsSection from "./components/HiddenCostsSection";
 import NewCarHero from "./components/RegistryHero";
+import ServicesSection from "./components/ServicesSection";
 import TrustLogisticsSection from "./components/TrustLogisticsSection";
 import VehicleTransportSection from "./components/VehicleTransportSection";
 
@@ -14,6 +15,7 @@ export default function Home() {
          />
 \
      <VehicleTransportSection />
+     <ServicesSection />
      <HiddenCostsSection />
      <TrustLogisticsSection />
      <GetInstantOffer />

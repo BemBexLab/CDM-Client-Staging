@@ -143,12 +143,10 @@ export default function HomeHero() {
         <div className="flex flex-col items-start gap-5 max-w-[700px]">
           <div className="border-[#7800B0] border-l-4 pl-4 py-4">
             <h1 className="text-[#282828] text-3xl sm:text-5xl lg:text-[40px] xl:text-[50px] 2xl:text-[60px] font-bold leading-tight capitalize font-['Helvetica Now']">
-              Car Selling Your Way
+              Sell Your Car Your Way
             </h1>
             <p className="text-[#626262] text-base sm:text-lg lg:text-[14px] font-normal leading-tight font-['Helvetica Now']">
-              Our car valuation tool is powered by data from over 4 million
-              listings, helping you find the best price when selling, trading or
-              buying a car.
+              Our car pricing system is powered by millions of market listings, helping you discover the right value when selling, trading, or buying a vehicle.
             </p>
           </div>
         </div>

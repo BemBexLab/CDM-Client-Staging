@@ -3,13 +3,15 @@
 import Image from "next/image";
 import { FiEdit2, FiCheck, FiX } from "react-icons/fi";
 import { useEffect, useState } from "react";
-import { getDealerProfile, updateDealerProfile } from "@/lib/api";
+import { updateDealerProfile } from "@/lib/api";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/components/AuthProvider";
 
 const Profile = () => {
   const router = useRouter();
+  const { profile, loading: authLoading, setProfile } = useAuth();
   const [dealerInfo, setDealerInfo] = useState<any | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [localLoading, setLocalLoading] = useState(true);
 
   // Edit states
   const [editingName, setEditingName] = useState(false);
@@ -21,40 +23,39 @@ const Profile = () => {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        const data = await getDealerProfile();
-        if (!mounted) return;
-        setDealerInfo({
-          name: data.name,
-          email: data.email,
-          phone: data.phone,
-          zip: data.zip,
-          profileImage: data.profileImage || null,
-          role: data.role || 'BUYER',
-        });
-      } catch (err) {
-        console.error('Failed to load profile:', err);
-        // If unauthorized, redirect to login
-        try {
-          router.push('/Auth/login');
-        } catch { }
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    })();
+    if (authLoading) {
+      setLocalLoading(true);
+      return;
+    }
 
-    return () => { mounted = false; };
-  }, [router]);
+    if (!profile) {
+      setLocalLoading(false);
+      try { router.push('/Auth/login'); } catch { }
+      return;
+    }
+
+    // Initialize local copy once from provider
+    if (!dealerInfo) {
+      setDealerInfo({
+        name: profile.name,
+        email: profile.email,
+        phone: profile.phone,
+        zip: profile.zip,
+        profileImage: profile.profileImage || null,
+        role: profile.role || 'BUYER',
+      });
+    }
+
+    setLocalLoading(false);
+  }, [authLoading, profile, router, dealerInfo]);
 
   const handleEditName = () => {
-    setEditedName(dealerInfo.name);
+    setEditedName(dealerInfo?.name || '');
     setEditingName(true);
   };
 
   const handleEditPhone = () => {
-    setEditedPhone(dealerInfo.phone || "");
+    setEditedPhone(dealerInfo?.phone || "");
     setEditingPhone(true);
   };
 
@@ -66,7 +67,9 @@ const Profile = () => {
     try {
       setSaving(true);
       await updateDealerProfile({ name: editedName });
-      setDealerInfo({ ...dealerInfo, name: editedName });
+      const updated = { ...(profile || dealerInfo), name: editedName };
+      if (setProfile) setProfile(updated);
+      setDealerInfo(updated);
       setEditingName(false);
     } catch (error) {
       console.error("Failed to update name:", error);
@@ -80,7 +83,9 @@ const Profile = () => {
     try {
       setSaving(true);
       await updateDealerProfile({ phone: editedPhone });
-      setDealerInfo({ ...dealerInfo, phone: editedPhone });
+      const updated = { ...(profile || dealerInfo), phone: editedPhone };
+      if (setProfile) setProfile(updated);
+      setDealerInfo(updated);
       setEditingPhone(false);
     } catch (error) {
       console.error("Failed to update phone:", error);
@@ -101,7 +106,7 @@ const Profile = () => {
   };
 
   const handleEditZip = () => {
-    setEditedZip(dealerInfo.zip || "");
+    setEditedZip(dealerInfo?.zip || "");
     setEditingZip(true);
   };
 
@@ -109,7 +114,9 @@ const Profile = () => {
     try {
       setSaving(true);
       await updateDealerProfile({ zip: editedZip });
-      setDealerInfo({ ...dealerInfo, zip: editedZip });
+      const updated = { ...(profile || dealerInfo), zip: editedZip };
+      if (setProfile) setProfile(updated);
+      setDealerInfo(updated);
       setEditingZip(false);
     } catch (error) {
       console.error("Failed to update zip:", error);
@@ -124,7 +131,7 @@ const Profile = () => {
     setEditedZip("");
   };
 
-  if (loading) {
+  if (localLoading) {
     return <div className="p-6">Loading profile...</div>;
   }
 
