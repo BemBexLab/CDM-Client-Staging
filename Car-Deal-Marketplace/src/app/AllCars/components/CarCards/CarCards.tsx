@@ -77,106 +77,55 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
       try {
         setLoading(true);
 
-        // Determine if any filters are active. If so, we need to fetch all listings
-        const hasFilters = (
-          (Array.isArray(makes) && makes.length > 0) ||
-          (Array.isArray(models) && models.length > 0) ||
-          (Array.isArray(conditions) && conditions.length > 0) ||
-          (Array.isArray(engines) && engines.length > 0) ||
-          (Array.isArray(bodyTypes) && bodyTypes.length > 0) ||
-          photosOnly ||
-          (yearRange && (yearRange.min != null || yearRange.max != null)) ||
-          (mileageRange != null) ||
-          (priceRange != null)
+        // Build filters object
+        const filters: any = {};
+        if (Array.isArray(makes) && makes.length > 0) filters.makes = makes;
+        if (Array.isArray(models) && models.length > 0) filters.models = models;
+        if (Array.isArray(conditions) && conditions.length > 0) filters.conditions = conditions;
+        if (Array.isArray(engines) && engines.length > 0) filters.engines = engines;
+        if (Array.isArray(bodyTypes) && bodyTypes.length > 0) filters.bodyTypes = bodyTypes;
+        if (priceRange) {
+          filters.minPrice = priceRange[0];
+          filters.maxPrice = priceRange[1];
+        }
+        if (mileageRange != null) {
+          filters.minMileage = mileageRange[0];
+          filters.maxMileage = mileageRange[1];
+        }
+        if (yearRange && (yearRange.min != null || yearRange.max != null)) {
+          if (yearRange.min != null) filters.minYear = yearRange.min;
+          if (yearRange.max != null) filters.maxYear = yearRange.max;
+        }
+
+        // Always fetch from server with filters - no more client-side filtering!
+        const response = await fetchListingsPaginated(
+          currentPage, 
+          CARDS_PER_PAGE,
+          Object.keys(filters).length > 0 ? filters : undefined
         );
 
-        if (!hasFilters) {
-          // No filters: fetch only the current page from server
-          const response = await fetchListingsPaginated(currentPage, CARDS_PER_PAGE);
-          setCarListings(response?.data || []);
-          setTotalPages(response?.meta?.totalPages || 1);
-          setTotalCount(response?.meta?.total || 0);
-          return;
-        }
+        let listings = response?.data || [];
 
-        // Filters active: fetch all pages, apply client-side filters, then paginate locally
-        const perPage = 200;
-        let page = 1;
-        let allListings: CarListing[] = [];
-        while (true) {
-          const res = await fetchListingsPaginated(page, perPage);
-          const data = res?.data || [];
-          if (!Array.isArray(data) || data.length === 0) break;
-          allListings = allListings.concat(data as CarListing[]);
-          const totalPagesRes = res?.meta?.totalPages || 1;
-          if (page >= totalPagesRes) break;
-          page += 1;
+        // Apply only client-side-only filters (those not supported by backend yet)
+        if (photosOnly) {
+          listings = listings.filter((c: CarListing) => c.images && c.images.length > 0);
         }
-
-        // Apply the same filter logic used below to the full set
-        const applyFilters = (list: CarListing[]) => list.filter((c) => {
-          if (priceRange) {
-            if (c.price < priceRange[0] || c.price > priceRange[1]) return false;
-          }
-          if (mileageRange != null) {
-            const m = c.mileage ?? 0;
-            const [minM, maxM] = mileageRange;
-            if (m < minM || m > maxM) return false;
-          }
-          if (yearRange) {
-            if (yearRange.min != null && c.year < yearRange.min) return false;
-            if (yearRange.max != null && c.year > yearRange.max) return false;
-          }
-          if (Array.isArray(makes) && makes.length > 0) {
-            if (!c.make) return false;
-            if (!makes.includes(c.make)) return false;
-          }
-          if (Array.isArray(models) && models.length > 0) {
-            if (!c.model) return false;
-            if (!models.includes(c.model)) return false;
-          }
-          if (Array.isArray(conditions) && conditions.length > 0) {
-            if (!c.condition) return false;
-            if (!conditions.includes(c.condition)) return false;
-          }
-          if (Array.isArray(engines) && engines.length > 0) {
-            if (!c.engine) return false;
-            if (!engines.includes(c.engine)) return false;
-          }
-          if (Array.isArray(bodyTypes) && bodyTypes.length > 0) {
-            const rawType = (c.type ?? (c as any).overview?.bodyType ?? "");
-            if (!rawType) return false;
-            const carType = String(rawType).toLowerCase();
-            const matches = bodyTypes.some((bt) => carType.includes(String(bt).toLowerCase()));
-            if (!matches) return false;
-          }
-          if (photosOnly) {
-            if (!c.images || c.images.length === 0) return false;
-          }
-          if (Array.isArray(daysOnMarket) && daysOnMarket.length === 2) {
-            const minDays = daysOnMarket[0];
-            const maxDays = daysOnMarket[1];
+        if (Array.isArray(daysOnMarket) && daysOnMarket.length === 2) {
+          const [minDays, maxDays] = daysOnMarket;
+          listings = listings.filter((c: CarListing) => {
             if (!c.createdAt) return false;
             const created = new Date(c.createdAt);
             if (isNaN(created.getTime())) return false;
             const now = new Date();
             const diffMs = now.getTime() - created.getTime();
             const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-            if (diffDays < minDays || diffDays > maxDays) return false;
-          }
-          return true;
-        });
+            return diffDays >= minDays && diffDays <= maxDays;
+          });
+        }
 
-        const filteredAll = applyFilters(allListings);
-        const total = filteredAll.length;
-        setTotalCount(total);
-        const pages = Math.max(1, Math.ceil(total / CARDS_PER_PAGE));
-        setTotalPages(pages);
-
-        // slice for current page
-        const start = (currentPage - 1) * CARDS_PER_PAGE;
-        const pageSlice = filteredAll.slice(start, start + CARDS_PER_PAGE);
-        setCarListings(pageSlice);
+        setCarListings(listings);
+        setTotalPages(response?.meta?.totalPages || 1);
+        setTotalCount(response?.meta?.total || 0);
       } catch (err: any) {
         setError(err?.message || "Failed to load listings.");
         setCarListings([]);
@@ -221,55 +170,8 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
     return () => window.removeEventListener("resize", updateLayout);
   }, []);
 
-  // Apply filters (price range and max mileage) if provided
+  // Apply only client-side-only filters (those not yet supported by backend)
   const filteredListings = (carListings || []).filter((c) => {
-    if (priceRange) {
-      if (c.price < priceRange[0] || c.price > priceRange[1]) return false;
-    }
-    if (mileageRange != null) {
-      // If a listing has no mileage, treat it as 0 so it won't be excluded unintentionally
-      const m = c.mileage ?? 0;
-      const [minM, maxM] = mileageRange;
-      if (m < minM || m > maxM) return false;
-    }
-    // Year range filter
-    if (yearRange) {
-      if (yearRange.min != null && c.year < yearRange.min) return false;
-      if (yearRange.max != null && c.year > yearRange.max) return false;
-    }
-    // Make filter
-    if (Array.isArray(makes) && makes.length > 0) {
-      if (!c.make) return false;
-      if (!makes.includes(c.make)) return false;
-    }
-
-    // Model filter
-    if (Array.isArray(models) && models.length > 0) {
-      if (!c.model) return false;
-      if (!models.includes(c.model)) return false;
-    }
-
-    // Condition filter (e.g., "Used" / "New")
-    if (Array.isArray(conditions) && conditions.length > 0) {
-      if (!c.condition) return false;
-      if (!conditions.includes(c.condition)) return false;
-    }
-
-    // Engine filter
-    if (Array.isArray(engines) && engines.length > 0) {
-      if (!c.engine) return false;
-      if (!engines.includes(c.engine)) return false;
-    }
-
-    // Body type filter (case-insensitive, support variants like "SUV / Crossover")
-    if (Array.isArray(bodyTypes) && bodyTypes.length > 0) {
-      const rawType = (c.type ?? (c as any).overview?.bodyType ?? "");
-      if (!rawType) return false;
-      const carType = String(rawType).toLowerCase();
-      const matches = bodyTypes.some((bt) => carType.includes(String(bt).toLowerCase()));
-      if (!matches) return false;
-    }
-
     // Photos only filter
     if (photosOnly) {
       if (!c.images || c.images.length === 0) return false;
@@ -293,36 +195,23 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
   // notify parent of filtered count and pagination data when it changes
   useEffect(() => {
     try {
-      // If we have server-side totalCount representing the full filtered set, use it. Otherwise fallback to length of filteredListings (client-side page items)
-      const hasActiveFilters = (
-        (Array.isArray(makes) && makes.length > 0) ||
-        (Array.isArray(models) && models.length > 0) ||
-        (Array.isArray(conditions) && conditions.length > 0) ||
-        (Array.isArray(engines) && engines.length > 0) ||
-        (Array.isArray(bodyTypes) && bodyTypes.length > 0) ||
-        photosOnly ||
-        (yearRange && (yearRange.min != null || yearRange.max != null)) ||
-        (mileageRange != null) ||
-        (priceRange != null)
-      );
+      // Use totalCount from server-side filtering
+      onFilteredCount?.(totalCount);
 
-      const filteredCountToReport = hasActiveFilters ? totalCount : filteredListings.length;
-      onFilteredCount?.(filteredCountToReport);
-
-      const startIndex = filteredCountToReport > 0 ? (currentPage - 1) * CARDS_PER_PAGE + 1 : 0;
-      const endIndex = Math.min(currentPage * CARDS_PER_PAGE, filteredCountToReport);
+      const startIndex = totalCount > 0 ? (currentPage - 1) * CARDS_PER_PAGE + 1 : 0;
+      const endIndex = Math.min(currentPage * CARDS_PER_PAGE, totalCount);
 
       onPaginationChange?.({
         currentPage,
         itemsPerPage: CARDS_PER_PAGE,
-        totalCount: filteredCountToReport,
+        totalCount,
         startIndex,
         endIndex,
       });
     } catch (e) {
       // ignore callback errors
     }
-  }, [filteredListings.length, onFilteredCount, onPaginationChange, currentPage, totalCount, makes, models, conditions, engines, bodyTypes, photosOnly, yearRange, mileageRange, priceRange]);
+  }, [totalCount, onFilteredCount, onPaginationChange, currentPage]);
 
   // Reset to page 1 when filters change
   useEffect(() => {

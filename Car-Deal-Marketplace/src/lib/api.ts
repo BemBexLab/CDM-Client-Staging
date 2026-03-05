@@ -177,11 +177,61 @@ export async function fetchAllListings() {
 }
 
 // PUBLIC: PAGINATED LISTINGS
-export async function fetchListingsPaginated(page: number = 1, limit: number = 12) {
-  const res = await fetch(`${API_URL}/listing?page=${page}&limit=${limit}`, {
+export async function fetchListingsPaginated(
+  page: number = 1, 
+  limit: number = 12,
+  filters?: {
+    makes?: string[];
+    models?: string[];
+    conditions?: string[];
+    engines?: string[];
+    bodyTypes?: string[];
+    minPrice?: number;
+    maxPrice?: number;
+    minMileage?: number;
+    maxMileage?: number;
+    minYear?: number;
+    maxYear?: number;
+  }
+) {
+  const params = new URLSearchParams();
+  params.set('page', page.toString());
+  params.set('limit', limit.toString());
+
+  if (filters) {
+    if (filters.makes?.length) params.set('makes', filters.makes.join(','));
+    if (filters.models?.length) params.set('models', filters.models.join(','));
+    if (filters.conditions?.length) params.set('conditions', filters.conditions.join(','));
+    if (filters.engines?.length) params.set('engines', filters.engines.join(','));
+    if (filters.bodyTypes?.length) params.set('bodyTypes', filters.bodyTypes.join(','));
+    if (filters.minPrice !== undefined) params.set('minPrice', filters.minPrice.toString());
+    if (filters.maxPrice !== undefined) params.set('maxPrice', filters.maxPrice.toString());
+    if (filters.minMileage !== undefined) params.set('minMileage', filters.minMileage.toString());
+    if (filters.maxMileage !== undefined) params.set('maxMileage', filters.maxMileage.toString());
+    if (filters.minYear !== undefined) params.set('minYear', filters.minYear.toString());
+    if (filters.maxYear !== undefined) params.set('maxYear', filters.maxYear.toString());
+  }
+
+  const res = await fetch(`${API_URL}/listing?${params.toString()}`, {
     method: 'GET',
     headers: { 'Content-Type': 'application/json' },
     cache: 'no-store', // Don't cache paginated requests to ensure fresh data
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// Get filter options (makes, models, body types, etc.) with counts
+export async function fetchFilterOptions(conditions?: string[]) {
+  const params = new URLSearchParams();
+  if (conditions?.length) {
+    params.set('conditions', conditions.join(','));
+  }
+
+  const res = await fetch(`${API_URL}/listing/filter-options?${params.toString()}`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    next: { revalidate: 300 }, // Cache for 5 minutes
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();

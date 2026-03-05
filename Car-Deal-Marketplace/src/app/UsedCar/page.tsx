@@ -8,7 +8,7 @@ import ShoppingForUsedCar from "@/app/UsedCar/components/ShoppingForUsedCar";
 import TipsAndAdvice from "@/app/UsedCar/components/TipsAndAdvice";
 import { cards } from "@/app/Data/BodyTypeData";
 import NewCarHero from "@/app/NewCar/components/NewCarHero";
-import React, { Suspense } from 'react';
+import React from 'react';
 import AllCarsListing from "../AllCars/components/AllCarsListing";
 import ScrollToSection from "./components/ScrollToSection";
 export default function Home() {
@@ -24,11 +24,7 @@ export default function Home() {
       <br className="hidden md:block" />
       <ByMakeAndModalSection />
       <ScrollToSection id="listings">
-<Suspense fallback={<div>Loading...</div>}>
-        
-      
-          <AllCarsListing initialConditions={["Used"]} />
-</Suspense>
+        <AllCarsListing initialConditions={["Used"]} searchString={""} />
       </ScrollToSection>
 
       {/* <ShoppingForUsedCar

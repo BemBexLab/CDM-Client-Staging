@@ -118,12 +118,48 @@ export class ListingService {
     return full;
   }
 
-  async findAll(page: number = 1, limit: number = 12) {
+  async findAll(page: number = 1, limit: number = 12, filters?: any) {
     const skip = (page - 1) * limit;
+
+    // Build where clause with filters
+    const where: any = { status: 'Active' };
+
+    if (filters) {
+      if (filters.makes && filters.makes.length > 0) {
+        where.make = { in: filters.makes };
+      }
+      if (filters.models && filters.models.length > 0) {
+        where.model = { in: filters.models };
+      }
+      if (filters.conditions && filters.conditions.length > 0) {
+        where.condition = { in: filters.conditions };
+      }
+      if (filters.engines && filters.engines.length > 0) {
+        where.engine = { in: filters.engines };
+      }
+      if (filters.bodyTypes && filters.bodyTypes.length > 0) {
+        where.type = { in: filters.bodyTypes };
+      }
+      if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+        where.price = {};
+        if (filters.minPrice !== undefined) where.price.gte = filters.minPrice;
+        if (filters.maxPrice !== undefined) where.price.lte = filters.maxPrice;
+      }
+      if (filters.minMileage !== undefined || filters.maxMileage !== undefined) {
+        where.mileage = {};
+        if (filters.minMileage !== undefined) where.mileage.gte = filters.minMileage;
+        if (filters.maxMileage !== undefined) where.mileage.lte = filters.maxMileage;
+      }
+      if (filters.minYear !== undefined || filters.maxYear !== undefined) {
+        where.year = {};
+        if (filters.minYear !== undefined) where.year.gte = filters.minYear;
+        if (filters.maxYear !== undefined) where.year.lte = filters.maxYear;
+      }
+    }
 
     const [listings, total] = await Promise.all([
       this.prisma.listing.findMany({
-        where: { status: 'Active' },
+        where,
         include: {
           dealer: {
             select: {
@@ -147,7 +183,7 @@ export class ListingService {
         take: limit,
       }),
       this.prisma.listing.count({
-        where: { status: 'Active' },
+        where,
       }),
     ]);
 
@@ -159,6 +195,60 @@ export class ListingService {
         limit,
         totalPages: Math.ceil(total / limit),
       },
+    };
+  }
+
+  // Get filter options (available makes, models, etc.) with counts
+  async getFilterOptions(conditions?: string[]) {
+    const where: any = { status: 'Active' };
+    if (conditions && conditions.length > 0) {
+      where.condition = { in: conditions };
+    }
+
+    // Get distinct values with aggregation
+    const [makes, bodyTypes, engines] = await Promise.all([
+      this.prisma.listing.groupBy({
+        by: ['make'],
+        where,
+        _count: { make: true },
+        orderBy: { make: 'asc' },
+      }),
+      this.prisma.listing.groupBy({
+        by: ['type'],
+        where,
+        _count: { type: true },
+        orderBy: { type: 'asc' },
+      }),
+      this.prisma.listing.groupBy({
+        by: ['engine'],
+        where,
+        _count: { engine: true },
+        orderBy: { engine: 'asc' },
+      }),
+    ]);
+
+    // Get models grouped by make
+    const modelsData = await this.prisma.listing.findMany({
+      where,
+      select: { make: true, model: true },
+      distinct: ['make', 'model'],
+      orderBy: [{ make: 'asc' }, { model: 'asc' }],
+    });
+
+    const modelsByMake: Record<string, string[]> = {};
+    modelsData.forEach(({ make, model }) => {
+      if (!make || !model) return;
+      if (!modelsByMake[make]) modelsByMake[make] = [];
+      if (!modelsByMake[make].includes(model)) {
+        modelsByMake[make].push(model);
+      }
+    });
+
+    return {
+      makes: makes.map(m => ({ value: m.make, count: m._count.make })).filter(m => m.value),
+      bodyTypes: bodyTypes.map(b => ({ value: b.type, count: b._count.type })).filter(b => b.value),
+      engines: engines.map(e => ({ value: e.engine, count: e._count.engine })).filter(e => e.value),
+      modelsByMake,
     };
   }
 

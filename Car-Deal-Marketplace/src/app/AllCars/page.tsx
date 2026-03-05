@@ -1,5 +1,5 @@
 import AllCarsListing from "@/app/AllCars/components/AllCarsListing";
-import React, { Suspense } from 'react';
+import React from 'react';
 import ShopByPrice from "@/app/AllCars/components/ShopByPrice";
 import ReviewsSection from "@/app/AllCars/components/ReviewSection";
 
@@ -11,13 +11,27 @@ const carMakes20 = [
 ];
 
 
-export default function Certified() {
+export default function Certified({ searchParams }: { searchParams?: Record<string, string | string[] | undefined> }) {
   console.log("Rendered on SERVER");
+
+  // Serialize incoming server-side `searchParams` into a query string
+  const usp = new URLSearchParams();
+  if (searchParams) {
+    Object.entries(searchParams).forEach(([k, v]) => {
+      if (Array.isArray(v)) {
+        v.forEach((item) => {
+          if (item !== undefined) usp.append(k, String(item));
+        });
+      } else if (v !== undefined) {
+        usp.append(k, String(v));
+      }
+    });
+  }
+  const searchString = usp.toString();
+
   return (
     <>
-      <Suspense fallback={<div>Loading...</div>}>
-        <AllCarsListing />
-      </Suspense>
+      <AllCarsListing searchString={searchString} />
 
       {/* <ReviewsSection /> */}
       {/* <br />

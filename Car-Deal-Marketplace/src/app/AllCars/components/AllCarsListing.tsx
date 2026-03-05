@@ -14,8 +14,7 @@ import ExteriorColorFilter from "./ExtendableSideBar/ExteriorColorFilter";
 import InteriorColorFilter from "./ExtendableSideBar/InteriorColorFilter";
 import Transmission from "./ExtendableSideBar/Transmission";
 import Make from "./ExtendableSideBar/Make";
-import { fetchAllListings, fetchListingsPaginated } from "@/lib/api";
-import { useSearchParams } from 'next/navigation';
+import { fetchAllListings, fetchListingsPaginated, fetchFilterOptions } from "@/lib/api";
 import BodyType, { BODY_TYPES } from "./ExtendableSideBar/BodyType";
 import FuelType from "./ExtendableSideBar/FuelType";
 import Engine from "./ExtendableSideBar/Engine";
@@ -38,9 +37,10 @@ import { carListings } from "../../Data/CarData"; // Only used for result count
 
 interface CarMarketplaceProps {
   initialConditions?: string[];
+  searchString?: string;
 }
 
-export default function CarMarketplace({ initialConditions = [] }: CarMarketplaceProps) {
+export default function CarMarketplace({ initialConditions = [], searchString }: CarMarketplaceProps) {
   const [activeTab, setActiveTab] = useState<"license" | "make">("license");
   const [selectedMake, setSelectedMake] = useState<string>("All Makes");
   const [selectedModel, setSelectedModel] = useState<string>("All Models");
@@ -59,13 +59,12 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
   // `appliedMakes` / `appliedModels` are the filters actually passed to the grid
   const [appliedMakes, setAppliedMakes] = useState<string[]>([]);
   const [appliedModels, setAppliedModels] = useState<string[]>([]);
-  type ListingShort = { make?: string | null; model?: string | null };
   const [availableMakes, setAvailableMakes] = useState<string[]>([]);
-  const [allListingsForFilters, setAllListingsForFilters] = useState<ListingShort[]>([]);
+  const [allListingsForFilters, setAllListingsForFilters] = useState<Record<string, string[]>>({});
   const [bodyTypeCounts, setBodyTypeCounts] = useState<Record<string, number>>({});
   const [filteredCount, setFilteredCount] = useState<number | null>(null);
   const [paginationData, setPaginationData] = useState<{ currentPage: number; itemsPerPage: number; totalCount: number; startIndex: number; endIndex: number } | null>(null);
-  const searchParams = useSearchParams();
+  const searchParams = typeof searchString === 'string' ? new URLSearchParams(searchString) : new URLSearchParams();
   const handleFilteredCount = useCallback((c: number) => {
     setFilteredCount(c);
   }, []);
@@ -91,56 +90,38 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
     let mounted = true;
     async function loadFilterData() {
       try {
-        // Fetch all paginated listings by iterating through all pages (same as Make.tsx)
-        const perPage = 100;
-        let page = 1;
-        let allListings: Array<Record<string, unknown>> = [];
+        // Fetch filter options from the new optimized endpoint
+        const filterOptions = await fetchFilterOptions(conditions.length > 0 ? conditions : undefined);
+        
+        if (!mounted) return;
 
-        while (mounted) {
-          const res = await fetchListingsPaginated(page, perPage);
-          if (!mounted) return;
-          const data = res?.data || [];
-          allListings = allListings.concat(Array.isArray(data) ? data : []);
+        // Update available makes
+        setAvailableMakes(
+          filterOptions.makes
+            .map((m: any) => m.value)
+            .filter(Boolean)
+            .sort()
+        );
 
-          const totalPages = res?.meta?.totalPages || 1;
-          if (page >= totalPages) break;
-          page += 1;
-        }
-
-        const listings = allListings as ListingShort[];
-        setAllListingsForFilters(listings);
-
-        // Filter listings by conditions if any are set
-        const filteredListings = conditions.length > 0
-          ? listings.filter((l: any) => {
-            const listingCondition = l?.condition ? String(l.condition).toLowerCase() : '';
-            return conditions.some(c => c.toLowerCase() === listingCondition);
-          })
-          : listings;
-
-        const makesSet = new Set<string>();
-        filteredListings.forEach((l) => {
-          if (l && l.make) makesSet.add(String(l.make));
-        });
-        setAvailableMakes(Array.from(makesSet).sort());
-        // compute body type counts
-        try {
-          const counts: Record<string, number> = {};
-          BODY_TYPES.forEach((b) => (counts[b.label] = 0));
-          filteredListings.forEach((l: any) => {
-            const raw = (l.type ?? l.overview?.bodyType ?? "");
-            if (!raw) return;
-            const carType = String(raw).toLowerCase();
-            BODY_TYPES.forEach((b) => {
-              if (carType.includes(b.label.toLowerCase())) counts[b.label]++;
-            });
+        // Update body type counts
+        const counts: Record<string, number> = {};
+        BODY_TYPES.forEach((b) => (counts[b.label] = 0));
+        
+        filterOptions.bodyTypes.forEach((bt: any) => {
+          const rawType = String(bt.value || '').toLowerCase();
+          BODY_TYPES.forEach((b) => {
+            if (rawType.includes(b.label.toLowerCase())) {
+              counts[b.label] += bt.count || 0;
+            }
           });
-          setBodyTypeCounts(counts);
-        } catch (e) {
-          // ignore count errors
-        }
+        });
+        
+        setBodyTypeCounts(counts);
+
+        // Store models grouped by make for later use
+        setAllListingsForFilters(filterOptions.modelsByMake);
       } catch (e) {
-        console.error("Failed to load listings for filters:", e);
+        console.error("Failed to load filter options:", e);
       }
     }
     loadFilterData();
@@ -196,34 +177,24 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
     } catch (e) {
       // ignore
     }
-  }, [searchParams?.toString()]);
+  }, [searchString]);
 
-  // Compute available models whenever listings or selected make(s) change
+  // Compute available models whenever selected make(s) change
   useEffect(() => {
     try {
       const selectedMakes = selectedMake && selectedMake !== "All Makes" ? [selectedMake] : makes.length > 0 ? makes : [];
       const modelSet = new Set<string>();
 
-      // Filter listings by conditions if any are set
-      const filteredListings = conditions.length > 0
-        ? allListingsForFilters.filter((l: any) => {
-          const listingCondition = l?.condition ? String(l.condition).toLowerCase() : '';
-          return conditions.some(c => c.toLowerCase() === listingCondition);
-        })
-        : allListingsForFilters;
-
-      if (Array.isArray(filteredListings) && filteredListings.length > 0) {
+      if (Object.keys(allListingsForFilters).length > 0) {
         if (selectedMakes.length > 0) {
           selectedMakes.forEach((mk) => {
-            filteredListings.forEach((l: any) => {
-              if (l && l.make && String(l.make).toLowerCase() === String(mk).toLowerCase() && l.model) {
-                modelSet.add(String(l.model));
-              }
-            });
+            const modelsForMake = allListingsForFilters[mk] || [];
+            modelsForMake.forEach(model => modelSet.add(model));
           });
         } else {
-          filteredListings.forEach((l: any) => {
-            if (l && l.model) modelSet.add(String(l.model));
+          // No specific make selected, show all models from all makes
+          Object.values(allListingsForFilters).forEach((models) => {
+            models.forEach(model => modelSet.add(model));
           });
         }
       }
@@ -232,7 +203,7 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
     } catch (e) {
       // ignore
     }
-  }, [allListingsForFilters, selectedMake, makes, conditions]);
+  }, [allListingsForFilters, selectedMake, makes]);
 
   // Apply staged filters when user clicks Search
   const handleSearch = () => {
@@ -446,7 +417,7 @@ export default function CarMarketplace({ initialConditions = [] }: CarMarketplac
                 {paginationData ? (
                   `${paginationData.startIndex} - ${paginationData.endIndex} of ${paginationData.totalCount.toLocaleString()} Results`
                 ) : (
-                  `${filteredCount !== null ? filteredCount : ((allListingsForFilters && allListingsForFilters.length > 0) ? allListingsForFilters.length : carListings.length)} results`
+                  `${filteredCount !== null ? filteredCount : carListings.length} results`
                 )}
               </span>
               <div className="flex items-center gap-1">

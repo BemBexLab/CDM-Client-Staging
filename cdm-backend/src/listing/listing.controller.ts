@@ -68,10 +68,45 @@ export class ListingController {
   findAll(
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('makes') makes?: string,
+    @Query('models') models?: string,
+    @Query('conditions') conditions?: string,
+    @Query('engines') engines?: string,
+    @Query('bodyTypes') bodyTypes?: string,
+    @Query('minPrice') minPrice?: string,
+    @Query('maxPrice') maxPrice?: string,
+    @Query('minMileage') minMileage?: string,
+    @Query('maxMileage') maxMileage?: string,
+    @Query('minYear') minYear?: string,
+    @Query('maxYear') maxYear?: string,
   ) {
     const pageNum = page ? parseInt(page, 10) : 1;
     const limitNum = limit ? parseInt(limit, 10) : 12;
-    return this.listingService.findAll(pageNum, limitNum);
+
+    // Parse filter arrays (comma-separated strings)
+    const filters: any = {};
+    if (makes) filters.makes = makes.split(',').map(s => s.trim()).filter(Boolean);
+    if (models) filters.models = models.split(',').map(s => s.trim()).filter(Boolean);
+    if (conditions) filters.conditions = conditions.split(',').map(s => s.trim()).filter(Boolean);
+    if (engines) filters.engines = engines.split(',').map(s => s.trim()).filter(Boolean);
+    if (bodyTypes) filters.bodyTypes = bodyTypes.split(',').map(s => s.trim()).filter(Boolean);
+    if (minPrice) filters.minPrice = parseFloat(minPrice);
+    if (maxPrice) filters.maxPrice = parseFloat(maxPrice);
+    if (minMileage) filters.minMileage = parseInt(minMileage, 10);
+    if (maxMileage) filters.maxMileage = parseInt(maxMileage, 10);
+    if (minYear) filters.minYear = parseInt(minYear, 10);
+    if (maxYear) filters.maxYear = parseInt(maxYear, 10);
+
+    return this.listingService.findAll(pageNum, limitNum, Object.keys(filters).length > 0 ? filters : undefined);
+  }
+
+  @Get('filter-options')
+  @Header('Cache-Control', 'public, max-age=300, s-maxage=300')
+  getFilterOptions(@Query('conditions') conditions?: string) {
+    const conditionsArray = conditions 
+      ? conditions.split(',').map(s => s.trim()).filter(Boolean) 
+      : undefined;
+    return this.listingService.getFilterOptions(conditionsArray);
   }
 
   @Get('my-listings')
