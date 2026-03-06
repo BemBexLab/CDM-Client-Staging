@@ -223,7 +223,7 @@ export default function RegisterForm() {
             </button>
           </div>
 
-          {/* Repeat Password */}
+
           <div className="relative">
             <input
               type={showRepeatPassword ? "text" : "password"}
@@ -242,7 +242,7 @@ export default function RegisterForm() {
             </button>
           </div>
 
-          {/* Terms checkbox */}
+       ]
           <div className="flex items-start space-x-3">
             <input
               type="checkbox"
@@ -262,7 +262,7 @@ export default function RegisterForm() {
             </label>
           </div>
 
-          {/* Submit */}
+
           <button
             type="submit"
             className="w-full h-12 bg-[#7800B0] hover:bg-transparent border-2 border-[#7800B0] text-white hover:text-[#7800B0] font-medium rounded-md transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -272,8 +272,8 @@ export default function RegisterForm() {
           </button>
         </form>
 
-        {/* Choice Modal (appears on first visit to this page) */}
-        {showChoiceModal && (
+      
+        {/* {showChoiceModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center">
             <div className="absolute inset-0 bg-black/40" onClick={() => setShowChoiceModal(false)} />
             <div className="relative bg-white rounded-lg shadow-xl p-6 w-[90%] max-w-2xl mx-auto">
@@ -307,12 +307,10 @@ export default function RegisterForm() {
                   <div className="text-xs text-gray-600">Go to dealer registration flow</div>
                 </button>
               </div>
-              {/* <div className="mt-4 text-center">
-                <button className="text-xs text-gray-500 hover:underline" onClick={() => setShowChoiceModal(false)}>Maybe later</button>
-              </div> */}
+             
             </div>
           </div>
-        )}
+        )} */}
 
         {/* OR divider */}
         <div className="my-6 flex items-center gap-2">

@@ -115,7 +115,7 @@ const LeadForm = ({ listingId, dealerId, onClose }: { listingId: string, dealerI
             className="w-full p-2 border border-gray-300 rounded-md text-black h-24"
           />
           {successMessage && (
-            <p className="text-green-600 font-medium text-center">
+            <p className="text-green-700 bg-green-100 font-medium text-center">
               Your request has been submitted. We will contact you soon.
             </p>
           )}

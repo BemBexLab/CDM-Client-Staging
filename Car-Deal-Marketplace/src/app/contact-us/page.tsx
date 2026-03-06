@@ -103,7 +103,7 @@ export default function ContactForm() {
                 </div>
 
                 {submitSuccess && (
-                    <div className="mb-6 p-4 bg-green-50 text-green-700 rounded-lg text-center">
+                    <div className="mb-6 p-4 bg-green-50 text-green-700 bg-green-100 rounded-lg text-center">
                         Thank you! Your message has been sent.
                     </div>
                 )}
