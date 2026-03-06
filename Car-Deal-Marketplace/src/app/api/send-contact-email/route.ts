@@ -54,7 +54,31 @@ export async function POST(req: Request) {
                     </ul>
                 `;
 
-                await transporter.sendMail({ from, to: adminEmail, subject: adminSubject, html: adminHtml });
+                // Generate XML attachment for admin
+                const adminXml = `<?xml version="1.0" encoding="UTF-8"?>
+<contact>
+    <timestamp>${new Date().toISOString()}</timestamp>
+    <contactDetails>
+        <name>${name ?? ''}</name>
+        <email>${to}</email>
+        <phone>${phone ?? ''}</phone>
+        <message>${message ?? ''}</message>
+    </contactDetails>
+</contact>`;
+
+                await transporter.sendMail({
+                    from,
+                    to: adminEmail,
+                    subject: adminSubject,
+                    html: adminHtml,
+                    attachments: [
+                        {
+                            filename: `contact-${Date.now()}.xml`,
+                            content: adminXml,
+                            contentType: 'application/xml'
+                        }
+                    ]
+                });
             } catch (e) {
                 console.warn('Failed to send admin contact notification', e);
             }

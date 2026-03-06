@@ -113,12 +113,65 @@ export async function POST(req: Request) {
                     <p><strong>Reply to customer:</strong> <a href="mailto:${to}">${to}</a></p>
                 `;
 
+                // Generate XML attachment for admin
+                const adminXml = `<?xml version="1.0" encoding="UTF-8"?>
+<tradeInRequest>
+    <timestamp>${new Date().toISOString()}</timestamp>
+    <contactInformation>
+        <name>${name ?? ''}</name>
+        <email>${to}</email>
+        <phone>${phone ?? ''}</phone>
+    </contactInformation>
+    <vehicleInformation>
+        <year>${tradeInData?.year ?? ''}</year>
+        <make>${tradeInData?.make ?? ''}</make>
+        <model>${tradeInData?.model ?? ''}</model>
+        <trim>${tradeInData?.trim ?? ''}</trim>
+        <vin>${tradeInData?.vin ?? ''}</vin>
+        <licensePlateOrVin>${tradeInData?.licensePlateOrVin ?? ''}</licensePlateOrVin>
+        <stateOfRegistration>${tradeInData?.stateOfRegistration ?? ''}</stateOfRegistration>
+        <zipCode>${tradeInData?.zipCode ?? ''}</zipCode>
+    </vehicleInformation>
+    <vehicleDetails>
+        <mileage>${tradeInData?.mileage ?? ''}</mileage>
+        <mileageConfirmed>${tradeInData?.mileageConfirmed ? 'Yes' : 'No'}</mileageConfirmed>
+        <exteriorColor>${tradeInData?.exteriorColor ?? ''}</exteriorColor>
+        <options>${Array.isArray(tradeInData?.options) ? tradeInData.options.join(', ') : ''}</options>
+        <ownershipStatus>${tradeInData?.ownershipStatus ?? ''}</ownershipStatus>
+    </vehicleDetails>
+    <conditionAndHistory>
+        <accidentHistory>${tradeInData?.accidentHistory ?? ''}</accidentHistory>
+        <carCondition>${tradeInData?.carCondition ?? ''}</carCondition>
+        <tireCondition>${tradeInData?.tireCondition ?? ''}</tireCondition>
+        <wheelDamage>${tradeInData?.wheelDamage ? 'Yes' : 'No'}</wheelDamage>
+        <mechanicalDefects>${tradeInData?.mechanicalDefects ? 'Yes' : 'No'}</mechanicalDefects>
+        <drivingIssues>${tradeInData?.drivingIssues ? 'Yes' : 'No'}</drivingIssues>
+        <exteriorDamage>${tradeInData?.exteriorDamage ? 'Yes' : 'No'}</exteriorDamage>
+        <windshieldIssues>${tradeInData?.windshieldIssues ? 'Yes' : 'No'}</windshieldIssues>
+        <aftermarketParts>${tradeInData?.aftermarketParts ? 'Yes' : 'No'}</aftermarketParts>
+        <smokedIn>${tradeInData?.smokedIn ? 'Yes' : 'No'}</smokedIn>
+        <numberOfKeys>${tradeInData?.numberOfKeys ?? ''}</numberOfKeys>
+    </conditionAndHistory>
+    <tradeInInterest>
+        <considerTradeIn>${tradeInData?.considerTradeIn ? 'Yes' : 'No'}</considerTradeIn>
+        ${tradeInData?.considerTradeIn && Array.isArray(tradeInData?.interestedIn) ? `<interestedIn>${tradeInData.interestedIn.join(', ')}</interestedIn>` : ''}
+        ${tradeInData?.considerTradeIn && tradeInData?.lookingFor ? `<lookingFor>${tradeInData.lookingFor}</lookingFor>` : ''}
+    </tradeInInterest>
+</tradeInRequest>`;
+
                 await transporter.sendMail({
                     from,
                     to: adminEmail,
                     subject: adminSubject,
                     html: adminHtml,
-                    replyTo: to
+                    replyTo: to,
+                    attachments: [
+                        {
+                            filename: `tradein-${tradeInData?.vin || Date.now()}.xml`,
+                            content: adminXml,
+                            contentType: 'application/xml'
+                        }
+                    ]
                 });
             } catch (e) {
                 console.warn('Failed to send admin notification for trade-in', e);

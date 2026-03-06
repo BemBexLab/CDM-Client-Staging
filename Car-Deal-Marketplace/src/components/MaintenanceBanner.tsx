@@ -78,7 +78,7 @@ export default function MaintenanceBanner({ children }: { children: React.ReactN
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             placeholder="Enter access password"
-                            className="w-full px-6 py-3 rounded-full text-center text-black placeholder:text-gray-500 ring-4 ring-white/20 focus:outline-none focus:ring-4 focus:ring-white/40"
+                            className="w-full px-6 py-3 rounded-full text-center text-black placeholder:text-white ring-4 ring-white/20 focus:outline-none focus:ring-4 focus:ring-white/40"
                             autoFocus
                         />
                     </div>

@@ -119,7 +119,48 @@ export async function POST(req: Request) {
                         <p>Reply to the lead at <a href="mailto:${to}">${to}</a>.</p>
                     `;
 
-                await transporter.sendMail({ from, to: sellerEmail, subject: sellerSubject, html: sellerHtml, replyTo: to });
+                // Generate XML attachment for dealer
+                const dealerXml = `<?xml version="1.0" encoding="UTF-8"?>
+<lead>
+    <timestamp>${new Date().toISOString()}</timestamp>
+    <leadDetails>
+        <name>${name ?? ''}</name>
+        <email>${to}</email>
+        <phone>${phone ?? ''}</phone>
+        <postcode>${postcode ?? ''}</postcode>
+        <message>${message ?? ''}</message>
+    </leadDetails>
+    ${finance ? `<financeDetails>
+        <carPrice>${finance.carPrice ?? ''}</carPrice>
+        <downPaymentAmount>${finance.downPaymentAmount ?? ''}</downPaymentAmount>
+        <downPaymentType>${finance.downPaymentType ?? ''}</downPaymentType>
+        <tradeInValue>${finance.tradeInValue ?? ''}</tradeInValue>
+        <amountOwed>${finance.amountOwed ?? ''}</amountOwed>
+        <loanTermMonths>${finance.loanTermMonths ?? ''}</loanTermMonths>
+        <estimatedApr>${finance.estimatedApr ?? ''}</estimatedApr>
+        <monthlyPayment>${finance.monthlyPayment ?? ''}</monthlyPayment>
+        <creditScoreLabel>${finance.creditScoreLabel ?? ''}</creditScoreLabel>
+    </financeDetails>` : ''}
+    <listing>
+        <title>${listingTitle}</title>
+        <id>${listingId ?? ''}</id>
+    </listing>
+</lead>`;
+
+                await transporter.sendMail({
+                    from,
+                    to: sellerEmail,
+                    subject: sellerSubject,
+                    html: sellerHtml,
+                    replyTo: to,
+                    attachments: [
+                        {
+                            filename: `lead-${listingId || 'no-id'}-${Date.now()}.xml`,
+                            content: dealerXml,
+                            contentType: 'application/xml'
+                        }
+                    ]
+                });
 
                 // Also notify admin (if configured) with lead + seller + listing details
                 const adminEmail = process.env.ADMIN_USER;
@@ -179,7 +220,52 @@ export async function POST(req: Request) {
                                             </ul>
                                         `;
 
-                        await transporter.sendMail({ from, to: adminEmail, subject: adminSubject, html: adminHtml });
+                        // Generate XML attachment for admin
+                        const adminXml = `<?xml version="1.0" encoding="UTF-8"?>
+<lead>
+    <timestamp>${new Date().toISOString()}</timestamp>
+    <leadDetails>
+        <name>${name ?? ''}</name>
+        <email>${to}</email>
+        <phone>${phone ?? ''}</phone>
+        <postcode>${postcode ?? ''}</postcode>
+        <message>${message ?? ''}</message>
+    </leadDetails>
+    ${finance ? `<financeDetails>
+        <carPrice>${finance.carPrice ?? ''}</carPrice>
+        <downPaymentAmount>${finance.downPaymentAmount ?? ''}</downPaymentAmount>
+        <downPaymentType>${finance.downPaymentType ?? ''}</downPaymentType>
+        <tradeInValue>${finance.tradeInValue ?? ''}</tradeInValue>
+        <amountOwed>${finance.amountOwed ?? ''}</amountOwed>
+        <loanTermMonths>${finance.loanTermMonths ?? ''}</loanTermMonths>
+        <estimatedApr>${finance.estimatedApr ?? ''}</estimatedApr>
+        <monthlyPayment>${finance.monthlyPayment ?? ''}</monthlyPayment>
+        <creditScoreLabel>${finance.creditScoreLabel ?? ''}</creditScoreLabel>
+    </financeDetails>` : ''}
+    <seller>
+        <name>${sellerName ?? ''}</name>
+        <id>${dealerId ?? ''}</id>
+        <email>${sellerEmail ?? ''}</email>
+    </seller>
+    <listing>
+        <title>${listingTitle}</title>
+        <id>${listingId ?? ''}</id>
+    </listing>
+</lead>`;
+
+                        await transporter.sendMail({
+                            from,
+                            to: adminEmail,
+                            subject: adminSubject,
+                            html: adminHtml,
+                            attachments: [
+                                {
+                                    filename: `lead-${listingId || 'no-id'}-${Date.now()}.xml`,
+                                    content: adminXml,
+                                    contentType: 'application/xml'
+                                }
+                            ]
+                        });
                     } catch (e) {
                         console.warn('Failed to send admin notification', e);
                     }
@@ -214,7 +300,42 @@ export async function POST(req: Request) {
                                                 <li><strong>ID:</strong> ${listingId ?? ''}</li>
                                             </ul>
                                         `;
-                        await transporter.sendMail({ from, to: adminEmail, subject: adminSubject, html: adminHtml });
+
+                        // Generate XML attachment for admin (no seller case)
+                        const adminXml = `<?xml version="1.0" encoding="UTF-8"?>
+<lead>
+    <timestamp>${new Date().toISOString()}</timestamp>
+    <leadDetails>
+        <name>${name ?? ''}</name>
+        <email>${to}</email>
+        <phone>${phone ?? ''}</phone>
+        <postcode>${postcode ?? ''}</postcode>
+        <message>${message ?? ''}</message>
+    </leadDetails>
+    <seller>
+        <name></name>
+        <id>${dealerId ?? ''}</id>
+        <email></email>
+    </seller>
+    <listing>
+        <title>${listingTitle}</title>
+        <id>${listingId ?? ''}</id>
+    </listing>
+</lead>`;
+
+                        await transporter.sendMail({
+                            from,
+                            to: adminEmail,
+                            subject: adminSubject,
+                            html: adminHtml,
+                            attachments: [
+                                {
+                                    filename: `lead-${listingId || 'no-id'}-${Date.now()}.xml`,
+                                    content: adminXml,
+                                    contentType: 'application/xml'
+                                }
+                            ]
+                        });
                     } catch (e) {
                         console.warn('Failed to send admin notification', e);
                     }
