@@ -1011,6 +1011,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
   const [contactPostcode, setContactPostcode] = useState("");
   const [contactMessage, setContactMessage] = useState("");
   const [sending, setSending] = useState(false);
+  const [successMessage, setSuccessMessage] = useState(false);
   // Modal state for 'Check Availability' popup
   const [showContactModal, setShowContactModal] = useState(false);
   // Ref to the financing section for scroll navigation
@@ -1049,13 +1050,18 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
         console.warn('Failed to send notification emails', e);
       }
 
-      alert("Message sent. The dealer will contact you soon.");
+      // Show success message
+      setSuccessMessage(true);
       setContactName("");
       setContactEmail("");
       setContactPhone("");
       setContactPostcode("");
       setContactMessage("");
-      setShowContactModal(false);
+
+      // Hide success message after 2 seconds
+      setTimeout(() => {
+        setSuccessMessage(false);
+      }, 2000);
     } catch (err: any) {
       console.error(err);
       const msg = err?.message || String(err) || "Failed to send message. Please try again later.";
@@ -1072,6 +1078,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
   const [modalPostcode, setModalPostcode] = useState("");
   const [modalMessage, setModalMessage] = useState("");
   const [modalSending, setModalSending] = useState(false);
+  const [modalSuccessMessage, setModalSuccessMessage] = useState(false);
 
   const handleModalSubmit = async () => {
     setModalSending(true);
@@ -1104,13 +1111,19 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
         console.warn('Failed to send notification emails', e);
       }
 
-      alert("Message sent. The dealer will contact you soon.");
+      // Show success message
+      setModalSuccessMessage(true);
       setModalName("");
       setModalEmail("");
       setModalPhone("");
       setModalPostcode("");
       setModalMessage("");
-      setShowContactModal(false);
+
+      // Close modal after 2 seconds
+      setTimeout(() => {
+        setShowContactModal(false);
+        setModalSuccessMessage(false);
+      }, 2000);
     } catch (err: any) {
       console.error(err);
       const msg = err?.message || String(err) || "Failed to send message. Please try again later.";
@@ -1497,7 +1510,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
           <div ref={financeRef}>
             <EstimatedFinancing car={car} />
           </div>
-           <ServicesSection />
+          <ServicesSection />
           {/* Dealer Section */}
           <div className="mt-16 text-sm text-black">
             <h2 className="font-semibold text-2xl mb-6">Dealer</h2>
@@ -1640,10 +1653,16 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
                 />
               </div>
 
+              {successMessage && (
+                <p className="text-green-600 font-medium text-center">
+                  Your request has been submitted. We will contact you soon.
+                </p>
+              )}
+
               <button
                 type="submit"
                 disabled={sending}
-                className="w-full bg-[#7800B0] text-white py-2 rounded-full font-semibold hover:opacity-95 disabled:opacity-60 py-4"
+                className={`w-full bg-[#7800B0] text-white py-4 rounded-full font-semibold ${sending ? 'opacity-70 cursor-not-allowed' : 'hover:opacity-95'}`}
               >
                 {sending ? "Sending..." : "Send Message"}
               </button>
@@ -1686,8 +1705,14 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
                 <textarea name="message" value={modalMessage} onChange={(e) => setModalMessage(e.target.value)} rows={3} className="w-full bg-white border border-gray-300 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#7800B0] focus:border-transparent text-gray-800" />
               </div>
 
+              {modalSuccessMessage && (
+                <p className="text-green-600 font-medium text-center">
+                  Your request has been submitted. We will contact you soon.
+                </p>
+              )}
+
               <div className="flex gap-2">
-                <button type="submit" disabled={modalSending} aria-busy={modalSending} className={`w-full ${modalSending ? 'opacity-50 cursor-not-allowed bg-[#7800B0] text-white' : 'bg-[#7800B0] hover:bg-[#5e0093]'} text-white text-sm font-semibold px-4 py-2.5 rounded-full`}>
+                <button type="submit" disabled={modalSending} aria-busy={modalSending} className={`w-full bg-[#7800B0] text-white text-sm font-semibold px-4 py-2.5 rounded-full ${modalSending ? 'opacity-70 cursor-not-allowed' : 'hover:bg-[#5e0093]'}`}>
                   {modalSending ? 'Sending...' : 'Send Message'}
                 </button>
                 <button type="button" onClick={() => setShowContactModal(false)} className="w-full border border-gray-800 rounded-full px-4 py-2.5 text-sm text-black">Cancel</button>

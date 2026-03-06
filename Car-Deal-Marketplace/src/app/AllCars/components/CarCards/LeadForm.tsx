@@ -9,6 +9,7 @@ const LeadForm = ({ listingId, dealerId, onClose }: { listingId: string, dealerI
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [listingTitle, setListingTitle] = useState<string>("");
+  const [successMessage, setSuccessMessage] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -52,14 +53,19 @@ const LeadForm = ({ listingId, dealerId, onClose }: { listingId: string, dealerI
         }),
       }).catch((e) => console.warn('Failed to send notification emails', e));
 
-      alert("Lead submitted successfully!");
+      // Show success message
+      setSuccessMessage(true);
       // clear fields
       setEmail("");
       setPhone("");
       setName("");
       setPostcode("");
       setMessage("");
-      onClose(); // Close the popup after successful submission
+
+      // Close the popup after 2 seconds
+      setTimeout(() => {
+        onClose();
+      }, 2000);
     } catch (err: any) {
       alert(`Error: ${err?.message || String(err)}`);
     } finally {
@@ -108,6 +114,11 @@ const LeadForm = ({ listingId, dealerId, onClose }: { listingId: string, dealerI
             onChange={(e) => setMessage(e.target.value)}
             className="w-full p-2 border border-gray-300 rounded-md text-black h-24"
           />
+          {successMessage && (
+            <p className="text-green-600 font-medium text-center">
+              Your request has been submitted. We will contact you soon.
+            </p>
+          )}
           <div className="flex justify-end space-x-4">
             <button
               type="button"

@@ -55,6 +55,7 @@ const EstimatedFinancing: React.FC<EstimatedFinancingProps> = ({ car }) => {
     postcode: '',
   });
   const [isSending, setIsSending] = useState(false);
+  const [successMessage, setSuccessMessage] = useState(false);
 
   // Tax lookup state
   const [taxAmount, setTaxAmount] = useState<number>(0);
@@ -161,8 +162,16 @@ const EstimatedFinancing: React.FC<EstimatedFinancingProps> = ({ car }) => {
       console.error('Error sending finance estimate', err);
     } finally {
       setIsSending(false);
-      setShowDealerForm(false);
+
+      // Show success message
+      setSuccessMessage(true);
       setFormData((prev) => ({ ...prev, name: '', email: '', phone: '', message: '' }));
+
+      // Close modal after 2 seconds
+      setTimeout(() => {
+        setShowDealerForm(false);
+        setSuccessMessage(false);
+      }, 2000);
     }
   };
 
@@ -402,7 +411,7 @@ const EstimatedFinancing: React.FC<EstimatedFinancingProps> = ({ car }) => {
 
       {/* Loan Term & Estimated APR (side-by-side) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        
+
         <div>
           <label className="block text-sm font-semibold mb-2">Estimated APR</label>
           <div className="flex items-center bg-white border border-gray-300 rounded-full px-4 py-2">
@@ -418,27 +427,27 @@ const EstimatedFinancing: React.FC<EstimatedFinancingProps> = ({ car }) => {
           </div>
         </div>
         <div className="">
-        <label className="block text-sm font-semibold mb-2">Post code</label>
-        <div className="flex items-center bg-white border border-gray-300 rounded-full px-4 py-2">
-          <input
-            type="text"
-            name="postcode"
-            value={formData.postcode}
-            onChange={handleFormChange}
-            required
-            aria-required="true"
-            className="w-full bg-transparent outline-none text-black text-sm"
-            placeholder="90210"
-          />
+          <label className="block text-sm font-semibold mb-2">Post code</label>
+          <div className="flex items-center bg-white border border-gray-300 rounded-full px-4 py-2">
+            <input
+              type="text"
+              name="postcode"
+              value={formData.postcode}
+              onChange={handleFormChange}
+              required
+              aria-required="true"
+              className="w-full bg-transparent outline-none text-black text-sm"
+              placeholder="90210"
+            />
+          </div>
+          <p className="text-xs text-gray-500 mt-1">
+            {loadingTax ? 'Calculating tax...' : taxError ? `Tax lookup error: ${taxError}` : `Est. sales tax: $${(taxAmount || 0).toFixed(0)}`}
+          </p>
         </div>
-        <p className="text-xs text-gray-500 mt-1">
-          {loadingTax ? 'Calculating tax...' : taxError ? `Tax lookup error: ${taxError}` : `Est. sales tax: $${(taxAmount || 0).toFixed(0)}`}
-        </p>
-      </div>
       </div>
 
       {/* Postcode (used for tax lookup) */}
-      
+
 
       {/* Action Buttons */}
       <div className="flex flex-col sm:flex-row gap-4">
@@ -451,7 +460,7 @@ const EstimatedFinancing: React.FC<EstimatedFinancingProps> = ({ car }) => {
         >
           Send estimate to dealer
         </button>
-        
+
       </div>
 
       {/* Helper Text Below Buttons */}
@@ -563,11 +572,17 @@ const EstimatedFinancing: React.FC<EstimatedFinancingProps> = ({ car }) => {
                 />
               </div>
 
+              {successMessage && (
+                <p className="text-green-600 font-medium text-center">
+                  Your request has been submitted. We will contact you soon.
+                </p>
+              )}
+
               <button
                 type="submit"
                 disabled={isSending}
                 aria-busy={isSending}
-                className={`w-full ${isSending ? 'opacity-50 cursor-not-allowed' : 'bg-[#7800B0] hover:bg-[#5e0093]'} text-white text-sm font-semibold px-4 py-2.5 rounded-full`}
+                className={`w-full bg-[#7800B0] text-white text-sm font-semibold px-4 py-2.5 rounded-full ${isSending ? 'opacity-70 cursor-not-allowed' : 'hover:bg-[#5e0093]'}`}
               >
                 {isSending ? 'Sending...' : 'Send Estimate'}
               </button>
