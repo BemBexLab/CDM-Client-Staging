@@ -5,7 +5,7 @@ import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { MapPinIcon } from "@heroicons/react/24/solid";
 import CarCardGrid from "@/app/AllCars/components/CarCards/CarCards"; // <-- import your card grid component here!
 
-import LocationAndDelivery from "./ExtendableSideBar/LocationAndDelivery";
+import LocationFilter from "./ExtendableSideBar/LocationFilter";
 import PriceAndPayment from "./ExtendableSideBar/PriceAndPayment";
 import Mileage from "./ExtendableSideBar/Mileage";
 import Years from "./ExtendableSideBar/Years";
@@ -85,6 +85,10 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
   const [exteriorColors, setExteriorColors] = useState<string[]>([]);
   const [interiorColors, setInteriorColors] = useState<string[]>([]);
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 200000]);
+  // Location filter state (applied)
+  const [appliedZip, setAppliedZip] = useState<string | null>(null);
+  const [appliedRadius, setAppliedRadius] = useState<number | 'nationwide' | null>(null);
+  const [appliedLocationCoords, setAppliedLocationCoords] = useState<{ latitude: number; longitude: number; radiusMiles: number } | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -129,6 +133,25 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
       mounted = false;
     };
   }, [conditions]);
+
+  // Helper: fetch coordinates for a ZIP using Nominatim
+  async function fetchCoordinatesFromZip(zipCode: string) {
+    if (!zipCode) return null;
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(zipCode)}&format=json&limit=1`, {
+        headers: { 'User-Agent': 'CarDealMarketplace/1.0' },
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data && data.length > 0) {
+        return { latitude: parseFloat(data[0].lat), longitude: parseFloat(data[0].lon) };
+      }
+      return null;
+    } catch (e) {
+      console.error('geocode error', e);
+      return null;
+    }
+  }
   // Read query params to pre-fill filters / open sidebar sections
   useEffect(() => {
     try {
@@ -216,6 +239,32 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
     setAppliedMakes(newAppliedMakes);
     setAppliedModels(newAppliedModels);
+  };
+
+  // Apply location filter: geocode zip and store coords (or clear for nationwide)
+  const handleLocationApply = async (zip: string, radius: number | 'nationwide') => {
+    setAppliedZip(zip || null);
+    setAppliedRadius(radius ?? null);
+
+    if (radius === 'nationwide' || !zip) {
+      setAppliedLocationCoords(null);
+      // trigger search to refresh results
+      handleSearch();
+      return;
+    }
+
+    const coords = await fetchCoordinatesFromZip(zip);
+    if (!coords) {
+      alert('Could not find coordinates for the provided ZIP code.');
+      return;
+    }
+    setAppliedLocationCoords({ latitude: coords.latitude, longitude: coords.longitude, radiusMiles: Number(radius) });
+    // trigger search to include location filter
+    handleSearch();
+  };
+
+  const handleLocationCancel = () => {
+    // revert any pending UI changes (handled in LocationFilter itself) — no-op here
   };
 
   // When the expandable Make multi-select calls `onChange`, it updates `makes`.
@@ -364,6 +413,8 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
         </button>
         {/* Expandable Sections */}
         <div className="space-y-4">
+
+          <LocationFilter initialZip={appliedZip ?? undefined} initialRadius={appliedRadius ?? undefined} onApply={handleLocationApply} onCancel={handleLocationCancel} />
           <PriceAndPayment value={priceRange} onChange={setPriceRange} />
           <Mileage value={mileageRange} onChange={setMileageRange} />
           <Years
@@ -444,6 +495,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
           bodyTypes={bodyTypes}
           onFilteredCount={handleFilteredCount}
           onPaginationChange={handlePaginationChange}
+          location={appliedLocationCoords}
         />
 
 

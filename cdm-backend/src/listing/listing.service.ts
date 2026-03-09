@@ -28,6 +28,8 @@ export class ListingService {
           stockNumber: dto.stockNumber,
           address: dto.address,
           zip: dto.zip,
+          latitude: dto.latitude,
+          longitude: dto.longitude,
           exteriorColor: dto.exteriorColor,
           interiorColor: dto.interiorColor,
           transmission: dto.transmission,
@@ -154,6 +156,27 @@ export class ListingService {
         where.year = {};
         if (filters.minYear !== undefined) where.year.gte = filters.minYear;
         if (filters.maxYear !== undefined) where.year.lte = filters.maxYear;
+      }
+      // Location filter (lat/lon/radius in miles) -> convert to bounding box to filter in DB
+      if (
+        filters.lat !== undefined &&
+        filters.lon !== undefined &&
+        filters.radius !== undefined
+      ) {
+        const lat = Number(filters.lat);
+        const lon = Number(filters.lon);
+        const radius = Number(filters.radius);
+        // Approximate degrees per mile
+        const degLat = radius / 69; // ~69 miles per degree latitude
+        const minLat = lat - degLat;
+        const maxLat = lat + degLat;
+        // Longitude degrees vary by latitude
+        const degLon = radius / (Math.cos((lat * Math.PI) / 180) * 69);
+        const minLon = lon - degLon;
+        const maxLon = lon + degLon;
+
+        where.latitude = { gte: minLat, lte: maxLat };
+        where.longitude = { gte: minLon, lte: maxLon };
       }
     }
 

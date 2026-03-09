@@ -79,6 +79,9 @@ export class ListingController {
     @Query('maxMileage') maxMileage?: string,
     @Query('minYear') minYear?: string,
     @Query('maxYear') maxYear?: string,
+    @Query('lat') lat?: string,
+    @Query('lon') lon?: string,
+    @Query('radius') radius?: string,
   ) {
     const pageNum = page ? parseInt(page, 10) : 1;
     const limitNum = limit ? parseInt(limit, 10) : 12;
@@ -96,6 +99,9 @@ export class ListingController {
     if (maxMileage) filters.maxMileage = parseInt(maxMileage, 10);
     if (minYear) filters.minYear = parseInt(minYear, 10);
     if (maxYear) filters.maxYear = parseInt(maxYear, 10);
+    if (lat) filters.lat = parseFloat(lat);
+    if (lon) filters.lon = parseFloat(lon);
+    if (radius) filters.radius = parseFloat(radius);
 
     return this.listingService.findAll(pageNum, limitNum, Object.keys(filters).length > 0 ? filters : undefined);
   }

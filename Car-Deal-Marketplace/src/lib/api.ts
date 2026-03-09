@@ -192,6 +192,9 @@ export async function fetchListingsPaginated(
     maxMileage?: number;
     minYear?: number;
     maxYear?: number;
+    lat?: number;
+    lon?: number;
+    radius?: number;
   }
 ) {
   const params = new URLSearchParams();
@@ -210,6 +213,9 @@ export async function fetchListingsPaginated(
     if (filters.maxMileage !== undefined) params.set('maxMileage', filters.maxMileage.toString());
     if (filters.minYear !== undefined) params.set('minYear', filters.minYear.toString());
     if (filters.maxYear !== undefined) params.set('maxYear', filters.maxYear.toString());
+    if (filters.lat !== undefined) params.set('lat', String(filters.lat));
+    if (filters.lon !== undefined) params.set('lon', String(filters.lon));
+    if (filters.radius !== undefined) params.set('radius', String(filters.radius));
   }
 
   const res = await fetch(`${API_URL}/listing?${params.toString()}`, {

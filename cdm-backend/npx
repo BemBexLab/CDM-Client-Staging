@@ -1,0 +1,280 @@
+root@srv1206544:/opt/sftp-inventory-processor# cat processor.js
+const { v4: uuidv4 } = require('uuid');
+const fs = require('fs');
+const path = require('path');
+const csv = require('csv-parser');
+const { createClient } = require('@supabase/supabase-js');
+const fetch = (...args) => import('node-fetch').then(({ default: fetch }) => fetch(...args));
+require('dotenv').config();
+
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
+
+const BASE_DIR = '/CarDealMarketplace';
+
+function ensureDir(dir) {
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+}
+
+// Helper: Upload image buffer to Supabase
+async function uploadImageToSupabase(buffer, fileName) {
+  const { data: uploadData, error: uploadErr } = await supabase.storage
+    .from('CDM-Images-Bucket')
+    .upload(fileName, buffer, { upsert: true });
+
+  if (uploadErr) {
+    throw new Error(uploadErr.message);
+  }
+
+  const { data: { publicUrl } } = supabase.storage
+    .from('CDM-Images-Bucket')
+    .getPublicUrl(uploadData.path);
+  return publicUrl;
+}
+
+// Helper: Download image from URL and upload to Supabase
+async function processImageUrl(url, dealerFolderName, vin, index) {
+  try {
+    const response = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; InventoryBot/1.0)'
+      }
+    });
+    if (!response.ok) {
+      console.error(`❌ Skipping invalid image URL: ${url} (HTTP ${response.status})`);
+      return null;
+    }
+    const buffer = await response.buffer();
+    const ext = path.extname(new URL(url).pathname).split('?')[0] || '.jpg';
+    const fileName = `images/${dealerFolderName}_${vin}_${index}${ext}`;
+    return await uploadImageToSupabase(buffer, fileName);
+  } catch (err) {
+    console.error(`❌ Failed to process image URL ${url}:`, err.message);
+    return null;
+  }
+}
+
+// Helper: Upload local image file to Supabase
+async function processLocalImage(filePath, dealerFolderName, vin, fileName) {
+  try {
+    const buffer = fs.readFileSync(filePath);
+    const supabaseFileName = `images/${dealerFolderName}_${vin}_${fileName}`;
+    return await uploadImageToSupabase(buffer, supabaseFileName);
+  } catch (err) {
+    console.error(`❌ Failed to process local image ${filePath}:`, err.message);
+    return null;
+  }
+}
+
+async function processDealerFolder(dealerFolderName) {
+  const dealerPath = path.join(BASE_DIR, dealerFolderName);
+  const inboundInventory = path.join(dealerPath, 'inbound', 'inventory');
+  const inboundPhotos = path.join(dealerPath, 'inbound', 'photos');
+  const archiveInventory = path.join(dealerPath, 'archive', 'inventory');
+  const archivePhotos = path.join(dealerPath, 'archive', 'photos');
+  const errorInventory = path.join(dealerPath, 'error');
+
+  ensureDir(archiveInventory);
+  ensureDir(archivePhotos);
+  ensureDir(errorInventory);
+
+  if (!fs.existsSync(inboundInventory)) return;
+
+  const files = fs.readdirSync(inboundInventory).filter(f => f.endsWith('.csv'));
+  for (const file of files) {
+    const csvPath = path.join(inboundInventory, file);
+    console.log(`\n📄 Processing: ${dealerFolderName}/${file}`);
+
+    try {
+      // 1. Lookup dealer by sftp_username
+      const { data: dealer, error: dealerErr } = await supabase
+        .from('dealers')
+        .select('id')
+        .eq('sftp_username', dealerFolderName)
+        .single();
+
+      if (dealerErr) {
+        console.error(`❌ Supabase error:`, dealerErr.message);
+        throw new Error(`Failed to fetch dealer for: ${dealerFolderName}`);
+      }
+      if (!dealer) {
+        throw new Error(`Dealer not found for sftp_username: ${dealerFolderName}`);
+      }
+      const dealerId = dealer.id;
+
+      // 2. Parse CSV (FIXED POSITION - NO HEADERS)
+      const listings = [];
+      const parser = fs.createReadStream(csvPath).pipe(csv({ headers: false }));
+      for await (const row of parser) {
+        if (!row[0]) continue;
+
+        const listing = {
+  vin: (row[0] || '').toString().trim(),
+  year: (row[1] || '').toString().trim(),
+  make: (row[2] || '').toString().trim(),
+  model: (row[3] || '').toString().trim(),
+  trim: (row[4] || '').toString().trim(),
+  type: (row[5] || '').toString().trim(),
+  engine: (row[6] || '').toString().trim(),
+  description: (row[7] || '').toString().trim(),
+  price: (row[8] || '').toString().trim(),
+  mileage: (row[9] || '').toString().trim(),
+  stockNumber: (row[10] || '').toString().trim(), // ← NEW: from CSV
+  condition: (row[11] || '').toString().trim(),
+  address: (row[12] || '').toString().trim(),
+  zip: (row[13] || '').toString().trim(),
+  exteriorColor: (row[14] || '').toString().trim(),
+  interiorColor: (row[15] || '').toString().trim(),
+  transmission: (row[16] || '').toString().trim(),
+  fuelType: (row[17] || '').toString().trim(),
+  location_city: (row[18] || '').toString().trim(),
+  location_state: (row[19] || '').toString().trim(),
+  location_country: (row[20] || '').toString().trim(),
+  status: (row[21] || '').toString().trim(),
+  image_urls: (row[22] || '').toString().trim(), // Last column
+};
+
+        if (!listing.vin) continue;
+        listings.push(listing);
+      }
+
+      // 3. Process each listing
+      for (const listing of listings) {
+        const imageUrls = [];
+
+        // Step 1: Check for local images FIRST (to preserve original filenames)
+        let localImageFiles = [];
+        if (fs.existsSync(inboundPhotos)) {
+          localImageFiles = fs.readdirSync(inboundPhotos).filter(img =>
+            img.startsWith(listing.vin) && /\.(jpg|jpeg|png|gif)$/i.test(img)
+          );
+        }
+
+        // Step 2: Process images from CSV URLs (if any)
+        if (listing.image_urls) {
+          console.log(`  🖼️  Using image URLs for VIN: ${listing.vin}`);
+          const urls = listing.image_urls
+            .split(',')
+            .map(u => u.trim())
+            .filter(u => u && (u.startsWith('http://') || u.startsWith('https://')));
+
+          for (let i = 0; i < urls.length; i++) {
+            const publicUrl = await processImageUrl(urls[i], dealerFolderName, listing.vin, imageUrls.length + 1);
+            if (publicUrl) imageUrls.push(publicUrl);
+          }
+        }
+
+        // Step 3: Process local images (if any)
+        if (localImageFiles.length > 0) {
+          console.log(`  📁  Using local images for VIN: ${listing.vin}`);
+          for (let i = 0; i < localImageFiles.length; i++) {
+            const img = localImageFiles[i];
+            const publicUrl = await processLocalImage(
+              path.join(inboundPhotos, img),
+              dealerFolderName,
+              listing.vin,
+              img
+            );
+            if (publicUrl) {
+              imageUrls.push(publicUrl);
+              fs.renameSync(
+                path.join(inboundPhotos, img),
+                path.join(archivePhotos, img)
+              );
+            }
+          }
+        }
+
+        // Upsert vehicle
+        const { data: vehicle, error: vehicleErr } = await supabase
+          .from('vehicles')
+          .upsert({
+  id: uuidv4(),
+  dealerId: dealerId,
+  vin: listing.vin,
+  stockNumber: listing.stockNumber || null, // ← From CSV, can be duplicate or empty
+  year: listing.year ? parseInt(listing.year) : null,
+  make: listing.make || '',
+  model: listing.model || '',
+  trim: listing.trim || null,
+  type: listing.type || null,
+  engine: listing.engine || null,
+  description: listing.description || null,
+  price: listing.price ? parseFloat(listing.price) : 0,
+  mileage: listing.mileage ? parseInt(listing.mileage) : null,
+  address: listing.address || null,
+  zip: listing.zip || null,
+  exterior_color: listing.exteriorColor || null,
+  interior_color: listing.interiorColor || null,
+  transmission: listing.transmission || null,
+  fuel_type: listing.fuelType || null,
+  condition: listing.condition || null,
+  locationCity: listing.location_city || null,
+  locationState: listing.location_state || null,
+  locationCountry: listing.location_country || 'USA',
+  status: listing.status || 'Active',
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString()
+})
+          .select('id')
+          .single();
+
+        if (vehicleErr) {
+          console.error(`❌ Vehicle upsert error:`, vehicleErr.message);
+          continue;
+        }
+
+        // Insert images
+        if (imageUrls.length > 0) {
+          const imgRecords = imageUrls.map((url, idx) => ({
+            id: uuidv4(),
+            car_id: vehicle.id,
+            image_url: url,
+            sort_order: idx
+          }));
+          const { error: imgErr } = await supabase.from('vehicle_images').insert(imgRecords);
+          if (imgErr) {
+            console.error(`❌ Image insert error:`, imgErr.message);
+          }
+        }
+      }
+
+      // Move CSV to archive
+      fs.renameSync(csvPath, path.join(archiveInventory, file));
+      console.log(`✅ Success: ${file}`);
+
+    } catch (err) {
+      console.error(`🔥 Critical error:`, err.message);
+      fs.renameSync(csvPath, path.join(errorInventory, file));
+    }
+  }
+}
+
+async function main() {
+  console.log('🚀 Starting SFTP Inventory Processor');
+  
+  if (!fs.existsSync(BASE_DIR)) {
+    console.error(`❌ Base directory missing: ${BASE_DIR}`);
+    return;
+  }
+
+  const dealers = fs.readdirSync(BASE_DIR).filter(f =>
+    fs.statSync(path.join(BASE_DIR, f)).isDirectory()
+  );
+
+  console.log('Found dealers:', dealers);
+
+  for (const dealer of dealers) {
+    await processDealerFolder(dealer);
+  }
+
+  console.log('✅ Done.');
+}
+
+if (require.main === module) {
+  main().catch(console.error);
+}

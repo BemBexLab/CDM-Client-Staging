@@ -35,6 +35,36 @@ function parseCSV(text: string) {
   return rows;
 }
 
+// Helper function to fetch coordinates from zip code using Nominatim API
+async function fetchCoordinatesFromZip(zipCode: string): Promise<{ latitude: number; longitude: number } | null> {
+  if (!zipCode) return null;
+
+  try {
+    const response = await fetch(
+      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(zipCode)}&format=json&limit=1`,
+      {
+        headers: {
+          'User-Agent': 'CarDealMarketplace/1.0'
+        }
+      }
+    );
+
+    if (!response.ok) return null;
+
+    const data = await response.json();
+    if (data && data.length > 0) {
+      return {
+        latitude: parseFloat(data[0].lat),
+        longitude: parseFloat(data[0].lon)
+      };
+    }
+    return null;
+  } catch (error) {
+    console.error('Error fetching coordinates for zip:', zipCode, error);
+    return null;
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const supabaseAdmin = getSupabaseAdmin();
@@ -189,6 +219,15 @@ export async function POST(request: NextRequest) {
       if (cols[19]) listingPayload.locationState = cols[19];
       if (cols[20]) listingPayload.locationCountry = cols[20];
       if (cols[21]) listingPayload.status = cols[21];
+
+      // Fetch coordinates from zip code if available
+      if (cols[13]) {
+        const coordinates = await fetchCoordinatesFromZip(cols[13]);
+        if (coordinates) {
+          listingPayload.latitude = coordinates.latitude;
+          listingPayload.longitude = coordinates.longitude;
+        }
+      }
 
       // Map only the fields that use snake_case column names in the DB.
       // Keep fields like `dealerId` as-is because the `vehicles` table uses that column name.

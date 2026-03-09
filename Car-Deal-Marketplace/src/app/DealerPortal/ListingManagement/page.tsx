@@ -185,6 +185,36 @@ function ListingForm({
     [currentYear]
   );
 
+  // Helper function to fetch coordinates from zip code
+  const fetchCoordinatesFromZip = async (zipCode: string): Promise<{ latitude: number; longitude: number } | null> => {
+    if (!zipCode) return null;
+
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(zipCode)}&format=json&limit=1`,
+        {
+          headers: {
+            'User-Agent': 'CarDealMarketplace/1.0'
+          }
+        }
+      );
+
+      if (!response.ok) return null;
+
+      const data = await response.json();
+      if (data && data.length > 0) {
+        return {
+          latitude: parseFloat(data[0].lat),
+          longitude: parseFloat(data[0].lon)
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error('Error fetching coordinates:', error);
+      return null;
+    }
+  };
+
   // Fetch VIN with production-friendly base URL (falls back to relative /api)
   const fetchVinData = async () => {
     if (!formData.vin || formData.vin.length !== 17) {
@@ -241,6 +271,21 @@ function ListingForm({
     e.preventDefault();
     setIsSubmitting(true);
     try {
+      // --- FETCH COORDINATES FROM ZIP CODE ---
+      let latitude: number | null = null;
+      let longitude: number | null = null;
+
+      if (formData.zip) {
+        const coords = await fetchCoordinatesFromZip(formData.zip);
+        if (coords) {
+          latitude = coords.latitude;
+          longitude = coords.longitude;
+          console.log('✅ Fetched coordinates for zip', formData.zip, ':', coords);
+        } else {
+          console.warn('⚠️ Could not fetch coordinates for zip:', formData.zip);
+        }
+      }
+
       // --- IMAGE UPLOAD ---
       let mainImageUrl = existingMainImageUrl || "";
       let subImageUrls: string[] = [...existingSubImages];
@@ -274,6 +319,8 @@ function ListingForm({
         stockNumber: formData.stockNumber || null,
         address: formData.address || null,
         zip: formData.zip || null,
+        latitude: latitude,
+        longitude: longitude,
         exteriorColor: formData.exteriorColor || null,
         interiorColor: formData.interiorColor || null,
         transmission: formData.transmission || null,
@@ -286,6 +333,12 @@ function ListingForm({
         images: imagesArray,
         status: "Active",
       };
+
+      console.log('📤 Submitting listing payload with coordinates:', {
+        zip: payload.zip,
+        latitude: payload.latitude,
+        longitude: payload.longitude
+      });
 
       if (isEdit && initialListing?.id) {
         await updateListing(String(initialListing.id), payload);

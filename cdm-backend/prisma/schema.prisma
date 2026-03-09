@@ -76,6 +76,8 @@ model Listing {
   interiorColor    String?           @map("interior_color")
   transmission     String?           @map("transmission")
   zip              String?           @map("zip")
+  latitude         Float?            @map("latitude")
+  longitude        Float?            @map("longitude")
   leads            Lead[]
   favorites        Favorite[]
   financeEstimates FinanceEstimate[]

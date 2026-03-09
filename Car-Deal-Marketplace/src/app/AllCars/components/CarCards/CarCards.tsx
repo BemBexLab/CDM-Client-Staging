@@ -36,6 +36,8 @@ interface CarListing {
   mileage?: number;
   createdAt?: string;
   images?: (string | VehicleImage)[]; // ✅ Support both old (string) and new (object) formats
+  latitude?: number;
+  longitude?: number;
 }
 
 type Props = {
@@ -51,9 +53,10 @@ type Props = {
   bodyTypes?: string[]
   onFilteredCount?: (count: number) => void
   onPaginationChange?: (data: { currentPage: number; itemsPerPage: number; totalCount: number; startIndex: number; endIndex: number }) => void
+  location?: { latitude: number; longitude: number; radiusMiles: number } | null
 }
 
-export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange, models, photosOnly, daysOnMarket, engines, bodyTypes, onFilteredCount, onPaginationChange, conditions }: Props) {
+export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange, models, photosOnly, daysOnMarket, engines, bodyTypes, onFilteredCount, onPaginationChange, conditions, location }: Props) {
   const [carListings, setCarListings] = useState<CarListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -96,12 +99,18 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
           if (yearRange.min != null) filters.minYear = yearRange.min;
           if (yearRange.max != null) filters.maxYear = yearRange.max;
         }
+        // Always fetch from server with filters - include location if provided by parent
+        const finalFilters = { ...filters } as any;
+        if (location && location.latitude !== undefined && location.longitude !== undefined && location.radiusMiles !== undefined) {
+          finalFilters.lat = location.latitude;
+          finalFilters.lon = location.longitude;
+          finalFilters.radius = location.radiusMiles;
+        }
 
-        // Always fetch from server with filters - no more client-side filtering!
         const response = await fetchListingsPaginated(
           currentPage,
           CARDS_PER_PAGE,
-          Object.keys(filters).length > 0 ? filters : undefined
+          Object.keys(finalFilters).length > 0 ? finalFilters : undefined
         );
 
         let listings = response?.data || [];
@@ -135,7 +144,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
     }
 
     loadListings();
-  }, [currentPage, priceRange, mileageRange, makes, yearRange, models, conditions, engines, bodyTypes, photosOnly, daysOnMarket]); // Refetch when page or filters change
+  }, [currentPage, priceRange, mileageRange, makes, yearRange, models, conditions, engines, bodyTypes, photosOnly, daysOnMarket, location]); // Refetch when page or filters change
 
   // Load favorites on mount
   useEffect(() => {

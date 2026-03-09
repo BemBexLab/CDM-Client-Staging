@@ -15,6 +15,8 @@ export class CreateListingDto {
 
   @IsString() @IsOptional() address?: string;
   @IsString() @IsOptional() zip?: string;
+  @IsNumber() @IsOptional() latitude?: number;
+  @IsNumber() @IsOptional() longitude?: number;
   @IsString() @IsOptional() exteriorColor?: string;
   @IsString() @IsOptional() interiorColor?: string;
   @IsString() @IsOptional() transmission?: string;
