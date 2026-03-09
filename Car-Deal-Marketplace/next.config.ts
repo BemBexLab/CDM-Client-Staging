@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
       "lh3.googleusercontent.com", // <-- Google profile pics!
       "mquzftdavigqzuphtyiz.supabase.co", // <-- Supabase storage
       "mquzftdavigqzuphtyiz.storage.supabase.co",
+      "ptudvnhecslvrhfjawrl.supabase.co",
+      "ptudvnhecslvrhfjawrl.storage.supabase.co",
       "api.auto.dev"
       // Add more domains here if you use other CDNs or sources!
     ],
