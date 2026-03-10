@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import { MapPinIcon } from "@heroicons/react/24/solid";
+import { MapPinIcon, XMarkIcon } from "@heroicons/react/24/solid";
 import CarCardGrid from "@/app/AllCars/components/CarCards/CarCards"; // <-- import your card grid component here!
 
 import LocationFilter from "./ExtendableSideBar/LocationFilter";
@@ -89,6 +89,9 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
   const [appliedZip, setAppliedZip] = useState<string | null>(null);
   const [appliedRadius, setAppliedRadius] = useState<number | 'nationwide' | null>(null);
   const [appliedLocationCoords, setAppliedLocationCoords] = useState<{ latitude: number; longitude: number; radiusMiles: number } | null>(null);
+  // UI for fetching & displaying user's location
+  const [userLocationLabel, setUserLocationLabel] = useState<string | null>(null);
+  const [gettingLocation, setGettingLocation] = useState<boolean>(false);
 
   useEffect(() => {
     let mounted = true;
@@ -248,6 +251,8 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
     if (radius === 'nationwide' || !zip) {
       setAppliedLocationCoords(null);
+      // Clear header label when sidebar clears or sets nationwide
+      setUserLocationLabel(null);
       // trigger search to refresh results
       handleSearch();
       return;
@@ -265,6 +270,104 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
   const handleLocationCancel = () => {
     // revert any pending UI changes (handled in LocationFilter itself) — no-op here
+  };
+
+  // Reverse-geocode coordinates to get detailed address components via Nominatim
+  async function reverseGeocode(lat: number, lon: number): Promise<{
+    postcode?: string | null;
+    house_number?: string | null;
+    road?: string | null;
+    neighbourhood?: string | null;
+    suburb?: string | null;
+    city?: string | null;
+    town?: string | null;
+    village?: string | null;
+    county?: string | null;
+    state?: string | null;
+    country?: string | null;
+  } | null> {
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&format=json&addressdetails=1`, {
+        headers: { 'User-Agent': 'CarDealMarketplace/1.0' },
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const addr = data?.address || {};
+      return {
+        postcode: addr.postcode ?? null,
+        house_number: addr.house_number ?? null,
+        road: addr.road ?? addr.pedestrian ?? addr.footway ?? null,
+        neighbourhood: addr.neighbourhood ?? null,
+        suburb: addr.suburb ?? null,
+        city: addr.city ?? null,
+        town: addr.town ?? null,
+        village: addr.village ?? null,
+        county: addr.county ?? null,
+        state: addr.state ?? addr.region ?? null,
+        country: addr.country ?? null,
+      };
+    } catch (e) {
+      console.error('reverse geocode error', e);
+      return null;
+    }
+  }
+
+  // Promise wrapper for navigator.geolocation
+  function getCurrentPositionPromise(): Promise<GeolocationPosition> {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) return reject(new Error('Geolocation not supported'));
+      navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false });
+    });
+  }
+
+  // Handler invoked when user clicks "Get my location"
+  const handleGetMyLocation = async () => {
+    setGettingLocation(true);
+    try {
+      const pos = await getCurrentPositionPromise();
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+
+      const geo = await reverseGeocode(lat, lon);
+      const postcode = geo?.postcode ?? null;
+
+      // Build a human-friendly label from available address components (prefer street/house info over postcode)
+      const parts: string[] = [];
+      if (geo?.house_number && geo?.road) parts.push(`${geo.house_number} ${geo.road}`);
+      else if (geo?.road) parts.push(geo.road);
+      if (geo?.neighbourhood) parts.push(geo.neighbourhood);
+      else if (geo?.suburb) parts.push(geo.suburb);
+      const locality = geo?.city ?? geo?.town ?? geo?.village ?? geo?.county;
+      if (locality) parts.push(locality);
+      if (geo?.state) parts.push(geo.state);
+      if (geo?.country) parts.push(geo.country);
+
+      const label = parts.filter(Boolean).slice(0, 4).join(', ') || postcode || `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+      setUserLocationLabel(label);
+
+      // Apply a default 50-mile radius and set coords so grid can filter
+      setAppliedZip(postcode);
+      setAppliedRadius(50);
+      setAppliedLocationCoords({ latitude: lat, longitude: lon, radiusMiles: 50 });
+
+      // Trigger search/update so results refresh for this location
+      handleSearch();
+    } catch (err) {
+      console.error('Could not get location', err);
+      alert('Unable to get your location. Please allow location access or enter a ZIP code manually.');
+    } finally {
+      setGettingLocation(false);
+    }
+  };
+
+  // Clear any applied user location and reset UI
+  const handleClearUserLocation = () => {
+    setAppliedZip(null);
+    setAppliedRadius(null);
+    setAppliedLocationCoords(null);
+    setUserLocationLabel(null);
+    // refresh results without location
+    handleSearch();
   };
 
   // When the expandable Make multi-select calls `onChange`, it updates `makes`.
@@ -473,7 +576,18 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
               </span>
               <div className="flex items-center gap-1">
                 <MapPinIcon className="h-4 w-4 text-[#7800B0]" />
-                <span className="text-[#7800B0] font-medium">Secaucus, NJ</span>
+                {gettingLocation ? (
+                  <span className="text-[#7800B0] font-medium">Getting location...</span>
+                ) : userLocationLabel ? (
+                  <div className="flex items-center gap-2">
+                    <span className="text-[#7800B0] font-medium">{userLocationLabel}</span>
+                    <XMarkIcon onClick={handleClearUserLocation} className="h-4 w-4 text-[#7800B0] cursor-pointer" />
+                  </div>
+                ) : (
+                  <button onClick={handleGetMyLocation} className="text-[#7800B0] font-medium hover:underline focus:outline-none">
+                    Get my location
+                  </button>
+                )}
                 {/* keep nhtsaRatings referenced to avoid unused-var lint */}
                 <span className="hidden">{nhtsaRatings.length}</span>
               </div>

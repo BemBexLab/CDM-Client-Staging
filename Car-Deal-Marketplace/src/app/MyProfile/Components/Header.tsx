@@ -12,6 +12,8 @@ import {
   deleteMyNotification,
   clearMyNotifications,
 } from "@/lib/api";
+import { signOut as supabaseSignOut } from "@/lib/auth";
+import { logoutDealer } from "@/lib/api";
 
 type DealerProfile = { name?: string; email?: string; profileImage?: string };
 
@@ -88,6 +90,22 @@ const Header = ({ onToggleSidebar }: { onToggleSidebar?: () => void }) => {
     const parts = nameOrEmail.split(/\s+|@/).filter(Boolean);
     if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
     return (parts[0][0] + parts[1][0]).toUpperCase();
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await supabaseSignOut();
+    } catch (err) {
+      console.error("Error signing out from Supabase:", err);
+    }
+
+    try {
+      await logoutDealer();
+    } catch (err) {
+      console.warn("Error clearing backend session:", err);
+    }
+
+    window.location.href = "/";
   };
 
   return (
@@ -187,7 +205,7 @@ const Header = ({ onToggleSidebar }: { onToggleSidebar?: () => void }) => {
             </span>
 
             {/* Profile avatar: image when available, initials fallback */}
-            <div className="ml-2">
+            <div className="ml-2 flex items-center gap-2">
               <Link href="/MyProfile">
                 {dealerInfo.profileImage ? (
                   <Image
@@ -204,6 +222,12 @@ const Header = ({ onToggleSidebar }: { onToggleSidebar?: () => void }) => {
                   </div>
                 )}
               </Link>
+              <button
+                onClick={handleSignOut}
+                className="text-sm text-red-600 hover:underline"
+              >
+                Logout
+              </button>
             </div>
           </div>
         </div>

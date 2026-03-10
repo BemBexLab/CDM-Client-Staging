@@ -32,6 +32,14 @@ export default function LocationFilter({ initialZip, initialRadius, onApply, onC
         setOpen(false)
     }
 
+    function handleClear() {
+        // Clear the location filter: remove zip and set to nationwide
+        setZip("")
+        setRadius('nationwide')
+        onApply?.('', 'nationwide')
+        setOpen(false)
+    }
+
     return (
         <div className="border-b border-gray-200 pb-4">
             <button
@@ -92,10 +100,10 @@ export default function LocationFilter({ initialZip, initialRadius, onApply, onC
                         <div className="mt-4 flex gap-3">
                             <button
                                 type="button"
-                                onClick={handleCancel}
+                                onClick={handleClear}
                                 className="flex-1 h-10 rounded-md border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50"
                             >
-                                Cancel
+                                Clear
                             </button>
                             <button
                                 type="button"
