@@ -242,7 +242,7 @@ export default function RegisterForm() {
             </button>
           </div>
 
-       ]
+       
           <div className="flex items-start space-x-3">
             <input
               type="checkbox"
