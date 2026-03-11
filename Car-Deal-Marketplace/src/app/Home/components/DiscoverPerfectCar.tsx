@@ -4,24 +4,35 @@ import { useRouter } from 'next/navigation';
 export default function DiscoverPerfectCar() {
   const buttons = [
     "Under $15K",
-    "Fuel Efficient Cars",
-    "Family Cars",
-    "Electric",
-    "Hybrid/Plug-in",
-    "Accessible luxury",
-    "Great deals",
-    "Best cars in show",
+    "Under 100K Miles",
+    "New",
+    "2020 – 2022",
+    "Honda",
+    "4 Cylinder",
+    "Used",
+    "Toyota",
   ];
 
   const router = useRouter();
 
   const handleClick = (label: string) => {
-    if (label === 'Under $15K') {
-      router.push('/AllCars?maxPrice=15000');
-      return;
-    }
-    // default: navigate to AllCars without filters
-    router.push('/AllCars');
+    const filterMap: Record<string, Record<string, string | number>> = {
+      'Under $15K': { maxPrice: 15000 },
+      'Under 100K Miles': { maxMileage: 100000 },
+      'New': { condition: 'new' },
+      'Used': { condition: 'Used' },
+      '2020 – 2022': { minYear: 2020, maxYear: 2022 },
+      'Honda': { make: 'Honda' },
+      'Toyota': { make: 'Toyota' },
+      '4 Cylinder': { engine: "4 Cylinder" },
+    };
+
+    const params = filterMap[label];
+    const queryString = params
+      ? '?' + Object.entries(params).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join('&')
+      : '';
+
+    router.push(`/AllCars${queryString}`);
   };
 
   return (

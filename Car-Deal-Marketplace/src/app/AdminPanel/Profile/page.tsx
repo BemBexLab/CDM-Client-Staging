@@ -165,7 +165,7 @@ const Profile = () => {
                 ) : (
                   <span>{dealerInfo.name?.charAt(0).toUpperCase() || 'U'}</span>
                 )}
-                <div
+                {/* <div
                   role="button"
                   tabIndex={0}
                   onClick={() => fileInputRef.current?.click()}
@@ -183,7 +183,7 @@ const Profile = () => {
                   ) : (
                     <FiEdit2 className="text-[#7800B0]" />
                   )}
-                </div>
+                </div> */}
                 <input ref={fileInputRef} type="file" accept="image/*" onChange={handleLogoChange} className="hidden" />
               </div>
               <h2 className="text-lg font-bold text-[#7800B0]">My Profile</h2>

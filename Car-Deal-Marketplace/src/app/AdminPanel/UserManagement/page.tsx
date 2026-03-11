@@ -3,12 +3,15 @@ import { useEffect, useState } from "react";
 import { Search, ChevronDown } from "lucide-react";
 import { MdEdit } from "react-icons/md";
 import { RiDeleteBin6Fill } from "react-icons/ri";
-import { getAdminUsers, getAdminUsersCount, deleteAdminUser } from "@/lib/api";
+import { getAdminUsers, getAdminUsersCount, deleteAdminUser, changeAdminUserRole } from "@/lib/api";
 
 export default function UserManagement() {
   const [users, setUsers] = useState<any[]>([]);
   const [counts, setCounts] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [openRoleMenuId, setOpenRoleMenuId] = useState<string | null>(null);
+  const [editingRoleValue, setEditingRoleValue] = useState<string | null>(null);
+  const [savingRoleId, setSavingRoleId] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -111,7 +114,24 @@ export default function UserManagement() {
                   <tr key={u.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{u.name || u.fullName || u.email}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{u.email}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{u.role}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {openRoleMenuId === u.id ? (
+                        String(u.role).toUpperCase() === 'ADMIN' ? (
+                          <span className="text-sm text-gray-500">ADMIN</span>
+                        ) : (
+                          <select
+                            className="border rounded p-1 text-sm bg-white"
+                            value={editingRoleValue ?? (u.role || '').toString().toUpperCase()}
+                            onChange={(e) => setEditingRoleValue(String(e.target.value || '').toUpperCase())}
+                          >
+                            <option value="BUYER">Buyer</option>
+                            <option value="SELLER">Dealer</option>
+                          </select>
+                        )
+                      ) : (
+                        u.role
+                      )}
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}</td>
                     {/* <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`inline-flex px-2 py-1 text-sm font-semibold rounded-full ${u.isDealer ? 'text-[#81C926]' : 'text-[#FF5733]'}`}>
@@ -120,28 +140,96 @@ export default function UserManagement() {
                     </td> */}
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       <div className="flex items-center space-x-2">
-                        <button className="p-1">
-                          <MdEdit className="w-6 h-6 text-[#444444] hover:text-gray-400" />
-                        </button>
-                        <button
-                          className="p-1"
-                          onClick={async () => {
-                            const confirmed = window.confirm(
-                              `Delete user ${u.email || u.name || u.id}? This action cannot be undone.`
-                            );
-                            if (!confirmed) return;
-                            try {
-                              await deleteAdminUser(u.id);
-                              await reloadUsers();
-                              alert("User deleted");
-                            } catch (err: any) {
-                              console.error("Failed to delete user:", err);
-                              alert("Failed to delete user: " + (err.message || err));
-                            }
-                          }}
-                        >
-                          <RiDeleteBin6Fill className="w-6 h-6 text-[#444444] hover:text-red-600" />
-                        </button>
+                        {openRoleMenuId === u.id ? (
+                          <>
+                            <button
+                              className="px-3 py-1 bg-[#7800B0] text-white rounded text-sm"
+                              disabled={savingRoleId === u.id}
+                              onClick={async () => {
+                                // Save
+                                const newRole = editingRoleValue ?? (u.role || '').toString().toUpperCase();
+                                if (newRole === (u.role || '').toString().toUpperCase()) {
+                                  setOpenRoleMenuId(null);
+                                  setEditingRoleValue(null);
+                                  return;
+                                }
+                                const confirmed = window.confirm(
+                                  `Change role of ${u.email || u.name || u.id} to ${newRole}? This will move their record.`
+                                );
+                                if (!confirmed) return;
+                                setSavingRoleId(u.id);
+                                try {
+                                  await changeAdminUserRole(u.id, newRole);
+                                  await reloadUsers();
+                                  alert('Role updated');
+                                } catch (err: any) {
+                                  console.error('Failed to change role:', err);
+                                  alert('Failed to change role: ' + (err.message || err));
+                                } finally {
+                                  setSavingRoleId(null);
+                                  setOpenRoleMenuId(null);
+                                  setEditingRoleValue(null);
+                                }
+                              }}
+                            >
+                              {savingRoleId === u.id ? 'Saving...' : 'Save'}
+                            </button>
+
+                            <button
+                              className="px-3 py-1 border rounded text-sm"
+                              onClick={() => {
+                                // Cancel
+                                setOpenRoleMenuId(null);
+                                setEditingRoleValue(null);
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              className="p-1"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (String(u.role).toUpperCase() === 'ADMIN') {
+                                  alert('Cannot change admin role');
+                                  return;
+                                }
+                                const opening = openRoleMenuId !== u.id;
+                                if (opening) {
+                                  setEditingRoleValue((u.role || '').toString().toUpperCase());
+                                  setOpenRoleMenuId(u.id);
+                                } else {
+                                  setEditingRoleValue(null);
+                                  setOpenRoleMenuId(null);
+                                }
+                              }}
+                            >
+                              <MdEdit className="w-6 h-6 text-[#444444] hover:text-gray-400" />
+                            </button>
+
+                            <button
+                              className="p-1"
+                              onClick={async () => {
+                                const confirmed = window.confirm(
+                                  `Delete user ${u.email || u.name || u.id}? This action cannot be undone.`
+                                );
+                                if (!confirmed) return;
+                                try {
+                                  await deleteAdminUser(u.id);
+                                  await reloadUsers();
+                                  alert("User deleted");
+                                } catch (err: any) {
+                                  console.error("Failed to delete user:", err);
+                                  alert("Failed to delete user: " + (err.message || err));
+                                }
+                              }}
+                            >
+                              <RiDeleteBin6Fill className="w-6 h-6 text-[#444444] hover:text-red-600" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

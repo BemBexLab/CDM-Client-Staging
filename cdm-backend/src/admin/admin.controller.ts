@@ -1,4 +1,4 @@
-import { Controller, Get, Param, UseGuards, Delete, HttpCode } from '@nestjs/common';
+import { Controller, Get, Param, UseGuards, Delete, HttpCode, Patch, Body, BadRequestException, NotFoundException } from '@nestjs/common';
 import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -97,6 +97,59 @@ export class AdminController {
         // Re-throw original error for clarity
         throw e;
       }
+    }
+  }
+
+  // PATCH /admin/users/:id/role -> change role and migrate record between tables as needed
+  @Patch('users/:id/role')
+  @HttpCode(200)
+  async changeUserRole(@Param('id') id: string, @Body() body: { role: string }) {
+    const role = String(body?.role || '').toUpperCase();
+    // allow SELLER, BUYER and ADMIN role transitions via admin API
+    if (!['SELLER', 'BUYER', 'ADMIN'].includes(role)) throw new BadRequestException('Invalid role');
+
+    // Try to find record in both tables
+    let dealer: any = null;
+    let user: any = null;
+    try { dealer = await this.dealerService.findById(id); } catch (e) { dealer = null; }
+    try { user = await this.usersService.findById(id); } catch (e) { user = null; }
+
+    if (role === 'SELLER') {
+      if (dealer) {
+        // already a dealer, just update role flag if necessary
+        await this.dealerService.updateRole(id, role);
+        return { ok: true };
+      }
+      if (user) {
+        await this.usersService.promoteToDealer(id);
+        return { ok: true };
+      }
+      throw new NotFoundException('User not found');
+    }
+
+    if (role === 'BUYER') {
+      if (user) {
+        await this.usersService.updateRole(id, role);
+        return { ok: true };
+      }
+      if (dealer) {
+        await this.dealerService.demoteToUser(id);
+        return { ok: true };
+      }
+      throw new NotFoundException('User not found');
+    }
+
+    // Support promoting/demoting to ADMIN: update role on existing record (dealer or user)
+    if (role === 'ADMIN') {
+      if (dealer) {
+        await this.dealerService.updateRole(id, role);
+        return { ok: true };
+      }
+      if (user) {
+        await this.usersService.updateRole(id, role);
+        return { ok: true };
+      }
+      throw new NotFoundException('User not found');
     }
   }
 }

@@ -11,13 +11,20 @@ const carMakes20 = [
 ];
 
 
-export default function Certified({ searchParams }: { searchParams?: Record<string, string | string[] | undefined> }) {
+export default async function Certified({ searchParams }: { searchParams?: Record<string, string | string[] | undefined> | Promise<Record<string, string | string[] | undefined>> }) {
   console.log("Rendered on SERVER");
+
+  // `searchParams` can be a Promise when the app router resolves the server component.
+  // Await it if necessary before reading its keys (avoids the "searchParams is a Promise" error).
+  let resolvedSearchParams: Record<string, string | string[] | undefined> | undefined = searchParams as any;
+  if (resolvedSearchParams && typeof (resolvedSearchParams as any)?.then === 'function') {
+    resolvedSearchParams = await (resolvedSearchParams as any);
+  }
 
   // Serialize incoming server-side `searchParams` into a query string
   const usp = new URLSearchParams();
-  if (searchParams) {
-    Object.entries(searchParams).forEach(([k, v]) => {
+  if (resolvedSearchParams) {
+    Object.entries(resolvedSearchParams).forEach(([k, v]) => {
       if (Array.isArray(v)) {
         v.forEach((item) => {
           if (item !== undefined) usp.append(k, String(item));

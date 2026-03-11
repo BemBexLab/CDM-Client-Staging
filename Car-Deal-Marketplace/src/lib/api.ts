@@ -732,6 +732,24 @@ export async function deleteAdminUser(id: string) {
   return res.json();
 }
 
+// ADMIN: Change user role and migrate record between users/dealers as needed
+export async function changeAdminUserRole(id: string, role: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/admin/users/${id}/role`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify({ role }),
+  });
+
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(txt || `Failed to change user role (${res.status})`);
+  }
+
+  return res.json();
+}
+
 // TRADE-IN: Submit trade-in request
 export async function submitTradeIn(data: {
   stateOfRegistration: string;

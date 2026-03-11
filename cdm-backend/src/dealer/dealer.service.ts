@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ConflictException,
   InternalServerErrorException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -187,4 +188,41 @@ export class DealerService {
       throw new InternalServerErrorException('Failed to delete dealer');
     }
   }
+
+  // Demote a dealer to a regular user (buyer) by moving the record between tables
+  async demoteToUser(id: string) {
+    const dealer = await this.findById(id);
+    if (!dealer) throw new NotFoundException('Dealer not found');
+
+    try {
+      const result = await this.prisma.$transaction(async (tx) => {
+        const createdUser = await tx.user.create({
+          data: {
+            id: dealer.id,
+            email: dealer.email,
+            name: dealer.name,
+            password: dealer.password || '',
+            phone: dealer.phone,
+            profilePicture: dealer.profilePicture || null,
+            role: 'BUYER',
+          },
+        });
+
+        await tx.dealer.delete({ where: { id } });
+        return createdUser;
+      });
+
+      return result;
+    } catch (error) {
+      throw new InternalServerErrorException('Failed to demote dealer to user');
+    }
+  }
+
+  // Update role field for an existing dealer record
+  async updateRole(id: string, role: string) {
+    const existing = await this.findById(id);
+    if (!existing) throw new NotFoundException('Dealer not found');
+    return this.prisma.dealer.update({ where: { id }, data: { role: role as any } });
+  }
+
 }

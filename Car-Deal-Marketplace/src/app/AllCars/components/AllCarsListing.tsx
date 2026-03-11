@@ -41,30 +41,81 @@ interface CarMarketplaceProps {
 }
 
 export default function CarMarketplace({ initialConditions = [], searchString }: CarMarketplaceProps) {
+  // Parse incoming `searchString` synchronously so initial state reflects filters immediately
+  const searchParams = typeof searchString === 'string' ? new URLSearchParams(searchString) : new URLSearchParams();
+
+  const parseIntOrNaN = (s: string | null) => (s ? parseInt(s, 10) : NaN);
+
+  // price
+  const _minPrice = parseIntOrNaN(searchParams.get('minPrice'));
+  const _maxPrice = parseIntOrNaN(searchParams.get('maxPrice'));
+  const initPriceRange: [number, number] = (!isNaN(_minPrice) || !isNaN(_maxPrice))
+    ? [!isNaN(_minPrice) ? _minPrice : 0, !isNaN(_maxPrice) ? _maxPrice : 200000]
+    : [0, 200000];
+
+  // mileage
+  const _minMileage = parseIntOrNaN(searchParams.get('minMileage'));
+  const _maxMileage = parseIntOrNaN(searchParams.get('maxMileage'));
+  const initMileageRange: [number, number] | null = (!isNaN(_minMileage) || !isNaN(_maxMileage))
+    ? [!isNaN(_minMileage) ? _minMileage : 0, !isNaN(_maxMileage) ? _maxMileage : 1000000]
+    : null;
+
+  // year
+  const _minYear = parseIntOrNaN(searchParams.get('minYear'));
+  const _maxYear = parseIntOrNaN(searchParams.get('maxYear'));
+  const initYearRange = (!isNaN(_minYear) || !isNaN(_maxYear))
+    ? { min: !isNaN(_minYear) ? _minYear : null, max: !isNaN(_maxYear) ? _maxYear : null }
+    : (() => { const y = parseIntOrNaN(searchParams.get('year')); return !isNaN(y) ? { min: y, max: y } : { min: null, max: null }; })();
+
+  // makes / models
+  const _qMakes = searchParams.get('makes');
+  const _qMake = searchParams.get('make');
+  const initMakesArr = _qMakes ? _qMakes.split(',').map(s => s.trim()).filter(Boolean) : _qMake ? [_qMake] : [];
+  const initAppliedMakesArr = initMakesArr.length ? initMakesArr : [];
+  const initSelectedMake = initMakesArr.length === 1 ? initMakesArr[0] : (_qMake || 'All Makes');
+
+  const _qModels = searchParams.get('models') || searchParams.get('model');
+  const initModelsArr = _qModels ? _qModels.split(',').map(s => s.trim()).filter(Boolean) : [];
+  const initAppliedModelsArr = initModelsArr.length ? initModelsArr : [];
+  const initSelectedModel = initModelsArr.length === 1 ? initModelsArr[0] : 'All Models';
+
+  // conditions, engines, cylinders, bodyTypes, open flag
+  const _qCondition = searchParams.get('condition');
+  const initConditionsArr = _qCondition ? _qCondition.split(',').map(s => s.trim()).filter(Boolean) : initialConditions;
+
+  const _qEngines = searchParams.get('engines') || searchParams.get('engine');
+  const initEnginesArr = _qEngines ? _qEngines.split(',').map(s => s.trim()).filter(Boolean) : [];
+  const _qCyl = searchParams.get('cylinders');
+  if (_qCyl && initEnginesArr.length === 0) {
+    const n = parseInt(_qCyl, 10);
+    if (!isNaN(n)) initEnginesArr.push(`${n} Cylinder`);
+  }
+
+  const _qBodyTypes = searchParams.get('bodyTypes');
+  const initBodyTypesArr = _qBodyTypes ? _qBodyTypes.split(',').map(s => s.trim()).filter(Boolean) : [];
+  const initBodyFilterOpen = searchParams.get('open') === 'body';
+
   const [activeTab, setActiveTab] = useState<"license" | "make">("license");
-  const [selectedMake, setSelectedMake] = useState<string>("All Makes");
-  const [selectedModel, setSelectedModel] = useState<string>("All Models");
+  const [selectedMake, setSelectedMake] = useState<string>(initSelectedMake);
+  const [selectedModel, setSelectedModel] = useState<string>(initSelectedModel);
   const [selectedZipCode, setSelectedZipCode] = useState<string>("Zip Code");
   const [active, setActive] = useState<"car" | "body" | "price">("car");
-  const [mileageRange, setMileageRange] = useState<[number, number] | null>(null);
-  const [yearRange, setYearRange] = useState<{ min: number | null; max: number | null }>({
-    min: null,
-    max: null,
-  });
+  const [mileageRange, setMileageRange] = useState<[number, number] | null>(initMileageRange);
+  const [yearRange, setYearRange] = useState<{ min: number | null; max: number | null }>(initYearRange);
   // with your other useState calls at the top
   const [transmissions, setTransmissions] = useState<string[]>([]);
-  const [makes, setMakes] = useState<string[]>([]);
+  const [makes, setMakes] = useState<string[]>(initMakesArr);
   // `availableModels` are the options shown in the Model dropdown (derived from listings)
   const [availableModels, setAvailableModels] = useState<string[]>([]);
   // `appliedMakes` / `appliedModels` are the filters actually passed to the grid
-  const [appliedMakes, setAppliedMakes] = useState<string[]>([]);
-  const [appliedModels, setAppliedModels] = useState<string[]>([]);
+  const [appliedMakes, setAppliedMakes] = useState<string[]>(initAppliedMakesArr);
+  const [appliedModels, setAppliedModels] = useState<string[]>(initAppliedModelsArr);
   const [availableMakes, setAvailableMakes] = useState<string[]>([]);
   const [allListingsForFilters, setAllListingsForFilters] = useState<Record<string, string[]>>({});
   const [bodyTypeCounts, setBodyTypeCounts] = useState<Record<string, number>>({});
   const [filteredCount, setFilteredCount] = useState<number | null>(null);
   const [paginationData, setPaginationData] = useState<{ currentPage: number; itemsPerPage: number; totalCount: number; startIndex: number; endIndex: number } | null>(null);
-  const searchParams = typeof searchString === 'string' ? new URLSearchParams(searchString) : new URLSearchParams();
+  // `searchParams` already parsed above for initial state
   const handleFilteredCount = useCallback((c: number) => {
     setFilteredCount(c);
   }, []);
@@ -72,19 +123,19 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
   const handlePaginationChange = useCallback((data: { currentPage: number; itemsPerPage: number; totalCount: number; startIndex: number; endIndex: number }) => {
     setPaginationData(data);
   }, []);
-  const [bodyFilterOpen, setBodyFilterOpen] = useState<boolean>(false);
-  const [bodyTypes, setBodyTypes] = useState<string[]>([]);
-  const [engines, setEngines] = useState<string[]>([]);
+  const [bodyFilterOpen, setBodyFilterOpen] = useState<boolean>(initBodyFilterOpen);
+  const [bodyTypes, setBodyTypes] = useState<string[]>(initBodyTypesArr);
+  const [engines, setEngines] = useState<string[]>(initEnginesArr);
   const [doors, setDoors] = useState<number[]>([]);
   const [dealRatings, setDealRatings] = useState<string[]>([]);
   const [hideNoPhotos, setHideNoPhotos] = useState(false);
-  const [conditions, setConditions] = useState<string[]>(initialConditions);
+  const [conditions, setConditions] = useState<string[]>(initConditionsArr);
   const [daysOnMarket, setDaysOnMarket] = useState<[number, number]>([0, 1000]);
   const [gasMpg, setGasMpg] = useState<[number, number]>([9, 131]);
   const [nhtsaRatings, setNhtsaRatings] = useState<string[]>([]);
   const [exteriorColors, setExteriorColors] = useState<string[]>([]);
   const [interiorColors, setInteriorColors] = useState<string[]>([]);
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 200000]);
+  const [priceRange, setPriceRange] = useState<[number, number]>(initPriceRange);
   // Location filter state (applied)
   const [appliedZip, setAppliedZip] = useState<string | null>(null);
   const [appliedRadius, setAppliedRadius] = useState<number | 'nationwide' | null>(null);
@@ -158,6 +209,9 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
   // Read query params to pre-fill filters / open sidebar sections
   useEffect(() => {
     try {
+      // Debug: show incoming serialized search params
+      try { console.debug('[AllCarsListing] searchString:', searchString, '->', Object.fromEntries(searchParams.entries())); } catch (e) { /* ignore */ }
+
       const param = searchParams?.get('bodyTypes');
       if (param) {
         const arr = param.split(',').map((s) => s.trim()).filter(Boolean);
@@ -173,7 +227,20 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
       if (!isNaN(parsedMin) || !isNaN(parsedMax)) {
         const minVal = !isNaN(parsedMin) ? parsedMin : 0;
         const maxVal = !isNaN(parsedMax) ? parsedMax : 200000;
+        console.debug('[AllCarsListing] applying priceRange from query:', minVal, maxVal);
         setPriceRange([minVal, maxVal]);
+      }
+
+      // Read minMileage/maxMileage query params to pre-fill mileage filter
+      const minMileageParam = searchParams?.get('minMileage');
+      const maxMileageParam = searchParams?.get('maxMileage');
+      const parsedMinMileage = minMileageParam ? parseInt(minMileageParam, 10) : NaN;
+      const parsedMaxMileage = maxMileageParam ? parseInt(maxMileageParam, 10) : NaN;
+      if (!isNaN(parsedMinMileage) || !isNaN(parsedMaxMileage)) {
+        const minM = !isNaN(parsedMinMileage) ? parsedMinMileage : 0;
+        const maxM = !isNaN(parsedMaxMileage) ? parsedMaxMileage : 1000000;
+        console.debug('[AllCarsListing] applying mileageRange from query:', minM, maxM);
+        setMileageRange([minM, maxM]);
       }
 
       // Read make/model/year/condition query params and prefill filters
@@ -190,15 +257,50 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
         // Apply model filter on initial load
         setAppliedModels([qModel]);
       }
-      const qYear = searchParams?.get('year');
-      if (qYear) {
-        const y = parseInt(qYear, 10);
-        if (!isNaN(y)) setYearRange({ min: y, max: y });
+      // Support minYear/maxYear OR single year param
+      const minYearParam = searchParams?.get('minYear');
+      const maxYearParam = searchParams?.get('maxYear');
+      const parsedMinYear = minYearParam ? parseInt(minYearParam, 10) : NaN;
+      const parsedMaxYear = maxYearParam ? parseInt(maxYearParam, 10) : NaN;
+      if (!isNaN(parsedMinYear) || !isNaN(parsedMaxYear)) {
+        const minY = !isNaN(parsedMinYear) ? parsedMinYear : null;
+        const maxY = !isNaN(parsedMaxYear) ? parsedMaxYear : null;
+        console.debug('[AllCarsListing] applying yearRange from query:', minY, maxY);
+        setYearRange({ min: minY, max: maxY });
+      } else {
+        const qYear = searchParams?.get('year');
+        if (qYear) {
+          const y = parseInt(qYear, 10);
+          if (!isNaN(y)) setYearRange({ min: y, max: y });
+        }
       }
       const qCondition = searchParams?.get('condition');
       if (qCondition) {
         const arr = qCondition.split(',').map((s) => s.trim()).filter(Boolean);
-        if (arr.length) setConditions(arr);
+        if (arr.length) {
+          console.debug('[AllCarsListing] applying condition(s) from query:', arr);
+          setConditions(arr);
+        }
+      }
+
+      // Support engines (comma-separated) or single engine
+      const qEngines = searchParams?.get('engines') || searchParams?.get('engine');
+      if (qEngines) {
+        const arr = qEngines.split(',').map((s) => s.trim()).filter(Boolean);
+        if (arr.length) {
+          console.debug('[AllCarsListing] applying engines from query:', arr);
+          setEngines(arr);
+        }
+      }
+
+      // Support numeric cylinders -> map to engine label like "4 Cylinder"
+      const qCylinders = searchParams?.get('cylinders');
+      if (qCylinders) {
+        const n = parseInt(qCylinders, 10);
+        if (!isNaN(n)) {
+          console.debug('[AllCarsListing] applying cylinders from query:', n);
+          setEngines([`${n} Cylinder`]);
+        }
       }
     } catch (e) {
       // ignore

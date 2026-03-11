@@ -106,12 +106,14 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
           finalFilters.lon = location.longitude;
           finalFilters.radius = location.radiusMiles;
         }
+        console.debug('[CarCardGrid] fetching listings', { page: currentPage, perPage: CARDS_PER_PAGE, filters: finalFilters });
 
         const response = await fetchListingsPaginated(
           currentPage,
           CARDS_PER_PAGE,
           Object.keys(finalFilters).length > 0 ? finalFilters : undefined
         );
+        console.debug('[CarCardGrid] received response', { total: response?.meta?.total, count: (response?.data || []).length });
 
         let listings = response?.data || [];
 

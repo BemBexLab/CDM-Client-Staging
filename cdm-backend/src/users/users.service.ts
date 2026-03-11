@@ -1,5 +1,5 @@
 // src/users/users.service.ts
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -167,4 +167,41 @@ export class UsersService {
             },
         });
     }
+
+    // Promote a regular user to a dealer (seller) by moving the record between tables
+    async promoteToDealer(id: string) {
+        const user = await this.findById(id);
+        if (!user) throw new NotFoundException('User not found');
+
+        try {
+            const result = await this.prisma.$transaction(async (tx) => {
+                const createdDealer = await tx.dealer.create({
+                    data: {
+                        id: user.id,
+                        email: user.email,
+                        name: user.name,
+                        password: user.password || '',
+                        phone: user.phone,
+                        profilePicture: user.profilePicture || null,
+                        role: 'SELLER',
+                    },
+                });
+
+                await tx.user.delete({ where: { id } });
+                return createdDealer;
+            });
+
+            return result;
+        } catch (error) {
+            throw new InternalServerErrorException('Failed to promote user to dealer');
+        }
+    }
+
+    // Update role field for an existing user record
+    async updateRole(id: string, role: string) {
+        const existing = await this.findById(id);
+        if (!existing) throw new NotFoundException('User not found');
+        return this.prisma.user.update({ where: { id }, data: { role: role as any } });
+    }
+
 }

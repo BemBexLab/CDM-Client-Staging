@@ -49,7 +49,7 @@ export default function YearsFilter({ minYear, maxYear, onChange }: Props) {
       {open && (
         <div className="mt-4 px-1">
           {/* Labels */}
-          <div className="flex items-center mb-1 text-sm font-normal text-black">
+          <div className="flex items-center mb-1 text-xs font-normal text-black">
             <span className="mr-16">Min</span>
             <span className="ml-10">Max</span>
           </div>
