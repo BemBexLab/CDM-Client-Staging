@@ -41,6 +41,10 @@ export default function FAQ() {
     ];
 
     const [openIndex, setOpenIndex] = useState<number | null>(null);
+    const [showAll, setShowAll] = useState<boolean>(false);
+    const VISIBLE_COUNT = 4;
+
+    const visibleFaqs = showAll ? faqs : faqs.slice(0, VISIBLE_COUNT);
 
     const toggleFAQ = (index: number) => {
         setOpenIndex(openIndex === index ? null : index);
@@ -56,7 +60,7 @@ export default function FAQ() {
 
 
                 <div className="w-full sm:w-11/12 md:w-4/5 lg:w-3/4 mx-auto">
-                    {faqs.map((faq, index) => (
+                    {visibleFaqs.map((faq, index) => (
                         <div key={index} className="mb-4">
                             <button
                                 onClick={() => toggleFAQ(index)}
@@ -85,9 +89,20 @@ export default function FAQ() {
                         </div>
                     ))}
                 </div>
-                <button className="bg-[#7800B0] text-white border-2 border-transparent hover:bg-white hover:text-[#7800B0] hover:border-[#7800B0] rounded-full w-[200px] h-[50px] transition-colors duration-300">
-                    Load More
-                </button>
+                {faqs.length > VISIBLE_COUNT && (
+                    <button
+                        onClick={() => {
+                            setShowAll((prev) => {
+                                const toggled = !prev;
+                                if (!toggled) setOpenIndex(null);
+                                return toggled;
+                            });
+                        }}
+                        className="bg-[#7800B0] text-white border-2 border-transparent hover:bg-white hover:text-[#7800B0] hover:border-[#7800B0] rounded-full w-[200px] h-[50px] transition-colors duration-300"
+                    >
+                        {showAll ? "Show Less" : "Show More"}
+                    </button>
+                )}
 
             </div>
         </section>

@@ -45,7 +45,7 @@ export default function DiscoverPerfectCar() {
       </div>
 
       <div className="flex w-full max-w-[1586px] flex-col items-center gap-11 px-2">
-        <div className="self-stretch text-[#282828] text-center font-geist-mono text-2xl md:text-[28px] font-bold capitalize">
+        <div className="self-stretch text-[#282828] text-center font-geist-mono text-2xl md:text-[26px] font-bold capitalize">
           Browse by category
         </div>
 

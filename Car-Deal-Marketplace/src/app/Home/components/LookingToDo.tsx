@@ -1,7 +1,10 @@
+"use client";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import Button from "../../../components/Button";
 
 export default function LookingToDo() {
+  const router = useRouter();
   return (
     <section className="max-w-[1611px] mx-auto h-[765px] flex items-start justify-center px-6 relative pt-6 md:pt-10 lg:pt-16 overflow-visible">
       {/* The purple background container */}
@@ -17,7 +20,10 @@ export default function LookingToDo() {
         </div>
 
         {/* Button */}
-        <Button className="bg-[#7800B0] text-white rounded-full  text-[15px] md:text-[20px] font-normal capitalize hover:bg-[#5a0080] transition z-10">
+        <Button
+          onClick={() => router.push("/AllCars")}
+          className="bg-[#7800B0] text-white rounded-full  text-[15px] md:text-[20px] font-normal capitalize hover:bg-[#5a0080] transition z-10"
+        >
           Browse eligible cars
         </Button>
       </div>
