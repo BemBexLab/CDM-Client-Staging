@@ -360,14 +360,39 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
       return;
     }
 
-    const coords = await fetchCoordinatesFromZip(zip);
-    if (!coords) {
-      alert('Could not find coordinates for the provided ZIP code.');
-      return;
+    setGettingLocation(true);
+    try {
+      const coords = await fetchCoordinatesFromZip(zip);
+      if (!coords) {
+        alert('Could not find coordinates for the provided ZIP code.');
+        return;
+      }
+
+      setAppliedLocationCoords({ latitude: coords.latitude, longitude: coords.longitude, radiusMiles: Number(radius) });
+
+      // Attempt to get a human-friendly label from the coordinates
+      const geo = await reverseGeocode(coords.latitude, coords.longitude);
+      let label: string | null = null;
+      if (geo) {
+        const parts: string[] = [];
+        if (geo.postcode) parts.push(geo.postcode);
+        const locality = geo.city ?? geo.town ?? geo.village ?? geo.county ?? null;
+        if (locality) parts.push(locality);
+        if (geo.state) parts.push(geo.state);
+        label = parts.filter(Boolean).join(', ');
+      }
+      // Fallback to the entered ZIP if reverse geocoding didn't produce a label
+      if (!label) label = zip;
+      setUserLocationLabel(label);
+
+      // trigger search to include location filter
+      handleSearch();
+    } catch (e) {
+      console.error('Error applying location from ZIP', e);
+      alert('Unable to apply location from the provided ZIP code.');
+    } finally {
+      setGettingLocation(false);
     }
-    setAppliedLocationCoords({ latitude: coords.latitude, longitude: coords.longitude, radiusMiles: Number(radius) });
-    // trigger search to include location filter
-    handleSearch();
   };
 
   const handleLocationCancel = () => {
