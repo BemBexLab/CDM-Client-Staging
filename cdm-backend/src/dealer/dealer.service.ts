@@ -126,6 +126,8 @@ export class DealerService {
           ...(dto.name !== undefined ? { name: dto.name } : {}),
           ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
           ...(dto.profileImage !== undefined ? { profilePicture: dto.profileImage } : {}),
+          ...(dto.fakePhone !== undefined ? { fakePhone: dto.fakePhone } : {}),
+          ...(dto.description !== undefined ? { description: dto.description } : {}),
           ...(dto.address !== undefined ? { adress: dto.address } : {}),
           ...(dto.zip !== undefined ? { zip: dto.zip } : {}),
           ...(dto.leadEmail !== undefined ? { leadEmail: dto.leadEmail } : {}),

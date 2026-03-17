@@ -35,6 +35,8 @@ export class DealerController {
         name: dealer.name,
         email: dealer.email,
         phone: dealer.phone ?? null,
+        description: (dealer as any).description ?? null,
+        fakePhone: (dealer as any).fakePhone ?? null,
         address: (dealer as any).adress ?? null,
         zip: (dealer as any).zip ?? null,
         leadEmail: (dealer as any).leadEmail ?? (dealer as any).lead_email ?? null,
@@ -70,7 +72,7 @@ export class DealerController {
     if (!dealerId) throw new NotFoundException('Dealer ID is missing from token.');
 
     const updateData: Partial<UpdateDealerDto> = {};
-    ['name', 'phone', 'profileImage', 'address', 'zip', 'leadEmail'].forEach((key) => {
+    ['name', 'phone', 'fakePhone', 'profileImage', 'description', 'address', 'zip', 'leadEmail'].forEach((key) => {
       if (dto[key] !== undefined && dto[key] !== "") {
         updateData[key] = dto[key];
       }
@@ -87,6 +89,8 @@ export class DealerController {
       name: updatedDealer.name,
       email: updatedDealer.email,
       phone: updatedDealer.phone ?? null,
+      fakePhone: (updatedDealer as any).fakePhone ?? null,
+      description: (updatedDealer as any).description ?? null,
       address: (updatedDealer as any).adress ?? null,
       zip: (updatedDealer as any).zip ?? null,
       leadEmail: (updatedDealer as any).leadEmail ?? (updatedDealer as any).lead_email ?? null,
@@ -108,6 +112,8 @@ export class DealerController {
       email: dealer.email,        // optional, remove if sensitive
       leadEmail: (dealer as any).leadEmail ?? (dealer as any).lead_email ?? null,
       phone: dealer.phone ?? null,
+      description: (dealer as any).description ?? null,
+      fakePhone: (dealer as any).fakePhone ?? null,
       address: (dealer as any).adress ?? null,
       // expose profile image publicly (both camelCase and snake_case for frontend callers)
       profileImage: dealer.profilePicture ?? null,

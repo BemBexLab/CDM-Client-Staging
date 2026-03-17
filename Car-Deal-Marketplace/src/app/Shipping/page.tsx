@@ -9,7 +9,7 @@ export default function Home() {
     <>
      <NewCarHero
       title="Get New Cars"
-        imageSrc="/Group 72.png"
+        imageSrc="/shippingbanner.png"
         imageAlt="Shiny New Car"
          />
 \

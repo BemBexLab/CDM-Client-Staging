@@ -141,7 +141,25 @@ export default function DealerListings({ dealerId }: Props) {
         setError(null);
 
         // OPTION A (no backend change): get all and filter on client
-        const cars: CarListing[] = await fetchAllListings();
+        const raw = await fetchAllListings();
+
+        // Normalize API response to an array — API may return [] or { data: [] } / { listings: [] }
+        let cars: CarListing[] = [];
+        if (Array.isArray(raw)) {
+          cars = raw as CarListing[];
+        } else if (raw && typeof raw === "object") {
+          const r = raw as Record<string, unknown>;
+          if (Array.isArray(r.data)) cars = r.data as CarListing[];
+          else if (Array.isArray(r.listings)) cars = r.listings as CarListing[];
+          else if (Array.isArray(r.results)) cars = r.results as CarListing[];
+          else {
+            console.warn("fetchAllListings returned unexpected shape:", raw);
+            cars = [];
+          }
+        } else {
+          console.warn("fetchAllListings returned non-array/non-object:", raw);
+          cars = [];
+        }
 
         const filtered = dealerId
           ? cars.filter((c) => {

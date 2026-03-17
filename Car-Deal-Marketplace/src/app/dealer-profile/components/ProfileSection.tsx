@@ -18,6 +18,11 @@ interface ProfileSectionProps {
   // some pages use camelCase `profileImage` — accept either
   profileImage?: string;
   phone?: string;
+  // public/display fields
+  fakePhone?: string;
+  fake_phone?: string;
+  address?: string;
+  description?: string;
   email?: string;
   isLoading?: boolean;
   error?: string | null;
@@ -29,14 +34,24 @@ export default function ProfileSection({
   profileImage,
   phone,
   email,
+  description,
+  fakePhone,
+  fake_phone,
+  address,
   isLoading = false,
   error = null,
 }: ProfileSectionProps) {
+  // Debug: log incoming props to ensure data is passed correctly
+  if (typeof window !== 'undefined') {
+    // only log in browser to avoid server noise
+    // eslint-disable-next-line no-console
+    console.log('ProfileSection props:', { name, phone, fakePhone, fake_phone, description, address, email });
+  }
   const [liked, setLiked] = useState(false);
   const [showImageModal, setShowImageModal] = useState(false);
 
-  // Static placeholders (can be replaced by API later if you add fields)
-  const location = "Street 3, Arizona";
+  // Static placeholders (used as fallbacks)
+  const location = address || "Street 3, Arizona";
   const rating = 5.0;
   const bio =
     "Creative designer passionate about user experience and modern aesthetics. Always exploring new design trends.";
@@ -106,7 +121,7 @@ export default function ProfileSection({
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                {/* <div className="flex items-center gap-2">
                   <button
                     disabled={!showData}
                     onClick={() => setLiked((v) => !v)}
@@ -133,7 +148,7 @@ export default function ProfileSection({
                   >
                     <FaShareAlt className="w-4 h-4 text-gray-600" />
                   </button>
-                </div>
+                </div> */}
               </div>
 
               {/* Error banner (non-blocking) */}
@@ -145,7 +160,17 @@ export default function ProfileSection({
 
               {/* Bio */}
               {showData ? (
-                <p className="text-gray-600 leading-relaxed">{bio}</p>
+                <>
+                  <p className="text-gray-600 leading-relaxed">{description ?? bio}</p>
+
+                  {/* Debug helper: show raw incoming props when key fields are missing */}
+                  {(!description || !(fakePhone || fake_phone || phone)) && (
+                    <details className="mt-3 bg-gray-50 border border-gray-100 p-3 rounded text-xs text-gray-600">
+                      <summary className="cursor-pointer font-medium text-gray-700">Debug: show received dealer data</summary>
+                      <pre className="mt-2 whitespace-pre-wrap">{JSON.stringify({ name, phone, fakePhone, fake_phone, description, address, email, profileImage, profile_picture }, null, 2)}</pre>
+                    </details>
+                  )}
+                </>
               ) : (
                 <div className="space-y-2">
                   <div className="h-4 w-full max-w-[38rem] rounded bg-gray-200 animate-pulse">
@@ -185,7 +210,7 @@ export default function ProfileSection({
                 <div className="flex items-center gap-2 text-sm text-gray-600">
                   <FaPhone className="w-4 h-4 text-[#7800B0]" />
                   {showData ? (
-                    <span>{phone || "—"}</span>
+                    <span>{(fakePhone || fake_phone || phone) || "—"}</span>
                   ) : (
                     <span className="h-4 w-32 rounded bg-gray-200 animate-pulse inline-block">
                       {skeletonText}
@@ -195,7 +220,7 @@ export default function ProfileSection({
               </div>
 
               {/* Rating */}
-              <div className="flex items-center gap-3 pt-2">
+              {/* <div className="flex items-center gap-3 pt-2">
                 {showData ? (
                   <>
                     <div className="flex items-center gap-1">{renderStars(rating)}</div>
@@ -210,7 +235,7 @@ export default function ProfileSection({
                     <div className="h-5 w-20 rounded-full bg-gray-200 animate-pulse">{skeletonText}</div>
                   </div>
                 )}
-              </div>
+              </div> */}
             </div>
           </div>
 

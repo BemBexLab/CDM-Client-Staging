@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import ProfileSection from "../components/ProfileSection";
-import { fetchDealerPublicProfile } from "@/lib/api";
+import { fetchDealerPublicProfile, getDealerProfile } from "@/lib/api";
 import DealerListings from "../components/DealerLisitings";
 
 export default function DealerProfilePage() {
@@ -23,12 +23,31 @@ export default function DealerProfilePage() {
         setError(null);
 
         const data = await fetchDealerPublicProfile(dealerId);
+        console.log('fetchDealerPublicProfile raw data:', data);
         const dealer = data?.dealer || data;
+        console.log('resolved dealer object:', dealer);
 
         if (!dealer) {
           setError("Dealer data not found");
           setDealerData(null);
           return;
+        }
+
+        // If public response is missing description/fakePhone, and the
+        // current viewer is the dealer (logged in), fetch private profile
+        // to show their saved description immediately.
+        if (!dealer.description || !(dealer.fakePhone || dealer.fake_phone)) {
+          try {
+            const my = await getDealerProfile();
+            if (my && my.id === dealerId) {
+              if (!dealer.description && my.description) dealer.description = my.description;
+              if (!(dealer.fakePhone || dealer.fake_phone) && (my.fakePhone || my.fake_phone)) {
+                dealer.fakePhone = my.fakePhone || my.fake_phone;
+              }
+            }
+          } catch (e) {
+            // ignore — user not logged in or no session
+          }
         }
 
         setDealerData(dealer);
@@ -55,6 +74,10 @@ export default function DealerProfilePage() {
         profileImage={dealerData?.profile_picture}
         phone={dealerData?.phone}
         email={dealerData?.email}
+        description={dealerData?.description}
+        address={dealerData?.address}
+        fakePhone={dealerData?.fakePhone}
+        fake_phone={dealerData?.fake_phone}
       />
       <DealerListings dealerId={dealerId} />
     </div>

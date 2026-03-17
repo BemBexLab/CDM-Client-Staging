@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Search, ChevronDown } from "lucide-react";
 import { MdEdit } from "react-icons/md";
 import { RiDeleteBin6Fill } from "react-icons/ri";
@@ -12,6 +12,8 @@ export default function UserManagement() {
   const [openRoleMenuId, setOpenRoleMenuId] = useState<string | null>(null);
   const [editingRoleValue, setEditingRoleValue] = useState<string | null>(null);
   const [savingRoleId, setSavingRoleId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [roleFilter, setRoleFilter] = useState<string>('');
 
   useEffect(() => {
     let mounted = true;
@@ -49,20 +51,48 @@ export default function UserManagement() {
     }
   }
 
+  const filteredUsers = useMemo(() => {
+    const q = (searchQuery || '').trim().toLowerCase();
+    return users.filter((u) => {
+      // role filter (empty = all)
+      if (roleFilter) {
+        const role = (u.role || '').toString().toUpperCase();
+        if (roleFilter === 'BUYER' && role !== 'BUYER') return false;
+        if (roleFilter === 'SELLER' && role !== 'SELLER') return false;
+      }
+      if (!q) return true;
+      const name = (u.name || u.fullName || '').toString().toLowerCase();
+      const email = (u.email || '').toString().toLowerCase();
+      const id = (u.id || '').toString().toLowerCase();
+      return name.includes(q) || email.includes(q) || id.includes(q);
+    });
+  }, [users, searchQuery, roleFilter]);
+
   return (
     <div className="flex-1 p-6">
       <div className="flex items-center justify-between gap-5 mb-6">
         <div className="relative w-full">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-700 w-4 h-4" />
-          <input placeholder="Search" className="pl-10 text-black w-full  border-2 border-[#EEEEEE] bg-[#F8F8F8] p-2 rounded-xl" />
+          <input
+            placeholder="Search by name or email"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 text-black w-full  border-2 border-[#EEEEEE] bg-[#F8F8F8] p-2 rounded-xl"
+          />
         </div>
 
-        <div className="flex items-center space-x-2">
-          <button className="flex items-center space-x-2 bg-transparent">
-            <span className="text-sm text-black font-bold whitespace-nowrap">Sort by</span>
-            <ChevronDown className="w-4 h-4 text-black font-bold" />
-          </button>
-        </div>
+        {/* <div className="flex items-center space-x-2">
+          <span className="text-sm text-black font-bold whitespace-nowrap">Filter</span>
+          <select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            className="border rounded p-2 bg-white text-sm"
+          >
+            <option value="">All</option>
+            <option value="BUYER">Buyer</option>
+            <option value="SELLER">Seller</option>
+          </select>
+        </div> */}
       </div>
 
       {/* <div className="mb-6">
@@ -105,12 +135,12 @@ export default function UserManagement() {
                 <tr>
                   <td colSpan={6} className="py-12 text-center">Loading...</td>
                 </tr>
-              ) : users.length === 0 ? (
+              ) : filteredUsers.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center">No users found.</td>
                 </tr>
               ) : (
-                users.map((u) => (
+                filteredUsers.map((u) => (
                   <tr key={u.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{u.name || u.fullName || u.email}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{u.email}</td>

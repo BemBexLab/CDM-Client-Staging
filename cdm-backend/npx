@@ -1,4 +1,3 @@
-// root@srv1206544:/opt/sftp-inventory-processor# cat processor.js
 // const { v4: uuidv4 } = require('uuid');
 // const fs = require('fs');
 // const path = require('path');
@@ -41,7 +40,7 @@
 //   try {
 //     const response = await fetch(url, {
 //       headers: {
-//         'User-Agent': 'Mozilla/5.0 (compatible; InventoryBot/1.0)'
+//         'User-Agent': process.env.SFTP_USER_AGENT || 'CarDealMarketplace-InventoryProcessor/1.0 (admin@cardealmarketplace.com)'
 //       }
 //     });
 //     if (!response.ok) {
@@ -67,6 +66,56 @@
 //   } catch (err) {
 //     console.error(`❌ Failed to process local image ${filePath}:`, err.message);
 //     return null;
+//   }
+// }
+
+// // Simple sleep helper to respect Nominatim rate limits
+// function sleep(ms) {
+//   return new Promise(resolve => setTimeout(resolve, ms));
+// }
+
+// // Zip -> coords cache to reduce requests for identical ZIPs
+// const zipCache = new Map();
+
+// // Geocoding helper using Nominatim (returns { latitude, longitude } or null)
+// async function fetchCoordinatesFromZip(zip) {
+//   if (!zip) return null;
+//   const normalized = String(zip).trim();
+//   if (zipCache.has(normalized)) return zipCache.get(normalized);
+
+//   try {
+//     const userAgent = process.env.SFTP_USER_AGENT || 'CarDealMarketplace-InventoryProcessor/1.0 (admin@cardealmarketplace.com)';
+//     const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(normalized)}&format=json&limit=1`;
+//     const res = await fetch(url, {
+//       headers: {
+//         'User-Agent': userAgent,
+//         'Accept-Language': 'en'
+//       }
+//     });
+//     if (!res.ok) {
+//       console.error(`❌ Geocode HTTP ${res.status} for ZIP ${normalized}`);
+//       zipCache.set(normalized, null);
+//       return null;
+//     }
+//     const data = await res.json();
+//     if (Array.isArray(data) && data.length > 0) {
+//       const lat = parseFloat(data[0].lat);
+//       const lon = parseFloat(data[0].lon);
+//       if (!isNaN(lat) && !isNaN(lon)) {
+//         const coords = { latitude: lat, longitude: lon };
+//         zipCache.set(normalized, coords);
+//         return coords;
+//       }
+//     }
+//     zipCache.set(normalized, null);
+//     return null;
+//   } catch (err) {
+//     console.error(`❌ Geocode error for ZIP ${zip}:`, err.message);
+//     zipCache.set(normalized, null);
+//     return null;
+//   } finally {
+//     // Respect Nominatim usage: pause ~1s between requests when uncached
+//     await sleep(1100);
 //   }
 // }
 
@@ -189,7 +238,22 @@
 //           }
 //         }
 
-//         // Upsert vehicle
+//         // FETCH COORDINATES (if zip provided)
+//         let coords = null;
+//         try {
+//           if (listing.zip) {
+//             coords = await fetchCoordinatesFromZip(listing.zip);
+//             if (coords) {
+//               console.log(`  📍 ZIP ${listing.zip} -> lat:${coords.latitude}, lon:${coords.longitude}`);
+//             } else {
+//               console.log(`  ⚠️ No coords found for ZIP ${listing.zip}`);
+//             }
+//           }
+//         } catch (err) {
+//           console.error(`  ⚠️ Geocode error for VIN ${listing.vin}:`, err.message);
+//         }
+
+//         // Upsert vehicle (include latitude & longitude)
 //         const { data: vehicle, error: vehicleErr } = await supabase
 //           .from('vehicles')
 //           .upsert({
@@ -208,6 +272,8 @@
 //   mileage: listing.mileage ? parseInt(listing.mileage) : null,
 //   address: listing.address || null,
 //   zip: listing.zip || null,
+//   latitude: coords ? coords.latitude : null,
+//   longitude: coords ? coords.longitude : null,
 //   exterior_color: listing.exteriorColor || null,
 //   interior_color: listing.interiorColor || null,
 //   transmission: listing.transmission || null,
@@ -249,7 +315,11 @@
 
 //     } catch (err) {
 //       console.error(`🔥 Critical error:`, err.message);
-//       fs.renameSync(csvPath, path.join(errorInventory, file));
+//       try {
+//         fs.renameSync(csvPath, path.join(errorInventory, file));
+//       } catch (e) {
+//         console.error('Failed to move CSV to error folder:', e.message);
+//       }
 //     }
 //   }
 // }

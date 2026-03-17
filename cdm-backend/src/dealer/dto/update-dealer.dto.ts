@@ -11,6 +11,14 @@ export class UpdateDealerDto {
 
   @IsOptional()
   @IsString()
+  fakePhone?: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsString()
   profileImage?: string;
 
   @IsOptional()

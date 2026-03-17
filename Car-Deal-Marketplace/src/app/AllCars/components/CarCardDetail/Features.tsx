@@ -897,6 +897,8 @@ type Dealer = {
   address?: string | null;
   // some endpoints / DB still use the misspelled column
   adress?: string | null;
+  fakePhone?: string | null;
+  fake_phone?: string | null;
 };
 
 export type ListingWithDealer = {
@@ -995,6 +997,7 @@ const StarRating = ({ rating }: { rating: number }) => (
 export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
   const dealerName = car.dealer?.name ?? "Unknown Dealer";
   const dealerPhone = car.dealer?.phone ?? "";
+  const dealerFakePhone = (car.dealer?.fakePhone ?? (car.dealer as any)?.fake_phone) ?? "";
   // Use an existing public SVG as a fallback to avoid Next.js image optimizer 400/404 errors
   // Accept both snake_case (from some endpoints) and camelCase (from listing responses)
   const dealerImage = car.dealer?.profile_picture ?? car.dealer?.profilePicture ?? "/default-avatar-profile-icon-social-media-user-image-gray-blank-silhouette-vector-illustration-305503988.webp";
@@ -1518,15 +1521,23 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
               <Image src={dealerImage} alt="Dealer Logo" width={170} height={170} className="object-contain" />
               <div className="border-l-1 border-gray-300 px-7">
                 <h3 className="font-semibold text-[18px] mb-1">{dealerName}</h3>
-                <p className="text-green-600 text-[15px] font-semibold mb-5">
+                {/* <p className="text-green-600 text-[15px] font-semibold mb-5">
                   Open <span className="text-black">· Closes at 7:00 PM</span>
-                </p>
-                <p className="text-[16px] font-medium mt-1 flex items-center gap-1 mb-3 underline">
+                </p> */}
+                {/* <p className="text-[16px] font-medium mt-1 flex items-center gap-1 mb-3 underline">
                   <IoMdCall size={25} className="text-[#7800B0]" />
-                  {dealerPhone ? (
-                    <a href={`tel:${dealerPhone}`} className="text-[#7800B0] font-semibold">{dealerPhone}</a>
+                  {dealerFakePhone ? (
+                    <a href={`tel:${dealerFakePhone}`} className="text-[#7800B0] font-semibold">{dealerPhone}</a>
                   ) : (
                     <span className="text-gray-600">N/A</span>
+                  )}
+                </p> */}
+                <p className="text-[15px] font-medium mt-1 flex items-center gap-1 mb-3">
+                  <IoMdCall size={25} className="text-[#7800B0]" />
+                  {dealerFakePhone ? (
+                    <a href={`tel:${dealerFakePhone}`} className="text-[#7800B0] font-semibold">{dealerFakePhone}</a>
+                  ) : (
+                    <span className="text-gray-600">No public phone</span>
                   )}
                 </p>
                 <p className="text-[16px] font-medium flex items-center gap-1 underline mb-5">

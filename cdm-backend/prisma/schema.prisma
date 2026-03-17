@@ -13,6 +13,8 @@ model Dealer {
   email            String            @unique
   password         String            @default("")
   phone            String?
+  fakePhone        String?
+  description     String?
   adress           String?
   zip              String?
   role             Role              @default(BUYER)
