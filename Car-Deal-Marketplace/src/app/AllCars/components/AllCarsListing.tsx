@@ -510,7 +510,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
 
   return (
-    <div className=" flex flex-col md:flex-row min-h-screen px-6 md:px-20 lg:px-14 xl:px-10 2xl:px-28 bg-white mt-6 lg:mt-14">
+    <div className="max-w-7xl mx-auto flex flex-col md:flex-row min-h-screen  bg-white mt-6 lg:mt-14">
       {/* Sidebar */}
       <div className="w-full md:w-80 bg-white p-3 md:p-6 shadow-sm md:rounded-xl mb-4 md:mb-0 border-b md:border-none">
         {/* Tab Navigation */}

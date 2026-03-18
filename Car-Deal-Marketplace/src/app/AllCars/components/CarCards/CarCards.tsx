@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState, useEffect } from "react";
 import { FaHeart, FaPhone, FaCheckCircle, FaMapMarkerAlt } from "react-icons/fa";
 import { FiMoreHorizontal } from "react-icons/fi";
-import { fetchListingsPaginated, fetchMyFavorites, createFavorite, removeFavoriteByListing } from "@/lib/api";
+import { fetchListingsPaginated, fetchMyFavorites, createFavorite, removeFavoriteByListing, fetchDealerPublicProfile } from "@/lib/api";
 import { supabase } from '@/lib/supabaseClient';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
@@ -28,6 +28,9 @@ interface CarListing {
     name?: string;
     email?: string;
     phone?: string;
+    // backend may return fake phone as `fakePhone` or `fake_phone`
+    fakePhone?: string;
+    fake_phone?: string;
   };
   year: number;
   type?: string;
@@ -77,6 +80,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
   const [togglingFavorite, setTogglingFavorite] = useState<string | null>(null);
   const [pendingAddIds, setPendingAddIds] = useState<Set<string>>(new Set());
+  const [dealerProfiles, setDealerProfiles] = useState<Record<string, any>>({});
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
 
@@ -190,6 +194,32 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
     })();
   }, []);
 
+  // Fetch public dealer profiles for listings (cache by dealerId)
+  useEffect(() => {
+    if (!carListings || carListings.length === 0) return;
+    let cancelled = false;
+
+    const uniqueIds = Array.from(new Set(carListings.map((c) => c.dealerId).filter(Boolean)));
+    const idsToFetch = uniqueIds.filter((id) => !dealerProfiles[id]);
+    if (idsToFetch.length === 0) return;
+
+    (async () => {
+      for (const id of idsToFetch) {
+        if (cancelled) break;
+        try {
+          const profile = await fetchDealerPublicProfile(id);
+          if (cancelled) break;
+          setDealerProfiles((prev) => ({ ...prev, [id]: profile }));
+        } catch (err) {
+          // ignore individual fetch errors
+          console.warn('Failed to fetch dealer profile', id, err);
+        }
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [carListings, dealerProfiles]);
+
   // Responsive layout
   useEffect(() => {
     const updateLayout = () => {
@@ -263,7 +293,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
   return (
     <div className="w-full flex flex-col items-center">
       {/* Card Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 [@media(min-width:1900px)]:grid-cols-4 [@media(min-width:2100px)]:grid-cols-5 [@media(min-width:2300px)]:grid-cols-6 [@media(min-width:2700px)]:grid-cols-7 gap-6 place-items-center w-full">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 place-items-center w-full">
         {filteredListings.map((car) => {
           // ✅ NEW: Extract imageUrl from first image
           const firstImage = car.images?.[0];
@@ -274,7 +304,21 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
             : "/placeholder.svg";
 
           const estMonthly = car.price ? Math.round(car.price / 40) : 0;
-
+          // Prefer dealer's configured fake phone (from profile) for display.
+          // Fall back to a global fake number if none provided. Use the
+          // fake phone for the `tel:` link when available, otherwise the
+          // real dealer phone (if present), otherwise the global fake.
+          const FAKE_DEALER_DISPLAY = '(833) 726-1126';
+          const FAKE_DEALER_TEL = '8337261126';
+          const dealer = (car as any).dealer || {};
+          const profileFromMap = dealerProfiles[car.dealerId] || {};
+          const dealerFakeDisplay = dealer.fakePhone || dealer.fake_phone || profileFromMap.fakePhone || profileFromMap.fake_phone || null;
+          // Normalize tel (digits only) when coming from a formatted display
+          const normalizeTel = (s: string | undefined | null) => s ? String(s).replace(/[^0-9+]/g, '') : '';
+          const telFromFake = dealerFakeDisplay ? normalizeTel(dealerFakeDisplay) : '';
+          const telFromReal = dealer.phone ? normalizeTel(dealer.phone) : (profileFromMap.phone ? normalizeTel(profileFromMap.phone) : '');
+          const telNumber = telFromFake || telFromReal || FAKE_DEALER_TEL;
+          const displayPhone = dealerFakeDisplay || FAKE_DEALER_DISPLAY;
           return (
             <div
               key={car.id}
@@ -288,7 +332,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
               tabIndex={0}
               onKeyDown={(e) => { if (e.key === 'Enter') router.push(`/AllCars/${car.id}`); }}
             >
-              <div className="w-[280px] h-[420px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col">
+              <div className="w-[300px] h-[420px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col">
                 <div className="relative mt-2 px-2">
                   <Image
                     src={imageUrl}
@@ -430,12 +474,12 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                     </button>
 
                     <a
-                      href={`tel:${(car as any).dealer?.phone || '8337261126'}`}
+                      href={`tel:${telNumber}`}
                       onClick={(e) => e.stopPropagation()}
                       className="flex items-center gap-2 text-sm text-gray-800"
                     >
                       <FaPhone className="text-[#7800B0] h-4 w-4" />
-                      {(car as any).dealer?.phone || '(833) 726-1126'}
+                      {displayPhone}
                     </a>
                   </div>
                 </div>
