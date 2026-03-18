@@ -2,13 +2,16 @@
 
 import Image from "next/image";
 import { useState, useEffect } from "react";
-import { FaHeart } from "react-icons/fa";
+import { FaHeart, FaPhone, FaCheckCircle, FaMapMarkerAlt } from "react-icons/fa";
+import { FiMoreHorizontal } from "react-icons/fi";
 import { fetchListingsPaginated, fetchMyFavorites, createFavorite, removeFavoriteByListing } from "@/lib/api";
 import { supabase } from '@/lib/supabaseClient';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import LeadForm from "./LeadForm";
 import { CarCardGridSkeleton } from "./CarCardSkeleton";
+
+// Listing location fields come from the backend (no client-side reverse geocoding)
 
 // Types
 interface VehicleImage {
@@ -38,6 +41,9 @@ interface CarListing {
   images?: (string | VehicleImage)[]; // ✅ Support both old (string) and new (object) formats
   latitude?: number;
   longitude?: number;
+  locationCity?: string | null;
+  locationState?: string | null;
+  locationCountry?: string | null;
 }
 
 type Props = {
@@ -73,6 +79,26 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
   const [pendingAddIds, setPendingAddIds] = useState<Set<string>>(new Set());
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
+
+  // Truncate title to a maximum of 28 characters (including ellipsis)
+  const truncateTitle = (c: CarListing) => {
+    const title = `${c.year} ${c.make} ${c.model}`;
+    const MAX = 28;
+    if (!title) return "";
+    if (title.length <= MAX) return title;
+    return title.slice(0, MAX - 3) + "...";
+  };
+
+  // Format location from listing fields (prefer DB fields: locationCity/state/country)
+  const formatLocation = (c: CarListing) => {
+    const parts: string[] = [];
+    if (c.locationCity) parts.push(c.locationCity);
+    if (c.locationState) parts.push(c.locationState);
+    if (c.locationCountry) parts.push(c.locationCountry);
+    if (parts.length) return parts.join(', ');
+    if (c.latitude !== undefined && c.longitude !== undefined) return `${c.latitude.toFixed(3)}, ${c.longitude.toFixed(3)}`;
+    return 'Unknown location';
+  };
 
   // Fetch listings when page changes
   useEffect(() => {
@@ -247,12 +273,13 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
               : firstImage.imageUrl
             : "/placeholder.svg";
 
+          const estMonthly = car.price ? Math.round(car.price / 40) : 0;
+
           return (
             <div
               key={car.id}
               className="group cursor-pointer"
               onClick={(e: any) => {
-                // Don't navigate when clicking interactive children (buttons/links)
                 const el = e.target as HTMLElement;
                 if (el && el.closest && el.closest('button, a')) return;
                 router.push(`/AllCars/${car.id}`);
@@ -262,16 +289,19 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
               onKeyDown={(e) => { if (e.key === 'Enter') router.push(`/AllCars/${car.id}`); }}
             >
               <div className="w-[280px] h-[420px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col">
-                <div className="relative mt-4 px-2">
+                <div className="relative mt-2 px-2">
                   <Image
                     src={imageUrl}
                     alt={`${car.year} ${car.make} ${car.model}`}
                     width={400}
-                    height={150}
-                    className="w-full h-[150px] object-cover rounded-lg"
+                    height={180}
+                    className="w-full h-[180px] object-cover rounded-xl"
                     priority
                   />
-                  {(!user || (profile && (profile.role || '').toString().toUpperCase() === 'BUYER')) && (
+                  {/* <div className="absolute left-3 top-3 bg-white/90 text-xs text-gray-600 px-3 py-1 rounded-full">
+                    Sponsored by {(car as any).dealer?.name || "Axis Chevrolet"}
+                  </div> */}
+                  {(!user || (profile && (profile.role || "").toString().toUpperCase() === "BUYER")) && (
                     <button
                       type="button"
                       className={`absolute top-3 right-3 p-2 bg-white rounded-full shadow-md hover:shadow-lg hover:scale-110 active:scale-95 transition-all duration-200 group/heart ${togglingFavorite === car.id ? 'cursor-wait' : 'cursor-pointer'}`}
@@ -281,13 +311,9 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
 
                         const listingId = car.id;
 
-                        // Prevent multiple clicks on the same listing
                         if (togglingFavorite === listingId) return;
-
-                        // Start toggling immediately so the UI responds right away
                         setTogglingFavorite(listingId);
 
-                        // Compute current state and apply optimistic update immediately
                         const isFav = favoriteIds.has(listingId);
                         setFavoriteIds((prev) => {
                           const copy = new Set(prev);
@@ -295,7 +321,6 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                           else copy.add(listingId);
                           return copy;
                         });
-                        // If we're adding a favorite, mark it in pendingAddIds so the UI shows red instantly
                         if (!isFav) {
                           setPendingAddIds((prev) => {
                             const copy = new Set(prev);
@@ -305,11 +330,9 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                         }
 
                         try {
-                          // Check auth after updating UI. If not authenticated, rollback and redirect.
                           const { data } = await supabase.auth.getSession();
                           const token = data.session?.access_token;
                           if (!token) {
-                            // rollback optimistic change
                             setFavoriteIds((prev) => {
                               const copy = new Set(prev);
                               if (isFav) copy.add(listingId);
@@ -320,41 +343,30 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                             return;
                           }
 
-                          // Perform API call
                           if (isFav) {
-                            console.log('Removing favorite, payload=', { listingId });
                             await removeFavoriteByListing(listingId);
-                            // notify header / other components
                             try { window.dispatchEvent(new CustomEvent('favorites:changed', { detail: { action: 'removed', listingId } })); } catch (e) { }
                           } else {
-                            console.log('Creating favorite, payload=', { listingId });
                             await createFavorite(listingId);
-                            // On success, clear pendingAdd flag for this id
                             setPendingAddIds((prev) => {
                               const copy = new Set(prev);
                               copy.delete(listingId);
                               return copy;
                             });
-                            // notify header / other components
                             try { window.dispatchEvent(new CustomEvent('favorites:changed', { detail: { action: 'added', listing: car } })); } catch (e) { }
-                            // trigger notifications refresh so header shows any new notifications immediately
                             try { window.dispatchEvent(new CustomEvent('notifications:changed', { detail: { action: 'refresh' } })); } catch (e) { }
-                            // retry refresh a couple times in case backend creates notifications slightly after response
                             try {
                               setTimeout(() => window.dispatchEvent(new CustomEvent('notifications:changed', { detail: { action: 'refresh' } })), 700);
                               setTimeout(() => window.dispatchEvent(new CustomEvent('notifications:changed', { detail: { action: 'refresh' } })), 2000);
                             } catch (e) { }
                           }
                         } catch (err: any) {
-                          console.error('Favorite action failed:', err);
-                          // Rollback on error - revert to previous state
                           setFavoriteIds((prev) => {
                             const copy = new Set(prev);
                             if (isFav) copy.add(listingId);
                             else copy.delete(listingId);
                             return copy;
                           });
-                          // Also clear pendingAdd flag if present
                           setPendingAddIds((prev) => {
                             const copy = new Set(prev);
                             copy.delete(listingId);
@@ -374,50 +386,67 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                   )}
                 </div>
                 <div className="p-4 flex flex-col grow justify-between">
-                  <h3 className="font-bold text-gray-900 mb-2 text-base">
-                    {car.year} {car.make} {car.model}
-                  </h3>
-                  <div className="mb-3 flex flex-col gap-1">
-                    <div className="flex justify-between items-baseline">
-                      <span className="text-[15px] text-black font-medium leading-tight">
-                        {new Intl.NumberFormat('en-US').format(car.mileage ?? 0)} mi
-                      </span>
-                      <span className="text-[24px] font-bold text-[#7800B0] leading-tight">
-                        {'$' + new Intl.NumberFormat('en-US').format(car.price ?? 0)}
-                      </span>
-                    </div>
-                    <span className="text-[15px] text-black font-normal">
-                      {car.engine ?? ""}
-                    </span>
-                    {/* Dealer info (if available) */}
-                    {((car as any).dealer?.name || (car as any).dealer?.phone) && (
-                      <div className="mt-2 text-sm text-gray-600">
-                        {(car as any).dealer?.name && (
-                          <div className="font-medium text-gray-800">{(car as any).dealer?.name}</div>
-                        )}
-                        {(car as any).dealer?.phone && (
-                          <a
-                            href={`tel:${(car as any).dealer?.phone}`}
-                            className="text-sm text-[#7800B0] hover:underline"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {(car as any).dealer?.phone}
-                          </a>
-                        )}
+                  <div>
+                    <h3 className="font-bold text-gray-900 mb-2 text-base">
+                      {truncateTitle(car)}
+                    </h3>
+
+                    <div className="flex items-start justify-between">
+                      <div className="text-sm text-gray-700">
+                        <div className="font-medium">{new Intl.NumberFormat('en-US').format(car.mileage ?? 0)} mi</div>
+                        <div className="text-xs text-gray-500 mt-1">{car.engine ?? "190 hp 1.5L 14"}</div>
                       </div>
-                    )}
+
+                      <div className="text-right">
+                        <div className="text-xl font-bold text-[#7800B0]">{'$' + new Intl.NumberFormat('en-US').format(car.price ?? 0)}</div>
+                        <div className="text-xs text-gray-500">Est. ${estMonthly.toLocaleString()}/mo</div>
+                      </div>
+                    </div>
+
+                    {/* <div className="mt-3 flex items-center gap-2">
+                      <span className="inline-flex items-center text-sm text-green-700 bg-green-50 px-2 py-1 rounded-full">
+                        <FaCheckCircle className="mr-2" />
+                        Great Deal
+                      </span>
+                    </div> */}
+
+                    {/* <div className="mt-3 text-sm text-gray-500">
+                      Adaptive Cruise Control • Alloy Wheels • & more
+                    </div> */}
                   </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedListingId(car.id);
-                      setSelectedDealerId(car.dealerId);
-                      setShowPopup(true);
-                    }}
-                    className="w-full bg-[#7800B0] text-white py-2 px-4 rounded-full text-sm font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors my-5"
-                  >
-                    Request info
+
+                  <div className="mt-4 flex items-center justify-between gap-4">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedListingId(car.id);
+                        setSelectedDealerId(car.dealerId);
+                        setShowPopup(true);
+                      }}
+                      className="bg-[#7800B0] text-white py-2 px-2 rounded-full text-sm font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors"
+                    >
+                      Request info
+                    </button>
+
+                    <a
+                      href={`tel:${(car as any).dealer?.phone || '8337261126'}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="flex items-center gap-2 text-sm text-gray-800"
+                    >
+                      <FaPhone className="text-[#7800B0] h-4 w-4" />
+                      {(car as any).dealer?.phone || '(833) 726-1126'}
+                    </a>
+                  </div>
+                </div>
+
+                <div className="px-4 py-3 bg-[#F7EBFF] rounded-b-2xl flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sm text-gray-700">
+                    <FaMapMarkerAlt className="text-gray-500 h-4 w-4" />
+                    <span className="font-medium text-gray-800">{formatLocation(car)}</span>
+                  </div>
+                  <button onClick={(e) => { e.stopPropagation(); }} className="p-2 rounded-full hover:bg-[#eee]">
+                    <FiMoreHorizontal />
                   </button>
                 </div>
               </div>

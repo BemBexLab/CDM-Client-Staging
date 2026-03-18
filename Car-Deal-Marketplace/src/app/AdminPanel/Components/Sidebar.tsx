@@ -4,7 +4,8 @@ import Button from "@/components/Button";
 import { Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation"; // Use this hook instead of useRouter
+import { usePathname, useRouter } from "next/navigation"; // Use hooks for navigation
+import { supabase } from "@/lib/supabaseClient";
 
 const navigationItems = [
   { name: "Dashboard", link: "/AdminPanel" },
@@ -26,6 +27,18 @@ const navigationItems = [
 
 const SideBar = () => {
   const pathname = usePathname(); // Get the current pathname
+  const router = useRouter();
+
+  // Handle admin logout
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut();
+    } catch (err) {
+      console.error("Logout error:", err);
+    } finally {
+      router.push('/Auth/login');
+    }
+  };
 
   return (
     <>
@@ -75,16 +88,16 @@ const SideBar = () => {
         </nav>
 
         {/* Footer */}
-        <div className="p-4 space-y-2 text-xs text-gray-400">
+        {/* <div className="p-4 space-y-2 text-xs text-gray-400">
           <div>About</div>
           <div>Privacy & Policy</div>
           <div>Contact</div>
-        </div>
+        </div> */}
 
         {/* Explore More Button */}
         <div className="p-4">
-          <Button className="w-full bg-purple-600 hover:bg-purple-700">
-            EXPLORE MORE
+          <Button type="button" onClick={handleLogout} className="w-full bg-purple-600 hover:bg-purple-700">
+            Log Out
           </Button>
         </div>
       </div>
