@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState, useEffect } from "react";
-import { FaHeart, FaPhone, FaCheckCircle, FaMapMarkerAlt } from "react-icons/fa";
+import { FaHeart, FaPhone, FaCheckCircle, FaMapMarkerAlt, FaEnvelope } from "react-icons/fa";
 import { FiMoreHorizontal } from "react-icons/fi";
 import { fetchListingsPaginated, fetchMyFavorites, createFavorite, removeFavoriteByListing, fetchDealerPublicProfile } from "@/lib/api";
 import { supabase } from '@/lib/supabaseClient';
@@ -292,8 +292,9 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
 
   return (
     <div className="w-full flex flex-col items-center">
+      <style>{`.car-grid-responsive { } @media (min-width: 1700px) { .car-grid-responsive { grid-template-columns: repeat(4, minmax(0,1fr)) !important; } }`}</style>
       {/* Card Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 place-items-center w-full">
+      <div className="grid car-grid-responsive grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 place-items-center w-full">
         {filteredListings.map((car) => {
           // ✅ NEW: Extract imageUrl from first image
           const firstImage = car.images?.[0];
@@ -319,6 +320,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
           const telFromReal = dealer.phone ? normalizeTel(dealer.phone) : (profileFromMap.phone ? normalizeTel(profileFromMap.phone) : '');
           const telNumber = telFromFake || telFromReal || FAKE_DEALER_TEL;
           const displayPhone = dealerFakeDisplay || FAKE_DEALER_DISPLAY;
+          const dealerEmail = dealer.email || profileFromMap.email || 'Not provided';
           return (
             <div
               key={car.id}
@@ -332,7 +334,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
               tabIndex={0}
               onKeyDown={(e) => { if (e.key === 'Enter') router.push(`/AllCars/${car.id}`); }}
             >
-              <div className="w-[300px] h-[420px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col">
+              <div className="w-full max-w-[300px] h-[420px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col">
                 <div className="relative mt-2 px-2">
                   <Image
                     src={imageUrl}
@@ -342,9 +344,9 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                     className="w-full h-[180px] object-cover rounded-xl"
                     priority
                   />
-                  {/* <div className="absolute left-3 top-3 bg-white/90 text-xs text-gray-600 px-3 py-1 rounded-full">
-                    Sponsored by {(car as any).dealer?.name || "Axis Chevrolet"}
-                  </div> */}
+                  <div className="absolute left-3 top-3 bg-white/90 text-xs text-gray-600 px-3 py-1 rounded-full flex items-center gap-1">
+                    <FaMapMarkerAlt className="text-gray-500 h-4 w-4" /> {formatLocation(car)}
+                  </div>
                   {(!user || (profile && (profile.role || "").toString().toUpperCase() === "BUYER")) && (
                     <button
                       type="button"
@@ -486,8 +488,18 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
 
                 <div className="px-4 py-3 bg-[#F7EBFF] rounded-b-2xl flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm text-gray-700">
-                    <FaMapMarkerAlt className="text-gray-500 h-4 w-4" />
-                    <span className="font-medium text-gray-800">{formatLocation(car)}</span>
+                    <FaEnvelope className="text-gray-500 h-4 w-4" />
+                    {dealerEmail && dealerEmail !== 'Not provided' ? (
+                      <a
+                        href={`mailto:${dealerEmail}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="font-medium text-gray-800 hover:underline"
+                      >
+                        {dealerEmail}
+                      </a>
+                    ) : (
+                      <span className="font-medium text-gray-800">{dealerEmail}</span>
+                    )}
                   </div>
                   <button onClick={(e) => { e.stopPropagation(); }} className="p-2 rounded-full hover:bg-[#eee]">
                     <FiMoreHorizontal />

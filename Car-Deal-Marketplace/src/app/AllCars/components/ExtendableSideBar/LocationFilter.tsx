@@ -28,7 +28,8 @@ export default function LocationFilter({ initialZip, initialRadius, onApply, onC
     }
 
     function handleApply() {
-        onApply?.(zip, radius)
+        if (!zip.trim()) return
+        onApply?.(zip.trim(), radius)
         setOpen(false)
     }
 
@@ -39,6 +40,8 @@ export default function LocationFilter({ initialZip, initialRadius, onApply, onC
         onApply?.('', 'nationwide')
         setOpen(false)
     }
+
+    const isApplyDisabled = zip.trim().length === 0
 
     return (
         <div className="border-b border-gray-200 pb-4">
@@ -108,7 +111,10 @@ export default function LocationFilter({ initialZip, initialRadius, onApply, onC
                             <button
                                 type="button"
                                 onClick={handleApply}
-                                className="flex-1 h-10 rounded-md bg-[#7800B0] text-white text-sm hover:bg-transparent border border-[#7800B0] hover:text-[#7800B0] transition-colors"
+                                disabled={isApplyDisabled}
+                                aria-disabled={isApplyDisabled}
+                                className={`flex-1 h-10 rounded-md text-sm transition-colors ${isApplyDisabled ? 'bg-gray-200 text-gray-400 border border-gray-200 cursor-not-allowed' : 'bg-[#7800B0] text-white hover:bg-transparent border border-[#7800B0] hover:text-[#7800B0]'}`}
+                                title={isApplyDisabled ? 'Enter ZIP code to enable' : 'Apply'}
                             >
                                 Apply
                             </button>

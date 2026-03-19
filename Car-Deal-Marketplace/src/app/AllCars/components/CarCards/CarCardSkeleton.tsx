@@ -2,7 +2,7 @@ import React from 'react';
 
 export default function CarCardSkeleton() {
     return (
-        <div className="w-[280px] h-[420px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col animate-pulse">
+        <div className="w-full max-w-[260px] h-[420px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col animate-pulse">
             {/* Image skeleton */}
             <div className="relative mt-4 px-2">
                 <div className="w-full h-[150px] bg-gray-200 rounded-lg"></div>
@@ -42,7 +42,7 @@ export default function CarCardSkeleton() {
 export function CarCardGridSkeleton({ count = 12 }: { count?: number }) {
     return (
         <div className="w-full flex flex-col items-center">
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 [@media(min-width:1900px)]:grid-cols-4 [@media(min-width:2100px)]:grid-cols-5 [@media(min-width:2300px)]:grid-cols-6 [@media(min-width:2700px)]:grid-cols-7 gap-6 place-items-center w-full">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-4 min-[2100px]:grid-cols-5 min-[2300px]:grid-cols-6 min-[2700px]:grid-cols-7 gap-6 place-items-center w-full">
                 {Array.from({ length: count }).map((_, i) => (
                     <CarCardSkeleton key={i} />
                 ))}
