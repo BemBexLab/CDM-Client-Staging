@@ -334,7 +334,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
               tabIndex={0}
               onKeyDown={(e) => { if (e.key === 'Enter') router.push(`/AllCars/${car.id}`); }}
             >
-              <div className="w-full max-w-[300px] h-[420px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col">
+              <div className="w-[290px] h-[420px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col">
                 <div className="relative mt-2 px-2">
                   <Image
                     src={imageUrl}
@@ -470,15 +470,15 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                         setSelectedDealerId(car.dealerId);
                         setShowPopup(true);
                       }}
-                      className="bg-[#7800B0] text-white py-2 px-2 rounded-full text-sm font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors"
+                      className="bg-[#7800B0] text-white py-2 px-2 rounded-full text-xs font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors"
                     >
-                      Request info
+                      Check Availability
                     </button>
 
                     <a
                       href={`tel:${telNumber}`}
                       onClick={(e) => e.stopPropagation()}
-                      className="flex items-center gap-2 text-sm text-gray-800"
+                      className="flex items-center gap-2 text-xs text-gray-800"
                     >
                       <FaPhone className="text-[#7800B0] h-4 w-4" />
                       {displayPhone}
