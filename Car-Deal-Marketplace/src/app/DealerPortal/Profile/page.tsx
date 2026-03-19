@@ -481,10 +481,10 @@ const Profile = () => {
                             </div>
 
                             <div>
-                                <label className="block text-gray-800 font-medium text-sm mb-1.5">Fake Phone Number</label>
+                                <label className="block text-gray-800 font-medium text-sm mb-1.5">Tracking Phone Number</label>
                                 <div className="relative">
                                     <input id="dealer-fake-phone" type="tel" name="fakePhone" value={dealerInfo.fakePhone} onChange={handleInputChange} readOnly={!isEditing.fakePhone} className={`w-full px-4 py-2.5 text-sm rounded-lg border ${isEditing.fakePhone ? 'border-gray-300 bg-white focus:ring-2 focus:ring-[#7800B0]/10 focus:border-[#7800B0]' : 'border-transparent bg-gray-100 cursor-default'} text-gray-800`} placeholder="Optional number for public display" />
-                                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                                    {/* <div className="absolute right-3 top-1/2 -translate-y-1/2">
                                         {isEditing.fakePhone ? (
                                             <div className="flex gap-1">
                                                 <button type="button" onClick={() => handleSave('fakePhone')} className="p-1.5 hover:bg-green-100 rounded-md transition-colors disabled:opacity-50" title="Save"><FiCheck className="text-green-600 w-4 h-4" /></button>
@@ -495,7 +495,7 @@ const Profile = () => {
                                                 <button type="button" onClick={() => toggleEdit('fakePhone')} className="text-[#7800B0]"><FiEdit2 className="text-base" /></button>
                                             </div>
                                         )}
-                                    </div>
+                                    </div> */}
                                 </div>
                             </div>
 

@@ -3,7 +3,7 @@ import { useEffect, useState, useMemo } from "react";
 import { Search, ChevronDown } from "lucide-react";
 import { MdEdit } from "react-icons/md";
 import { RiDeleteBin6Fill } from "react-icons/ri";
-import { getAdminUsers, getAdminUsersCount, deleteAdminUser, changeAdminUserRole } from "@/lib/api";
+import { getAdminUsers, getAdminUsersCount, deleteAdminUser, changeAdminUserRole, updateAdminUser } from "@/lib/api";
 
 export default function UserManagement() {
   const [users, setUsers] = useState<any[]>([]);
@@ -12,6 +12,7 @@ export default function UserManagement() {
   const [openRoleMenuId, setOpenRoleMenuId] = useState<string | null>(null);
   const [editingRoleValue, setEditingRoleValue] = useState<string | null>(null);
   const [savingRoleId, setSavingRoleId] = useState<string | null>(null);
+  const [editingFakePhoneValue, setEditingFakePhoneValue] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [roleFilter, setRoleFilter] = useState<string>('');
 
@@ -67,6 +68,13 @@ export default function UserManagement() {
       return name.includes(q) || email.includes(q) || id.includes(q);
     });
   }, [users, searchQuery, roleFilter]);
+
+  // Show backend `fakePhone` for sellers; buyers show '_'.
+  function getFakePhone(u: any) {
+    const role = (u.role || '').toString().toUpperCase();
+    if (role !== 'SELLER') return '_';
+    return u && (u.fakePhone ?? u.phone ?? '_');
+  }
 
   return (
     <div className="flex-1 p-6">
@@ -124,6 +132,7 @@ export default function UserManagement() {
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Name</th>
                 <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Email</th>
+                <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Tracking Phone</th>
                 <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Role</th>
                 <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Joined</th>
                 {/* <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Status</th> */}
@@ -133,17 +142,34 @@ export default function UserManagement() {
             <tbody className="bg-[#F8F8F8] divide-y divide-gray-200">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center">Loading...</td>
+                  <td colSpan={7} className="py-12 text-center">Loading...</td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center">No users found.</td>
+                  <td colSpan={7} className="py-12 text-center">No users found.</td>
                 </tr>
               ) : (
                 filteredUsers.map((u) => (
                   <tr key={u.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{u.name || u.fullName || u.email}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{u.email}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {openRoleMenuId === u.id ? (
+                        // When editing this row, show an input for sellers (or when selecting SELLER in the role select)
+                        ((editingRoleValue ?? (u.role || '').toString().toUpperCase()) === 'SELLER') ? (
+                          <input
+                            className="border rounded p-1 text-sm bg-white w-48"
+                            value={editingFakePhoneValue ?? (u.fakePhone ?? u.phone ?? '')}
+                            onChange={(e) => setEditingFakePhoneValue(String(e.target.value || ''))}
+                            placeholder="Enter fake phone"
+                          />
+                        ) : (
+                          <span className="text-sm text-gray-500">_</span>
+                        )
+                      ) : (
+                        getFakePhone(u)
+                      )}
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {openRoleMenuId === u.id ? (
                         String(u.role).toUpperCase() === 'ADMIN' ? (
@@ -176,13 +202,36 @@ export default function UserManagement() {
                               className="px-3 py-1 bg-[#7800B0] text-white rounded text-sm"
                               disabled={savingRoleId === u.id}
                               onClick={async () => {
-                                // Save
+                                // Save role and/or fakePhone
                                 const newRole = editingRoleValue ?? (u.role || '').toString().toUpperCase();
-                                if (newRole === (u.role || '').toString().toUpperCase()) {
-                                  setOpenRoleMenuId(null);
-                                  setEditingRoleValue(null);
+                                const oldRole = (u.role || '').toString().toUpperCase();
+                                const newFakePhone = editingFakePhoneValue ?? (u.fakePhone ?? u.phone ?? null);
+
+                                // If role unchanged: only update fakePhone for sellers
+                                if (newRole === oldRole) {
+                                  if (newRole === 'SELLER' && newFakePhone !== (u.fakePhone ?? u.phone ?? null)) {
+                                    setSavingRoleId(u.id);
+                                    try {
+                                      await updateAdminUser(u.id, { fakePhone: newFakePhone || null });
+                                      await reloadUsers();
+                                      alert('Phone updated');
+                                    } catch (err: any) {
+                                      console.error('Failed to update phone:', err);
+                                      alert('Failed to update phone: ' + (err.message || err));
+                                    } finally {
+                                      setSavingRoleId(null);
+                                      setOpenRoleMenuId(null);
+                                      setEditingRoleValue(null);
+                                      setEditingFakePhoneValue(null);
+                                    }
+                                  } else {
+                                    setOpenRoleMenuId(null);
+                                    setEditingRoleValue(null);
+                                    setEditingFakePhoneValue(null);
+                                  }
                                   return;
                                 }
+
                                 const confirmed = window.confirm(
                                   `Change role of ${u.email || u.name || u.id} to ${newRole}? This will move their record.`
                                 );
@@ -190,6 +239,14 @@ export default function UserManagement() {
                                 setSavingRoleId(u.id);
                                 try {
                                   await changeAdminUserRole(u.id, newRole);
+                                  // If promoted to SELLER, persist provided fakePhone
+                                  if (newRole === 'SELLER' && newFakePhone) {
+                                    try {
+                                      await updateAdminUser(u.id, { fakePhone: newFakePhone || null });
+                                    } catch (e) {
+                                      console.error('Failed to set fakePhone after role change:', e);
+                                    }
+                                  }
                                   await reloadUsers();
                                   alert('Role updated');
                                 } catch (err: any) {
@@ -199,6 +256,7 @@ export default function UserManagement() {
                                   setSavingRoleId(null);
                                   setOpenRoleMenuId(null);
                                   setEditingRoleValue(null);
+                                  setEditingFakePhoneValue(null);
                                 }
                               }}
                             >
@@ -211,6 +269,7 @@ export default function UserManagement() {
                                 // Cancel
                                 setOpenRoleMenuId(null);
                                 setEditingRoleValue(null);
+                                setEditingFakePhoneValue(null);
                               }}
                             >
                               Cancel
@@ -229,9 +288,11 @@ export default function UserManagement() {
                                 const opening = openRoleMenuId !== u.id;
                                 if (opening) {
                                   setEditingRoleValue((u.role || '').toString().toUpperCase());
+                                  setEditingFakePhoneValue(u.fakePhone ?? u.phone ?? '');
                                   setOpenRoleMenuId(u.id);
                                 } else {
                                   setEditingRoleValue(null);
+                                  setEditingFakePhoneValue(null);
                                   setOpenRoleMenuId(null);
                                 }
                               }}

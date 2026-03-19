@@ -732,6 +732,24 @@ export async function deleteAdminUser(id: string) {
   return res.json();
 }
 
+// ADMIN: Update user (admin-only) - updates dealer profile fields like `fakePhone`/`phone`
+export async function updateAdminUser(id: string, data: any) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/admin/users/${id}`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify(data),
+  });
+
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(txt || `Failed to update user (${res.status})`);
+  }
+
+  return res.json();
+}
+
 // ADMIN: Change user role and migrate record between users/dealers as needed
 export async function changeAdminUserRole(id: string, role: string) {
   const headers = await getAuthHeaders();

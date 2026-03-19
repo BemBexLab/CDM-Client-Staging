@@ -24,8 +24,24 @@ export class AdminController {
     const dealers = await this.dealerService.findAll();
     const users = await this.usersService.findAll();
 
-    const mappedDealers = dealers.map(u => ({ id: u.id, name: u.name, email: u.email, role: u.role, createdAt: u.createdAt }));
-    const mappedUsers = users.map(u => ({ id: u.id, name: u.name, email: u.email, role: u.role, createdAt: u.createdAt }));
+    const mappedDealers = dealers.map(u => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      phone: u.phone ?? null,
+      fakePhone: (u as any).fakePhone ?? null,
+      role: u.role,
+      createdAt: u.createdAt,
+    }));
+
+    const mappedUsers = users.map(u => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      phone: u.phone ?? null,
+      role: u.role,
+      createdAt: u.createdAt,
+    }));
 
     // Combine both lists — dealers (sellers) first, then other users
     return [...mappedDealers, ...mappedUsers];
@@ -151,5 +167,22 @@ export class AdminController {
       }
       throw new NotFoundException('User not found');
     }
+  }
+
+  // PATCH /admin/users/:id -> update dealer fields (fakePhone/phone) (admin-only)
+  @Patch('users/:id')
+  @HttpCode(200)
+  async updateUser(@Param('id') id: string, @Body() body: any) {
+    // Try updating dealer profile fields if dealer exists
+    let dealer: any = null;
+    try { dealer = await this.dealerService.findById(id); } catch (e) { dealer = null; }
+    if (dealer) {
+      const updateData: any = {};
+      if (body.fakePhone !== undefined) updateData.fakePhone = body.fakePhone;
+      if (body.phone !== undefined) updateData.phone = body.phone;
+      await this.dealerService.updateProfile(id, updateData);
+      return { ok: true };
+    }
+    throw new NotFoundException('User not found');
   }
 }
