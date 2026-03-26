@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { MapPinIcon, XMarkIcon } from "@heroicons/react/24/solid";
 import CarCardGrid from "@/app/AllCars/components/CarCards/CarCards"; // <-- import your card grid component here!
@@ -120,8 +120,14 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
     setFilteredCount(c);
   }, []);
 
+  const headingRef = useRef<HTMLDivElement>(null);
+
   const handlePaginationChange = useCallback((data: { currentPage: number; itemsPerPage: number; totalCount: number; startIndex: number; endIndex: number }) => {
     setPaginationData(data);
+    // Scroll to heading section when pagination changes
+    if (headingRef.current) {
+      headingRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }, []);
   const [bodyFilterOpen, setBodyFilterOpen] = useState<boolean>(initBodyFilterOpen);
   const [bodyTypes, setBodyTypes] = useState<string[]>(initBodyTypesArr);
@@ -688,7 +694,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
       {/* Main Content */}
       <div className="flex-1 p-2 md:p-6 w-full">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 md:mb-6 gap-2">
+        <div ref={headingRef} className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 md:mb-6 gap-2">
           <div>
             <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-1 md:mb-2">
               A trusted marketplace for quality vehicles.
