@@ -4,7 +4,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect, useMemo } from "react";
-import { HeartIcon } from "@heroicons/react/24/outline";
+import { FaHeart, FaPhone, FaMapMarkerAlt, FaEnvelope } from "react-icons/fa";
+import { FiMoreHorizontal } from "react-icons/fi";
 import { fetchAllListings /* or add fetchDealerListings */ } from "@/lib/api";
 import LeadForm from "../../AllCars/components/CarCards/LeadForm";
 
@@ -84,6 +85,11 @@ type CarListing = {
   safety: string[];
   options: string[];
   location: string;
+  latitude?: number;
+  longitude?: number;
+  locationCity?: string | null;
+  locationState?: string | null;
+  locationCountry?: string | null;
   images?: (string | VehicleImage)[]; // ✅ Support both old and new formats
   isFavorited?: boolean;
   deal: string;
@@ -132,6 +138,29 @@ export default function DealerListings({ dealerId }: Props) {
   const [showPopup, setShowPopup] = useState(false);
   const [selectedListingId, setSelectedListingId] = useState<string>("");
   const [selectedDealerId, setSelectedDealerId] = useState<string>("");
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
+  const [togglingFavorite, setTogglingFavorite] = useState<string | null>(null);
+
+  // Truncate title to a maximum of 28 characters (including ellipsis)
+  const truncateTitle = (c: CarListing) => {
+    const title = `${c.year} ${c.make} ${c.model}`;
+    const MAX = 28;
+    if (!title) return "";
+    if (title.length <= MAX) return title;
+    return title.slice(0, MAX - 3) + "...";
+  };
+
+  // Format location from listing fields (prefer DB fields: locationCity/state/country)
+  const formatLocation = (c: CarListing) => {
+    const parts: string[] = [];
+    if (c.locationCity) parts.push(c.locationCity);
+    if (c.locationState) parts.push(c.locationState);
+    if (c.locationCountry) parts.push(c.locationCountry);
+    if (parts.length) return parts.join(', ');
+    if (c.latitude !== undefined && c.longitude !== undefined) return `${c.latitude.toFixed(3)}, ${c.longitude.toFixed(3)}`;
+    if (c.location) return c.location;
+    return 'Unknown location';
+  };
 
   // Fetch live listings from backend API (all, then filter by dealer if provided)
   useEffect(() => {
@@ -246,27 +275,20 @@ export default function DealerListings({ dealerId }: Props) {
 
   return (
     <div className="w-full max-w-7xl mx-auto flex flex-col items-center my-12">
+      <style>{`.car-grid-responsive { } @media (min-width: 1700px) { .car-grid-responsive { grid-template-columns: repeat(4, minmax(0,1fr)) !important; } }`}</style>
       {/* Card Grid */}
-      <div
-        className="grid 
-        grid-cols-1 
-        sm:grid-cols-1
-        md:grid-cols-2
-        lg:grid-cols-3 
-        xl:grid-cols-4 
-        gap-6
-        place-items-center
-        w-full"
-      >
+      <div className="grid car-grid-responsive grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 place-items-center w-full">
         {paginatedCars.map((car) => {
-          // ✅ NEW: Extract imageUrl from first image
+          // Extract imageUrl from first image
           const firstImage = car.images?.[0];
-          const img0 = firstImage
+          const imageUrl = firstImage
             ? typeof firstImage === 'string'
               ? firstImage
               : firstImage.imageUrl
             : "/placeholder.svg";
 
+          const estMonthly = car.price ? Math.round(car.price / 40) : 0;
+          const FAKE_DEALER_DISPLAY = '(833) 726-1126';
 
           return (
             <Link
@@ -275,92 +297,119 @@ export default function DealerListings({ dealerId }: Props) {
               className="block group"
               prefetch={false}
             >
-              <div className="w-[280px] h-auto bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg transition-shadow flex flex-col">
-                {/* Image */}
-                <div className="relative mt-4 px-2">
+              <div className="w-[290px] h-[420px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col">
+                {/* Image Section */}
+                <div className="relative mt-2 px-2">
                   <Image
-                    src={img0}
+                    src={imageUrl}
                     alt={`${car.year} ${car.make} ${car.model}`}
                     width={400}
-                    height={150}
-                    className="w-full h-[150px] object-cover rounded-lg"
+                    height={180}
+                    className="w-full h-[180px] object-cover rounded-xl"
                     priority
                   />
+                  <div className="absolute left-3 top-3 bg-white/90 text-xs text-gray-600 px-3 py-1 rounded-full flex items-center gap-1">
+                    <FaMapMarkerAlt className="text-gray-500 h-4 w-4" /> {formatLocation(car)}
+                  </div>
                   <button
-                    aria-label="favorite"
-                    className="absolute top-3 right-3 p-2 bg-white rounded-full shadow-sm hover:bg-gray-50"
+                    type="button"
+                    className={`absolute top-3 right-3 p-2 bg-white rounded-full shadow-md hover:shadow-lg hover:scale-110 active:scale-95 transition-all duration-200 group/heart ${togglingFavorite === car.id ? 'cursor-wait' : 'cursor-pointer'}`}
+                    aria-label="Toggle favorite"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+
+                      const listingId = car.id;
+                      if (togglingFavorite === listingId) return;
+                      setTogglingFavorite(listingId);
+
+                      const isFav = favoriteIds.has(listingId);
+                      setFavoriteIds((prev) => {
+                        const copy = new Set(prev);
+                        if (isFav) copy.delete(listingId);
+                        else copy.add(listingId);
+                        return copy;
+                      });
+
+                      setTimeout(() => setTogglingFavorite(null), 300);
+                    }}
                   >
-                    <HeartIcon className="h-5 w-5 text-gray-400" />
+                    <FaHeart
+                      className={`h-5 w-5 transition-all duration-200 ${
+                        favoriteIds.has(car.id)
+                          ? 'text-red-500 drop-shadow-sm'
+                          : 'text-gray-400 group-hover/heart:text-red-300'
+                      }`}
+                    />
                   </button>
                 </div>
 
                 {/* Content */}
-                <div className="p-4 flex flex-col flex-grow">
-                  {car.sponsored && (
-                    <p className="text-xs text-black mb-2">{car.sponsored}</p>
-                  )}
+                <div className="p-4 flex flex-col grow justify-between">
+                  <div>
+                    <h3 className="font-bold text-gray-900 mb-2 text-base">
+                      {truncateTitle(car)}
+                    </h3>
 
-                  <h3 className="font-bold text-gray-900 mb-2 text-base">
-                    {car.year} {car.make} {car.model}
-                  </h3>
-
-                  <div className="mb-3">
-                    <div className="flex flex-col gap-0.5">
-                      <div className="flex justify-between items-baseline">
-                        <span className="text-[18px] text-black font-medium leading-tight">
-                          {car.mileage}
-                        </span>
-                        <span className="text-[24px] font-bold text-[#7800B0] leading-tight">
-                          ${car.price.toLocaleString()}
-                        </span>
+                    <div className="flex items-start justify-between">
+                      <div className="text-sm text-gray-700">
+                        <div className="font-medium">{car.mileage}</div>
+                        <div className="text-xs text-gray-500 mt-1">{car.engine ?? "Engine info"}</div>
                       </div>
-                      <div className="flex justify-between items-baseline mt-1">
-                        <span className="text-[15px] text-black font-normal">
-                          {car.engine}
-                        </span>
-                        {/* <span className="text-[15px] text-black font-normal leading-tight">
-                          Est. {car.originalPrice}
-                        </span> */}
+
+                      <div className="text-right">
+                        <div className="text-xl font-bold text-[#7800B0]">{'$' + new Intl.NumberFormat('en-US').format(car.price ?? 0)}</div>
+                        <div className="text-xs text-gray-500">Est. ${estMonthly.toLocaleString()}/mo</div>
                       </div>
                     </div>
                   </div>
 
-                  {/* <div className="flex justify-end mb-3">
-                    <div className="flex items-center gap-1">
-                      <Image src={dealIcon} alt={car.deal} width={18} height={18} />
-                      <span className="text-sm font-semibold text-black">
-                        {car.deal}
-                      </span>
-                    </div>
-                  </div> */}
-
-                  {car.features && (
-                    <p className="text-[15px] text-gray-600 mb-4">{car.features}</p>
-                  )}
-
-                  <div className="flex gap-6 mb-3 flex-col sm:flex-row">
+                  <div className="mt-4 flex items-center justify-between gap-4">
                     <button
+                      type="button"
                       onClick={(e) => {
+                        e.stopPropagation();
                         e.preventDefault();
                         setSelectedListingId(car.id);
                         setSelectedDealerId(car.dealerId);
                         setShowPopup(true);
                       }}
-                      className="flex-1 bg-[#7800B0] text-white py-2 px-4 rounded-full text-sm font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors"
+                      className="bg-[#7800B0] text-white py-2 px-2 rounded-full text-xs font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors"
                     >
-                      Request info
+                      Check Availability
                     </button>
+
+                    <a
+                      href={`tel:${FAKE_DEALER_DISPLAY.replace(/[^0-9+]/g, '')}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="flex items-center gap-2 text-xs text-gray-800"
+                    >
+                      <FaPhone className="text-[#7800B0] h-4 w-4" />
+                      {FAKE_DEALER_DISPLAY}
+                    </a>
                   </div>
                 </div>
 
-                {/* <div className="bg-[#EFE3F5] px-5 py-2 flex items-center justify-between rounded-b-2xl">
-                  <span className="text-[15px] text-black">{car.location}</span>
-                  <span className="flex gap-1 items-center">
-                    <span className="w-2 h-2 bg-[#7800B0] rounded-full inline-block" />
-                    <span className="w-2 h-2 bg-[#7800B0] rounded-full inline-block" />
-                    <span className="w-2 h-2 bg-[#7800B0] rounded-full inline-block" />
-                  </span>
-                </div> */}
+                {/* Footer */}
+                <div className="px-4 py-3 bg-[#F7EBFF] rounded-b-2xl flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sm text-gray-700">
+                    <FaEnvelope className="text-gray-500 h-4 w-4" />
+                    {car.dealer?.email ? (
+                      <a
+                        href={`mailto:${car.dealer.email}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="font-medium text-gray-800 hover:underline"
+                      >
+                        {car.dealer.email}
+                      </a>
+                    ) : (
+                      <span className="font-medium text-gray-800">Not provided</span>
+                    )}
+                  </div>
+                  <button onClick={(e) => { e.stopPropagation(); e.preventDefault(); }} className="p-2 rounded-full hover:bg-[#eee]">
+                    <FiMoreHorizontal />
+                  </button>
+                </div>
               </div>
             </Link>
           );
