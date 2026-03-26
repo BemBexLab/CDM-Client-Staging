@@ -1515,92 +1515,70 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
           </div>
           <ServicesSection />
           {/* Dealer Section */}
-          <div className="mt-16 text-sm text-black">
-            <h2 className="font-semibold text-2xl mb-6">Dealer</h2>
-            <div className="flex items-center gap-4">
-              <Image src={dealerImage} alt="Dealer Logo" width={170} height={170} className="object-contain" />
-              <div className="border-l-1 border-gray-300 px-7">
-                <h3 className="font-semibold text-[18px] mb-1">{dealerName}</h3>
-                {/* <p className="text-green-600 text-[15px] font-semibold mb-5">
-                  Open <span className="text-black">· Closes at 7:00 PM</span>
-                </p> */}
-                {/* <p className="text-[16px] font-medium mt-1 flex items-center gap-1 mb-3 underline">
-                  <IoMdCall size={25} className="text-[#7800B0]" />
-                  {dealerFakePhone ? (
-                    <a href={`tel:${dealerFakePhone}`} className="text-[#7800B0] font-semibold">{dealerPhone}</a>
-                  ) : (
-                    <span className="text-gray-600">N/A</span>
-                  )}
-                </p> */}
-                <p className="text-[15px] font-medium mt-1 flex items-center gap-1 mb-3">
-                  <IoMdCall size={25} className="text-[#7800B0]" />
-                  {dealerFakePhone ? (
-                    <a href={`tel:${dealerFakePhone}`} className="text-[#7800B0] font-semibold">{dealerFakePhone}</a>
-                  ) : (
-                    <span className="text-gray-600">No public phone</span>
-                  )}
-                </p>
-                <p className="text-[16px] font-medium flex items-center gap-1 underline mb-5">
-                  <FaLocationDot size={22} className="text-[#7800B0]" />
-                  <a
-                    href={`https://maps.google.com/?q=${encodeURIComponent(dealerLocation)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#7800B0] font-semibold"
-                  >
-                    {dealerLocation}
-                  </a>
-                </p>
-                <div className="space-y-4 mt-2">
-                  {dealerId && (
-                    <Link
-                      href={`/dealer-profile/${dealerId}`}
-                      className="flex items-center gap-1 text-[#7800B0] underline text-[15px] font-semibold"
-                    >
-                      View Profile <VscLinkExternal className="text-[#7800B0]" />
-                    </Link>
-                  )}
-                  {/* <a href="#" className="flex items-center gap-1 text-[#7800B0] underline text-[15px] font-semibold">
-                  Dealer website <VscLinkExternal className="text-[#7800B0]" />
-                </a> */}
-                </div>
-              </div>
-            </div>
+<div className="mt-16 text-sm text-black">
+  <h2 className="font-semibold text-2xl mb-6">Dealer</h2>
 
-            {/* Dealer Reviews */}
-            {/* <div className="pt-4 flex items-center justify-between">
-            <h3 className="font-semibold text-2xl mb-2">Dealer Reviews</h3>
-            <div className="flex items-center gap-2 text-[#7800B0]">
-              <span className="text-lg font-bold">★</span>
-              <span className="text-[20px] font-semibold text-black">4.7</span>
-              <a href="#" className="text-[15px] font-semibold text-[#7800B0] underline">(128 reviews)</a>
-            </div>
-          </div> */}
+  <div className="flex items-start gap-5">
+    
+    {/* Dealer Logo */}
+    <Image
+      src={dealerImage}
+      alt="Dealer Logo"
+      width={140}
+      height={140}
+      className="object-contain"
+    />
 
-            {/* Dealer Description */}
-            {/* <div className="pt-12 space-y-1">
-            <h3 className="font-semibold text-2xl mb-6">Dealer’s Description</h3>
-            <p className="text-[#7800B0] text-[18px] font-semibold">Additional Information</p>
-            <p className="text-[15px] text-gray-800">
-              4 Cylinder Engine, ABS, 4-Wheel Disc Brakes, A/C, A/T, Adaptive Cruise Control, Adjustable Steering Wheel, Security System, All Wheel Drive, Aluminum Wheels, AM/FM Stereo, Automatic Headlights, Auxiliary Audio Input, Back-Up Camera, Blind Spot Monitor, Brake Assist, Bucket Seats, Cargo Shade, Child Safety Locks, Climate...
-            </p>
-            <button className="mt-2 text-sm text-white bg-[#7800B0] font-semibold border border-[#7800B0] px-8 py-2 rounded-full hover:text-[#7800B0] hover:bg-transparent">
-              Show full description
-            </button>
-          </div> */}
+    {/* Dealer Info */}
+    <div className="border-l border-gray-300 pl-6 flex-1">
+      
+      {/* Name */}
+      <h3 className="font-semibold text-lg mb-3">
+        {dealerName}
+      </h3>
 
-            {/* Disclaimer */}
-            {/* <div className="pt-12 space-y-1">
-            <h3 className="font-semibold text-2xl mb-6">Dealer’s Disclaimer</h3>
-            <p className="text-[13px] text-gray-800">
-              The advertised prices are cash prices that do not require financing and trade in.
-            </p>
-            <p className="text-[#7800B0] text-[20px] font-semibold">Additional Information</p>
-            <button className="mt-2 text-sm text-[#7800B0] bg-transparent font-semibold border border-[#7800B0] px-8 py-2 rounded-full hover:text-white hover:bg-[#7800B0]">
-              Show all reviews
-            </button>
-          </div> */}
-          </div>
+      {/* Phone */}
+      <p className="text-[15px] flex items-center gap-2 mb-2">
+        <IoMdCall size={20} className="text-[#7800B0]" />
+        {dealerFakePhone ? (
+          <a
+            href={`tel:${dealerFakePhone}`}
+            className="text-[#7800B0] font-medium hover:underline"
+          >
+            {dealerFakePhone}
+          </a>
+        ) : (
+          <span className="text-gray-500">No public phone</span>
+        )}
+      </p>
+
+      {/* Location */}
+      <p className="text-[15px] flex items-center gap-2 mb-4">
+        <FaLocationDot size={18} className="text-[#7800B0]" />
+        <a
+          href={`https://maps.google.com/?q=${encodeURIComponent(dealerLocation)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#7800B0] font-medium hover:underline"
+        >
+          {dealerLocation}
+        </a>
+      </p>
+
+      {/* Profile Link */}
+      {dealerId && (
+        <Link
+          href={`/dealer-profile/${dealerId}`}
+          className="inline-flex items-center gap-1 text-white bg-[#7800B0] p-2 rounded-lg hover:text-[#7800B0] hover:bg-white border border-[#7800B0] transition duration-300 text-sm font-medium"
+        >
+          View Profile
+          <VscLinkExternal />
+        </Link>
+      )}
+
+    </div>
+  </div>
+</div>
         </div>
 
         {/* Right Section - Contact Form */}
