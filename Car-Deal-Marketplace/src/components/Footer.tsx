@@ -66,7 +66,7 @@ export default function Footer() {
                 <li>Investor relations</li>
                 <li>Price Trends</li>
                 <li>Blog</li>
-                <li>Careers</li>
+                <li>Career</li>
                 <li>Advertise with us</li>
               </ul>
             </div>
