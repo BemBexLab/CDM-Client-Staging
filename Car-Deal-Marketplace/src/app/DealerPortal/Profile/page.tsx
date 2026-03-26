@@ -429,7 +429,7 @@ const Profile = () => {
                                     </div>
                                 )}
 
-                                {/* EDIT / DELETE buttons placed outside the circle to avoid overflow clipping */}
+                                {/* EDI / DELETE buttons placed outside the circle to avoid overflow clipping */}
                                 {!isImageEditing && (
                                     <button type="button" onClick={() => { setIsImageEditing(true); fileInputRef.current?.click(); }} aria-label="Edit profile photo" className="absolute -right-4 -bottom-4 bg-white p-1.5 rounded-full shadow text-[#7800B0] border border-gray-100 z-20">
                                         <FiEdit2 className="w-4 h-4" />
