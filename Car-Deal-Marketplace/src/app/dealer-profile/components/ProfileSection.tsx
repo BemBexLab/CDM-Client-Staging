@@ -159,31 +159,7 @@ export default function ProfileSection({
               )}
 
               {/* Bio */}
-              {showData ? (
-                <>
-                  <p className="text-gray-600 leading-relaxed">{description ?? bio}</p>
-
-                  {/* Debug helper: show raw incoming props when key fields are missing */}
-                  {(!description || !(fakePhone || fake_phone || phone)) && (
-                    <details className="mt-3 bg-gray-50 border border-gray-100 p-3 rounded text-xs text-gray-600">
-                      <summary className="cursor-pointer font-medium text-gray-700">Debug: show received dealer data</summary>
-                      <pre className="mt-2 whitespace-pre-wrap">{JSON.stringify({ name, phone, fakePhone, fake_phone, description, address, email, profileImage, profile_picture }, null, 2)}</pre>
-                    </details>
-                  )}
-                </>
-              ) : (
-                <div className="space-y-2">
-                  <div className="h-4 w-full max-w-[38rem] rounded bg-gray-200 animate-pulse">
-                    {skeletonText}
-                  </div>
-                  <div className="h-4 w-5/6 rounded bg-gray-200 animate-pulse">
-                    {skeletonText}
-                  </div>
-                  <div className="h-4 w-4/6 rounded bg-gray-200 animate-pulse">
-                    {skeletonText}
-                  </div>
-                </div>
-              )}
+              
 
               {/* Contact */}
               <div className="space-y-2">
