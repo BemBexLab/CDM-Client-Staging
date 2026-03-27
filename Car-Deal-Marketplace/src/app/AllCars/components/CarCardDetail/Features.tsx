@@ -1028,7 +1028,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
     setSending(true);
     try {
       await createLead({
-        email: contactEmail,
+        email: contactEmail.trim(),
         phone: contactPhone || undefined,
         name: contactName || undefined,
         postCode: contactPostcode || undefined,
@@ -1043,7 +1043,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            to: contactEmail,
+            to: contactEmail.trim(),
             name: contactName,
             phone: contactPhone,
             postcode: contactPostcode,
@@ -1061,7 +1061,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
         const exteriorColor = (car as any).exteriorColor || (car as any).exterior_color;
         const hubspotPayload = {
           properties: {
-            email: contactEmail || undefined,
+            email: contactEmail.trim() || undefined,
             phone: contactPhone || undefined,
             firstname: contactName || undefined,
             lastname: "",
@@ -1120,7 +1120,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
     setModalSending(true);
     try {
       await createLead({
-        email: modalEmail,
+        email: modalEmail.trim(),
         phone: modalPhone || undefined,
         name: modalName || undefined,
         postCode: modalPostcode || undefined,
@@ -1134,7 +1134,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            to: modalEmail,
+            to: modalEmail.trim(),
             name: modalName,
             phone: modalPhone,
             postcode: modalPostcode,
@@ -1152,7 +1152,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
         const exteriorColor = (car as any).exteriorColor || (car as any).exterior_color;
         const hubspotPayload = {
           properties: {
-            email: modalEmail || undefined,
+            email: modalEmail.trim() || undefined,
             phone: modalPhone || undefined,
             firstname: modalName || undefined,
             lastname: "",

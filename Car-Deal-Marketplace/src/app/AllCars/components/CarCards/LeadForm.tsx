@@ -50,14 +50,14 @@ const LeadForm = ({ listingId, dealerId, onClose }: { listingId: string, dealerI
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await createLead({ email, phone, name, listingId, dealerId, postCode: postcode, message });
+      await createLead({ email: email.trim(), phone, name, listingId, dealerId, postCode: postcode, message });
 
       // trigger email send (non-blocking) — include both keys to be compatible with different endpoints
       fetch('/api/send-lead-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          to: email,
+          to: email.trim(),
           name,
           phone,
           postcode,
@@ -73,7 +73,7 @@ const LeadForm = ({ listingId, dealerId, onClose }: { listingId: string, dealerI
         const exteriorColor = listing.exteriorColor || listing.exterior_color;
         const hubspotPayload = {
           properties: {
-            email: email || undefined,
+            email: email.trim() || undefined,
             phone: phone || undefined,
             firstname: name || undefined,
             lastname: "",
