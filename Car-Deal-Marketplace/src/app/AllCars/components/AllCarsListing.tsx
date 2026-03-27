@@ -354,18 +354,70 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
   // Apply location filter: geocode zip and store coords (or clear for nationwide)
   const handleLocationApply = async (zip: string, radius: number | 'nationwide') => {
-    setAppliedZip(zip || null);
-    setAppliedRadius(radius ?? null);
-
-    if (radius === 'nationwide' || !zip) {
+    // If only nationwide selected with no ZIP input, clear filters and show all US listings
+    if (!zip && radius === 'nationwide') {
+      setAppliedZip(null);
+      setAppliedRadius(null);
       setAppliedLocationCoords(null);
-      // Clear header label when sidebar clears or sets nationwide
       setUserLocationLabel(null);
-      // trigger search to refresh results
       handleSearch();
       return;
     }
 
+    // If nationwide is selected, validate that ZIP is in USA
+    if (radius === 'nationwide' && zip) {
+      setGettingLocation(true);
+      try {
+        const coords = await fetchCoordinatesFromZip(zip);
+        if (!coords) {
+          // Invalid ZIP - clear location filters
+          setAppliedZip(null);
+          setAppliedRadius(null);
+          setAppliedLocationCoords(null);
+          setUserLocationLabel(null);
+          handleSearch();
+          setGettingLocation(false);
+          return;
+        }
+
+        // Verify it's a US location by reverse geocoding
+        const geo = await reverseGeocode(coords.latitude, coords.longitude);
+        if (!geo || geo.country?.toLowerCase() !== 'united states') {
+          // Non-US location - clear location filters
+          setAppliedZip(null);
+          setAppliedRadius(null);
+          setAppliedLocationCoords(null);
+          setUserLocationLabel(null);
+          handleSearch();
+          setGettingLocation(false);
+          return;
+        }
+
+        // Valid US ZIP - clear location coords for nationwide search (no distance-based filtering)
+        setAppliedZip(null);
+        setAppliedRadius(null);
+        setAppliedLocationCoords(null);
+        setUserLocationLabel(`${zip} - Nationwide`);
+        handleSearch();
+      } catch (e) {
+        console.error('Error validating nationwide ZIP', e);
+        // On error, clear location filters
+        setAppliedZip(null);
+        setAppliedRadius(null);
+        setAppliedLocationCoords(null);
+        setUserLocationLabel(null);
+        handleSearch();
+      } finally {
+        setGettingLocation(false);
+      }
+      return;
+    }
+
+    // Regular distance-based filter (10, 25, 50, 100 miles)
+    setAppliedZip(zip || null);
+    setAppliedRadius(radius ?? null);
+
+    // Regular distance-based filter (10, 25, 50, 100 miles)
     setGettingLocation(true);
     try {
       const coords = await fetchCoordinatesFromZip(zip);
@@ -462,9 +514,8 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
       const lon = pos.coords.longitude;
 
       const geo = await reverseGeocode(lat, lon);
-      const postcode = geo?.postcode ?? null;
 
-      // Build a human-friendly label from available address components (prefer street/house info over postcode)
+      // Build a human-friendly label from available address components
       const parts: string[] = [];
       if (geo?.house_number && geo?.road) parts.push(`${geo.house_number} ${geo.road}`);
       else if (geo?.road) parts.push(geo.road);
@@ -473,13 +524,28 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
       const locality = geo?.city ?? geo?.town ?? geo?.village ?? geo?.county;
       if (locality) parts.push(locality);
       if (geo?.state) parts.push(geo.state);
-      if (geo?.country) parts.push(geo.country);
 
-      const label = parts.filter(Boolean).slice(0, 4).join(', ') || postcode || `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
-      setUserLocationLabel(label);
+      const locationLabel = parts.filter(Boolean).join(', ');
+      const zipCode = geo?.postcode || null;
 
-      // Apply a default 50-mile radius and set coords so grid can filter
-      setAppliedZip(postcode);
+      // If no ZIP code detected, show alert
+      if (!zipCode) {
+        alert('Could not detect ZIP code from your location. Please enter manually in the Location filter.');
+        setGettingLocation(false);
+        return;
+      }
+
+      // Validate ZIP format (5 digits, optionally with +4)
+      const US_ZIP_REGEX = /^\d{5}(-\d{4})?$/;
+      if (!US_ZIP_REGEX.test(zipCode)) {
+        alert('Your location appears to be outside the United States. Please enter a US ZIP code manually.');
+        setGettingLocation(false);
+        return;
+      }
+
+      // Set location with automatically detected ZIP
+      setUserLocationLabel(`${locationLabel} (${zipCode})`);
+      setAppliedZip(zipCode);
       setAppliedRadius(50);
       setAppliedLocationCoords({ latitude: lat, longitude: lon, radiusMiles: 50 });
 

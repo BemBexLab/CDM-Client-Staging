@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   FaStar,
   FaMapMarkerAlt,
@@ -49,12 +49,99 @@ export default function ProfileSection({
   }
   const [liked, setLiked] = useState(false);
   const [showImageModal, setShowImageModal] = useState(false);
+  const [readMore, setReadMore] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [showShareDialog, setShowShareDialog] = useState(false);
+  const shareButtonRef = useRef<HTMLButtonElement | null>(null);
+  const shareDialogRef = useRef<HTMLDivElement | null>(null);
+  const [pageUrl, setPageUrl] = useState("");
 
   // Static placeholders (used as fallbacks)
   const location = address || "Street 3, Arizona";
   const rating = 5.0;
   const bio =
     "Creative designer passionate about user experience and modern aesthetics. Always exploring new design trends.";
+
+  const currentPhone = (fakePhone || fake_phone || phone) || "";
+
+  const handleCopyPhone = async () => {
+    if (!currentPhone || typeof navigator === "undefined" || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(currentPhone);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch (e) {
+      // ignore
+    }
+  };
+
+  const handleShare = async () => {
+    if (typeof window === "undefined") return;
+    const shareData = {
+      title: name || "Dealer",
+      text: `${name || "Dealer"} on Car Deal Marketplace`,
+      url: window.location.href,
+    };
+    try {
+      // prefer native share
+      // @ts-ignore
+      if (navigator && (navigator as any).share) {
+        // @ts-ignore
+        await navigator.share(shareData);
+        return;
+      }
+      if (navigator && navigator.clipboard) {
+        await navigator.clipboard.writeText(shareData.url || "");
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      }
+    } catch (e) {
+      // ignore
+    }
+  };
+
+  const handleCopyPageLink = async () => {
+    if (!pageUrl || typeof navigator === "undefined" || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(pageUrl);
+      setCopied(true);
+      // show quick alert to the user
+      if (typeof window !== "undefined") window.alert("Link copied to clipboard");
+      setTimeout(() => setCopied(false), 1800);
+    } catch (e) {
+      // ignore
+    }
+  };
+
+  // set page url after mount to avoid hydration mismatch and provide stable value
+  useEffect(() => {
+    if (typeof window !== "undefined") setPageUrl(window.location.href);
+  }, []);
+
+  // close share dialog on outside click or ESC
+  useEffect(() => {
+    if (!showShareDialog) return;
+    const onDocClick = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (
+        shareDialogRef.current &&
+        !shareDialogRef.current.contains(target) &&
+        shareButtonRef.current &&
+        !shareButtonRef.current.contains(target)
+      ) {
+        setShowShareDialog(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowShareDialog(false);
+    };
+    document.addEventListener("click", onDocClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("click", onDocClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [showShareDialog]);
 
   const renderStars = (r: number) =>
     Array.from({ length: 5 }, (_, i) => (
@@ -91,8 +178,8 @@ export default function ProfileSection({
               <div className="relative group">
                 <div
                   onClick={() => showData && setShowImageModal(true)}
-                  className={`w-34 h-34 rounded-full  border-[#7800B0] shadow-lg overflow-hidden bg-gray-100 transition-transform duration-300 ${isLoading ? "animate-pulse cursor-default" : "cursor-pointer"
-                    }`}
+                  className={`w-36 h-36 md:w-40 md:h-40 rounded-full overflow-hidden bg-gray-100 shadow-lg transition-transform duration-300 ${isLoading ? "animate-pulse cursor-default" : "cursor-pointer hover:scale-105"
+                    } ring-4 ring-offset-2 ring-white`}
                 >
                   {showData ? (
                     <img
@@ -120,35 +207,68 @@ export default function ProfileSection({
                     </div>
                   )}
                 </div>
+                <div className="flex items-center gap-2">
+                  <div className="relative">
+                    <button
+                      onClick={handleCopyPageLink}
+                      disabled={!showData}
+                      aria-label="Copy page link"
+                      className={`p-2 border border-gray-200 rounded-lg transition-all duration-150 ${!showData ? "opacity-50 cursor-not-allowed" : "hover:bg-gray-50"
+                        }`}
+                    >
+                      <FaShareAlt className="w-4 h-4 text-gray-600" />
+                    </button>
 
-                {/* <div className="flex items-center gap-2">
+                    {showShareDialog && (
+                      <div className="absolute mt-2 bg-white rounded-md shadow-lg p-3 z-50 left-2 right-2 sm:right-0 sm:left-auto sm:w-64">
+                        <div className="text-xs text-gray-600 mb-2">Page link</div>
+                        <div className="flex items-center gap-2">
+                          <input
+                            readOnly
+                            value={typeof window !== 'undefined' ? window.location.href : ''}
+                            className="flex-1 text-xs text-gray-800 bg-gray-50 border border-gray-200 rounded px-2 py-1"
+                          />
+                          <button
+                            onClick={handleCopyPageLink}
+                            className="px-2 py-1 bg-[#7800B0] text-white text-xs rounded"
+                          >
+                            Copy
+                          </button>
+                        </div>
+                        {copied && <div className="mt-2 text-xs text-green-600">Copied</div>}
+                      </div>
+                    )}
+                  </div>
+
                   <button
-                    disabled={!showData}
-                    onClick={() => setLiked((v) => !v)}
-                    className={`p-2 border border-gray-300 rounded-lg transition-all duration-200 ${!showData ? "opacity-50 cursor-not-allowed" : "hover:bg-gray-50"
+                    onClick={() => {
+                      if (!showData) return;
+                      if (email) window.location.href = `mailto:${email}`;
+                    }}
+                    disabled={!showData || !email}
+                    aria-label="Email dealer"
+                    className={`p-2 border border-gray-200 rounded-lg transition-all duration-150 ${!showData ? "opacity-50 cursor-not-allowed" : "hover:bg-gray-50"
                       }`}
                   >
-                    <FaHeart
-                      className={`w-4 h-4 ${liked ? "text-red-600 fill-red-600" : "text-gray-600"}`}
-                    />
+                    <FaEnvelope className="w-4 h-4 text-gray-600" />
                   </button>
 
-                  <button
-                    disabled={!showData}
-                    className={`p-2 border border-gray-300 rounded-lg transition-all duration-200 ${!showData ? "opacity-50 cursor-not-allowed" : "hover:bg-gray-50"
-                      }`}
-                  >
-                    <FaCommentDots className="w-4 h-4 text-gray-600" />
-                  </button>
+
 
                   <button
-                    disabled={!showData}
-                    className={`p-2 border border-gray-300 rounded-lg transition-all duration-200 ${!showData ? "opacity-50 cursor-not-allowed" : "hover:bg-gray-50"
+                    onClick={() => {
+                      if (!showData || !currentPhone) return;
+                      // open phone dialer if available
+                      window.location.href = `tel:${currentPhone}`;
+                    }}
+                    disabled={!showData || !currentPhone}
+                    aria-label="Call dealer"
+                    className={`p-2 border border-gray-200 rounded-lg transition-all duration-150 ${!showData ? "opacity-50 cursor-not-allowed" : "hover:bg-gray-50"
                       }`}
                   >
-                    <FaShareAlt className="w-4 h-4 text-gray-600" />
+                    <FaPhone className="w-4 h-4 text-gray-600" />
                   </button>
-                </div> */}
+                </div>
               </div>
 
               {/* Error banner (non-blocking) */}
@@ -159,7 +279,29 @@ export default function ProfileSection({
               )}
 
               {/* Bio */}
-              
+              <div>
+                {showData ? (
+                  <p className="text-sm text-gray-700 max-w-2xl">
+                    {description
+                      ? readMore || description.length < 180
+                        ? description
+                        : `${description.slice(0, 180)}...`
+                      : bio}
+                  </p>
+                ) : (
+                  <div className="h-4 w-96 rounded bg-gray-200 animate-pulse" />
+                )}
+
+                {showData && description && description.length > 180 && (
+                  <button
+                    onClick={() => setReadMore((v) => !v)}
+                    className="mt-2 text-xs text-[#7800B0] font-medium"
+                  >
+                    {readMore ? "Show less" : "Read more"}
+                  </button>
+                )}
+              </div>
+
 
               {/* Contact */}
               <div className="space-y-2">
@@ -186,7 +328,18 @@ export default function ProfileSection({
                 <div className="flex items-center gap-2 text-sm text-gray-600">
                   <FaPhone className="w-4 h-4 text-[#7800B0]" />
                   {showData ? (
-                    <span>{(fakePhone || fake_phone || phone) || "—"}</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={handleCopyPhone}
+                        className="text-sm text-gray-800 hover:underline"
+                        aria-label="Copy phone number"
+                      >
+                        {(fakePhone || fake_phone || phone) || "—"}
+                      </button>
+                      {copied && (
+                        <span className="text-xs text-green-600">Copied</span>
+                      )}
+                    </div>
                   ) : (
                     <span className="h-4 w-32 rounded bg-gray-200 animate-pulse inline-block">
                       {skeletonText}
@@ -195,7 +348,6 @@ export default function ProfileSection({
                 </div>
               </div>
 
-              {/* Rating */}
               {/* <div className="flex items-center gap-3 pt-2">
                 {showData ? (
                   <>

@@ -157,7 +157,8 @@ export class ListingService {
         if (filters.minYear !== undefined) where.year.gte = filters.minYear;
         if (filters.maxYear !== undefined) where.year.lte = filters.maxYear;
       }
-      // Location filter (lat/lon/radius in miles) -> convert to bounding box to filter in DB
+      // Location filter (lat/lon/radius in miles) -> convert to bounding box to filter in DB first
+      let locationFilter: { lat: number; lon: number; radius: number } | null = null;
       if (
         filters.lat !== undefined &&
         filters.lon !== undefined &&
@@ -166,7 +167,9 @@ export class ListingService {
         const lat = Number(filters.lat);
         const lon = Number(filters.lon);
         const radius = Number(filters.radius);
-        // Approximate degrees per mile
+        locationFilter = { lat, lon, radius };
+
+        // Approximate degrees per mile for bounding box (initial filter)
         const degLat = radius / 69; // ~69 miles per degree latitude
         const minLat = lat - degLat;
         const maxLat = lat + degLat;
@@ -179,6 +182,21 @@ export class ListingService {
         where.longitude = { gte: minLon, lte: maxLon };
       }
     }
+
+    // Helper function to calculate distance between two coordinates (Haversine formula)
+    const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+      const R = 3959; // Earth's radius in miles
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLon = ((lon2 - lon1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos((lat1 * Math.PI) / 180) *
+        Math.cos((lat2 * Math.PI) / 180) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    };
 
     const [listings, total] = await Promise.all([
       this.prisma.listing.findMany({
@@ -202,21 +220,39 @@ export class ListingService {
           }
         },
         orderBy: { createdAt: 'desc' },
-        skip,
-        take: limit,
+        skip: 0, // Fetch all matching the bounding box first
+        take: 10000, // High limit to apply distance filter
       }),
       this.prisma.listing.count({
         where,
       }),
     ]);
 
+    // Apply precise distance filtering if location filter is active
+    let filteredListings = listings;
+    if (filters?.lat !== undefined && filters?.lon !== undefined && filters?.radius !== undefined) {
+      const lat = Number(filters.lat);
+      const lon = Number(filters.lon);
+      const radius = Number(filters.radius);
+
+      filteredListings = listings.filter(listing => {
+        if (!listing.latitude || !listing.longitude) return false;
+        const distance = calculateDistance(lat, lon, listing.latitude, listing.longitude);
+        return distance <= radius;
+      });
+    }
+
+    // Apply pagination after distance filtering
+    const paginatedListings = filteredListings.slice(skip, skip + limit);
+    const finalTotal = filteredListings.length;
+
     return {
-      data: listings,
+      data: paginatedListings,
       meta: {
-        total,
+        total: finalTotal,
         page,
         limit,
-        totalPages: Math.ceil(total / limit),
+        totalPages: Math.ceil(finalTotal / limit),
       },
     };
   }

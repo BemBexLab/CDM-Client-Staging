@@ -998,6 +998,9 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
   const dealerName = car.dealer?.name ?? "Unknown Dealer";
   const dealerPhone = car.dealer?.phone ?? "";
   const dealerFakePhone = (car.dealer?.fakePhone ?? (car.dealer as any)?.fake_phone) ?? "";
+  // Use fake/public phone when available, otherwise fallback to dealer phone
+  const dealerContactPhone = dealerFakePhone || dealerPhone || "";
+  const dealerTelHref = dealerContactPhone ? `tel:${dealerContactPhone.replace(/[^+\d]/g, "")}` : "";
   // Use an existing public SVG as a fallback to avoid Next.js image optimizer 400/404 errors
   // Accept both snake_case (from some endpoints) and camelCase (from listing responses)
   const dealerImage = car.dealer?.profile_picture ?? car.dealer?.profilePicture ?? "/default-avatar-profile-icon-social-media-user-image-gray-blank-silhouette-vector-illustration-305503988.webp";
@@ -1312,14 +1315,18 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
               See finance & trade-in options
             </button>
             <div className="flex flex-row items-center justify-center gap-12 mt-2 text-[15px] text-black text-center">
-              <a href="tel:+15168714408" className="flex items-center gap-2">
-                <MdOutlineCall className="text-black w-6 h-6" />
-                Call (516) 871-4408
-              </a>
-              <button className="flex items-center gap-2 text-black">
-                <BsChatLeftText className="text-black w-5 h-5" />
-                Chat
-              </button>
+              {dealerContactPhone ? (
+                <a href={dealerTelHref} className="flex items-center gap-2">
+                  <MdOutlineCall className="text-black w-6 h-6" />
+                  Call {dealerContactPhone}
+                </a>
+              ) : (
+                <span className="flex items-center gap-2 text-gray-500">
+                  <MdOutlineCall className="text-black w-6 h-6" />
+                  No public phone
+                </span>
+              )}
+              
             </div>
           </div>
 
@@ -1515,70 +1522,70 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
           </div>
           <ServicesSection />
           {/* Dealer Section */}
-<div className="mt-16 text-sm text-black">
-  <h2 className="font-semibold text-2xl mb-6">Dealer</h2>
+          <div className="mt-16 text-sm text-black">
+            <h2 className="font-semibold text-2xl mb-6">Dealer</h2>
 
-  <div className="flex items-start gap-5">
-    
-    {/* Dealer Logo */}
-    <Image
-      src={dealerImage}
-      alt="Dealer Logo"
-      width={140}
-      height={140}
-      className="object-contain"
-    />
+            <div className="flex items-start gap-5">
 
-    {/* Dealer Info */}
-    <div className="border-l border-gray-300 pl-6 flex-1">
-      
-      {/* Name */}
-      <h3 className="font-semibold text-lg mb-3">
-        {dealerName}
-      </h3>
+              {/* Dealer Logo */}
+              <Image
+                src={dealerImage}
+                alt="Dealer Logo"
+                width={140}
+                height={140}
+                className="object-contain"
+              />
 
-      {/* Phone */}
-      <p className="text-[15px] flex items-center gap-2 mb-2">
-        <IoMdCall size={20} className="text-[#7800B0]" />
-        {dealerFakePhone ? (
-          <a
-            href={`tel:${dealerFakePhone}`}
-            className="text-[#7800B0] font-medium hover:underline"
-          >
-            {dealerFakePhone}
-          </a>
-        ) : (
-          <span className="text-gray-500">No public phone</span>
-        )}
-      </p>
+              {/* Dealer Info */}
+              <div className="border-l border-gray-300 pl-6 flex-1">
 
-      {/* Location */}
-      <p className="text-[15px] flex items-center gap-2 mb-4">
-        <FaLocationDot size={18} className="text-[#7800B0]" />
-        <a
-          href={`https://maps.google.com/?q=${encodeURIComponent(dealerLocation)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[#7800B0] font-medium hover:underline"
-        >
-          {dealerLocation}
-        </a>
-      </p>
+                {/* Name */}
+                <h3 className="font-semibold text-lg mb-3">
+                  {dealerName}
+                </h3>
 
-      {/* Profile Link */}
-      {dealerId && (
-        <Link
-          href={`/dealer-profile/${dealerId}`}
-          className="inline-flex items-center gap-1 text-white bg-[#7800B0] p-2 rounded-lg hover:text-[#7800B0] hover:bg-white border border-[#7800B0] transition duration-300 text-sm font-medium"
-        >
-          View Profile
-          <VscLinkExternal />
-        </Link>
-      )}
+                {/* Phone */}
+                <p className="text-[15px] flex items-center gap-2 mb-2">
+                  <IoMdCall size={20} className="text-[#7800B0]" />
+                  {dealerFakePhone ? (
+                    <a
+                      href={`tel:${dealerFakePhone}`}
+                      className="text-[#7800B0] font-medium hover:underline"
+                    >
+                      {dealerFakePhone}
+                    </a>
+                  ) : (
+                    <span className="text-gray-500">No public phone</span>
+                  )}
+                </p>
 
-    </div>
-  </div>
-</div>
+                {/* Location */}
+                <p className="text-[15px] flex items-center gap-2 mb-4">
+                  <FaLocationDot size={18} className="text-[#7800B0]" />
+                  <a
+                    href={`https://maps.google.com/?q=${encodeURIComponent(dealerLocation)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#7800B0] font-medium hover:underline"
+                  >
+                    {dealerLocation}
+                  </a>
+                </p>
+
+                {/* Profile Link */}
+                {dealerId && (
+                  <Link
+                    href={`/dealer-profile/${dealerId}`}
+                    className="inline-flex items-center gap-1 text-white bg-[#7800B0] p-2 rounded-lg hover:text-[#7800B0] hover:bg-white border border-[#7800B0] transition duration-300 text-sm font-medium"
+                  >
+                    View Profile
+                    <VscLinkExternal />
+                  </Link>
+                )}
+
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Right Section - Contact Form */}

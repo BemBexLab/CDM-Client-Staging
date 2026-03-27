@@ -10,26 +10,44 @@ type Props = {
     onCancel?: () => void
 }
 
+// US ZIP code pattern: 5 digits, optionally followed by -4 digits
+const US_ZIP_REGEX = /^\d{5}(-\d{4})?$/
+
 export default function LocationFilter({ initialZip, initialRadius, onApply, onCancel }: Props) {
     const [open, setOpen] = useState(false)
     const [zip, setZip] = useState(initialZip ?? "")
     const [radius, setRadius] = useState<number | 'nationwide'>(initialRadius ?? 25)
+    const [zipError, setZipError] = useState("")
 
     useEffect(() => {
         setZip(initialZip ?? "")
         setRadius(initialRadius ?? 25)
+        setZipError("")
     }, [initialZip, initialRadius])
 
     function handleCancel() {
         setZip(initialZip ?? "")
         setRadius(initialRadius ?? 25)
+        setZipError("")
         onCancel?.()
         setOpen(false)
     }
 
     function handleApply() {
-        if (!zip.trim()) return
-        onApply?.(zip.trim(), radius)
+        const trimmedZip = zip.trim()
+
+        if (!trimmedZip) {
+            setZipError("ZIP code is required")
+            return
+        }
+
+        if (!US_ZIP_REGEX.test(trimmedZip)) {
+            setZipError("Please enter a valid US ZIP code (5 digits)")
+            return
+        }
+
+        setZipError("")
+        onApply?.(trimmedZip, radius)
         setOpen(false)
     }
 
@@ -37,6 +55,7 @@ export default function LocationFilter({ initialZip, initialRadius, onApply, onC
         // Clear the location filter: remove zip and set to nationwide
         setZip("")
         setRadius('nationwide')
+        setZipError("")
         onApply?.('', 'nationwide')
         setOpen(false)
     }
@@ -62,11 +81,15 @@ export default function LocationFilter({ initialZip, initialRadius, onApply, onC
                                 type="text"
                                 maxLength={10}
                                 inputMode="numeric"
-                                className="w-full rounded-md border border-gray-400 px-3 py-2 text-black focus:outline-none focus:border-[#7800B0]"
+                                className={`w-full rounded-md border px-3 py-2 text-black focus:outline-none ${zipError ? 'border-red-500 focus:border-red-500' : 'border-gray-400 focus:border-[#7800B0]'}`}
                                 value={zip}
-                                onChange={(e) => setZip(e.target.value)}
-                                placeholder="Enter ZIP code"
+                                onChange={(e) => {
+                                    setZip(e.target.value)
+                                    setZipError("")
+                                }}
+                                placeholder="Enter US ZIP code"
                             />
+                            {zipError && <span className="text-xs text-red-500 mt-1">{zipError}</span>}
                         </label>
 
                         <div>
