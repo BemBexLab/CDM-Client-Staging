@@ -1,6 +1,19 @@
 import { useState, useEffect } from "react";
 import { createLead, fetchListingById } from "@/lib/api"; // import your API function for creating leads
 
+interface ListingData {
+  id?: string;
+  year?: number;
+  make?: string;
+  model?: string;
+  condition?: string;
+  exteriorColor?: string;
+  exterior_color?: string;
+  mileage?: number;
+  vin?: string;
+  [key: string]: any;
+}
+
 const LeadForm = ({ listingId, dealerId, onClose }: { listingId: string, dealerId: string, onClose: () => void }) => {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -10,6 +23,7 @@ const LeadForm = ({ listingId, dealerId, onClose }: { listingId: string, dealerI
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [listingTitle, setListingTitle] = useState<string>("");
   const [successMessage, setSuccessMessage] = useState(false);
+  const [listing, setListing] = useState<ListingData | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -20,6 +34,7 @@ const LeadForm = ({ listingId, dealerId, onClose }: { listingId: string, dealerI
         // API might return the listing directly or wrapped in an object
         const l = res?.listing ?? res;
         if (!mounted || !l) return;
+        setListing(l);
         const title = `${l.year ?? ""} ${l.make ?? ""} ${l.model ?? ""}`.trim();
         setListingTitle(title);
       } catch (err) {
@@ -52,6 +67,34 @@ const LeadForm = ({ listingId, dealerId, onClose }: { listingId: string, dealerI
           dealerId,
         }),
       }).catch((e) => console.warn('Failed to send notification emails', e));
+
+      // Send to HubSpot Contact CRM (non-blocking)
+      if (listing) {
+        const exteriorColor = listing.exteriorColor || listing.exterior_color;
+        const hubspotPayload = {
+          properties: {
+            email: email || undefined,
+            phone: phone || undefined,
+            firstname: name || undefined,
+            lastname: "",
+            condition: listing.condition || undefined,
+            exterior_color: exteriorColor || undefined,
+            mileage: listing.mileage || undefined,
+            seller_notes: message || undefined,
+            vehicle_make: listing.make || undefined,
+            vehicle_model: listing.model || undefined,
+            vehicle_year: listing.year?.toString() || undefined,
+            vin: listing.vin || undefined,
+            zipcode: postcode || undefined,
+          },
+        };
+
+        fetch('/api/send-to-hubspot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(hubspotPayload),
+        }).catch((e) => console.warn('Failed to send data to HubSpot', e));
+      }
 
       // Show success message
       setSuccessMessage(true);

@@ -1056,6 +1056,36 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
         console.warn('Failed to send notification emails', e);
       }
 
+      // Send to HubSpot Contact CRM (non-blocking)
+      try {
+        const exteriorColor = (car as any).exteriorColor || (car as any).exterior_color;
+        const hubspotPayload = {
+          properties: {
+            email: contactEmail || undefined,
+            phone: contactPhone || undefined,
+            firstname: contactName || undefined,
+            lastname: "",
+            condition: car.condition || undefined,
+            exterior_color: exteriorColor || undefined,
+            mileage: car.mileage || undefined,
+            seller_notes: contactMessage || undefined,
+            vehicle_make: car.make || undefined,
+            vehicle_model: car.model || undefined,
+            vehicle_year: car.year?.toString() || undefined,
+            vin: (car as any).vin || undefined,
+            zipcode: contactPostcode || undefined,
+          },
+        };
+
+        await fetch('/api/send-to-hubspot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(hubspotPayload),
+        });
+      } catch (e) {
+        console.warn('Failed to send data to HubSpot', e);
+      }
+
       // Show success message
       setSuccessMessage(true);
       setContactName("");
@@ -1115,6 +1145,36 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
         });
       } catch (e) {
         console.warn('Failed to send notification emails', e);
+      }
+
+      // Send to HubSpot Contact CRM (non-blocking)
+      try {
+        const exteriorColor = (car as any).exteriorColor || (car as any).exterior_color;
+        const hubspotPayload = {
+          properties: {
+            email: modalEmail || undefined,
+            phone: modalPhone || undefined,
+            firstname: modalName || undefined,
+            lastname: "",
+            condition: car.condition || undefined,
+            exterior_color: exteriorColor || undefined,
+            mileage: car.mileage || undefined,
+            seller_notes: modalMessage || undefined,
+            vehicle_make: car.make || undefined,
+            vehicle_model: car.model || undefined,
+            vehicle_year: car.year?.toString() || undefined,
+            vin: (car as any).vin || undefined,
+            zipcode: modalPostcode || undefined,
+          },
+        };
+
+        await fetch('/api/send-to-hubspot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(hubspotPayload),
+        });
+      } catch (e) {
+        console.warn('Failed to send data to HubSpot', e);
       }
 
       // Show success message
@@ -1326,7 +1386,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
                   No public phone
                 </span>
               )}
-              
+
             </div>
           </div>
 

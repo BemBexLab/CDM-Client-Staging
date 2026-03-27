@@ -64,6 +64,7 @@ services:
       SMTP_LEAD: ${SMTP_LEAD}
       SMTP_LEAD_FROM: ${SMTP_LEAD_FROM}
       ADMIN_USER_LEAD: ${ADMIN_USER_LEAD}
+      HUBSPOT_ACCESS_TOKEN: ${HUBSPOT_ACCESS_TOKEN}
     depends_on:
       - backend
     networks:
