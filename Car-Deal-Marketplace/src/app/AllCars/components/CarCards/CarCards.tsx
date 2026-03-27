@@ -36,6 +36,7 @@ interface CarListing {
   type?: string;
   make: string;
   model: string;
+  trim?: string;
   engine?: string;
   condition?: string;
   price: number;
@@ -439,8 +440,9 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
 
                     <div className="flex items-start justify-between">
                       <div className="text-sm text-gray-700">
-                        <div className="font-medium">{new Intl.NumberFormat('en-US').format(car.mileage ?? 0)} mi</div>
-                        <div className="text-xs text-gray-500 mt-1">{car.engine ?? "190 hp 1.5L 14"}</div>
+                        {car.trim && <div className="text-md text-gray-800 mb-1">{car.trim.length > 24 ? car.trim.slice(0, 28) + '...' : car.trim}</div>}
+                        {/* <div className="font-medium">{new Intl.NumberFormat('en-US').format(car.mileage ?? 0)} mi</div> */}
+                        {/* <div className="text-xs text-gray-500 mt-1">{car.engine ?? "190 hp 1.5L 14"}</div> */}
                       </div>
 
                       <div className="text-right">
@@ -461,7 +463,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                     </div> */}
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between gap-4">
+                  <div className="mt-4 flex w-full">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -470,35 +472,35 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                         setSelectedDealerId(car.dealerId);
                         setShowPopup(true);
                       }}
-                      className="bg-[#7800B0] text-white py-2 px-2 rounded-full text-xs font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors"
+                      className="w-full bg-[#7800B0] text-white py-2 px-2 rounded-full text-xs font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors"
                     >
                       Check Availability
                     </button>
 
-                    <a
+                    {/* <a
                       href={`tel:${telNumber}`}
                       onClick={(e) => e.stopPropagation()}
                       className="flex items-center gap-2 text-xs text-gray-800"
                     >
                       <FaPhone className="text-[#7800B0] h-4 w-4" />
                       {displayPhone}
-                    </a>
+                    </a> */}
                   </div>
                 </div>
 
                 <div className="px-4 py-3 bg-[#F7EBFF] rounded-b-2xl flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm text-gray-700">
-                    <FaEnvelope className="text-gray-500 h-4 w-4" />
-                    {dealerEmail && dealerEmail !== 'Not provided' ? (
+                    <FaPhone className="text-gray-500 h-4 w-4" />
+                    {displayPhone && displayPhone !== 'Not provided' ? (
                       <a
-                        href={`mailto:${dealerEmail}`}
+                        href={`tel:${displayPhone}`}
                         onClick={(e) => e.stopPropagation()}
                         className="font-medium text-gray-800 hover:underline"
                       >
-                        {dealerEmail}
+                        {displayPhone}
                       </a>
                     ) : (
-                      <span className="font-medium text-gray-800">{dealerEmail}</span>
+                      <span className="font-medium text-gray-800">{displayPhone}</span>
                     )}
                   </div>
                   <button onClick={(e) => { e.stopPropagation(); }} className="p-2 rounded-full hover:bg-[#eee]">
