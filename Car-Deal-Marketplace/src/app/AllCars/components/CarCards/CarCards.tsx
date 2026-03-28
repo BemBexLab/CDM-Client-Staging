@@ -439,9 +439,9 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                     </h3>
 
                     <div className="flex items-start justify-between">
-                      <div className="text-sm text-gray-700">
-                        {car.trim && <div className="text-md text-gray-800 mb-1">{car.trim.length > 24 ? car.trim.slice(0, 28) + '...' : car.trim}</div>}
-                        {/* <div className="font-medium">{new Intl.NumberFormat('en-US').format(car.mileage ?? 0)} mi</div> */}
+                      <div className="text-sm text-gray-700 mt-0.5">
+                        {car.trim && <div className="text-md text-gray-800 mb-1">{car.trim.length > 24 ? car.trim.slice(0, 22) + '...' : car.trim}</div>}
+                        <div className="font-bold">{new Intl.NumberFormat('en-US').format(car.mileage ?? 0)} mi</div>
                         {/* <div className="text-xs text-gray-500 mt-1">{car.engine ?? "190 hp 1.5L 14"}</div> */}
                       </div>
 
