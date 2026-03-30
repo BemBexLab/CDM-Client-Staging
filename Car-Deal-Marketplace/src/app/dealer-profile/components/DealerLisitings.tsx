@@ -4,7 +4,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect, useMemo } from "react";
-import { FaHeart, FaPhone, FaMapMarkerAlt, FaEnvelope } from "react-icons/fa";
+import { FaHeart, FaPhone, FaMapMarkerAlt } from "react-icons/fa";
 import { FiMoreHorizontal } from "react-icons/fi";
 import { fetchAllListings /* or add fetchDealerListings */ } from "@/lib/api";
 import LeadForm from "../../AllCars/components/CarCards/LeadForm";
@@ -104,27 +104,6 @@ type CarListing = {
 };
 
 /* ================== Local config ================== */
-// Helper: try to extract dealer id from various API shapes without using `any`
-function extractDealerId(obj: unknown): string | number | undefined {
-  const o = obj as Record<string, unknown>;
-  const candidates = [
-    o["dealerId"],
-    o["dealer_id"],
-    o["dealerID"],
-    o["id"],
-  ];
-  for (const cand of candidates) {
-    if (typeof cand === "string" || typeof cand === "number") return cand;
-  }
-  const dealer = o["dealer"] as Record<string, unknown> | undefined;
-  if (dealer) {
-    const dCandidates = [dealer["id"], dealer["dealerId"], dealer["dealer_id"]];
-    for (const dc of dCandidates) {
-      if (typeof dc === "string" || typeof dc === "number") return dc;
-    }
-  }
-  return undefined;
-}
 
 type Props = { dealerId?: string };
 
@@ -191,10 +170,7 @@ export default function DealerListings({ dealerId }: Props) {
         }
 
         const filtered = dealerId
-          ? cars.filter((c) => {
-            const idCandidate = extractDealerId(c);
-            return String(idCandidate) === String(dealerId);
-          })
+          ? cars.filter((c) => String(c.dealerId) === String(dealerId))
           : cars;
 
         setAllListings(filtered ?? []);
@@ -245,23 +221,7 @@ export default function DealerListings({ dealerId }: Props) {
     [allListings, currentPage, CARDS_PER_PAGE]
   );
 
-  // Generate compact pagination with ellipsis
-  const getPagination = () => {
-    const pages: (number | string)[] = [];
-    for (let i = 1; i <= totalPages; i++) {
-      if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 1) {
-        pages.push(i);
-      } else if (
-        (i === currentPage - 2 && currentPage > 3) ||
-        (i === currentPage + 2 && currentPage < totalPages - 2)
-      ) {
-        pages.push("...");
-      }
-    }
-    return pages.filter((item, index, arr) =>
-      item === "..." ? arr[index - 1] !== "..." : true
-    );
-  };
+
 
   // Loading and error states
   if (loading) return <div className="p-6 text-center">Loading cars...</div>;
@@ -291,11 +251,17 @@ export default function DealerListings({ dealerId }: Props) {
           const FAKE_DEALER_DISPLAY = '(833) 726-1126';
 
           return (
-            <Link
-              href={`/AllCars/${car.id}`}
+            <div
               key={car.id}
-              className="block group"
-              prefetch={false}
+              className="group cursor-pointer"
+              onClick={(e: any) => {
+                const el = e.target as HTMLElement;
+                if (el && el.closest && el.closest('button, a')) return;
+                window.location.href = `/AllCars/${car.id}`;
+              }}
+              role="link"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter') window.location.href = `/AllCars/${car.id}`; }}
             >
               <div className="w-[290px] h-[420px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col">
                 {/* Image Section */}
@@ -317,7 +283,6 @@ export default function DealerListings({ dealerId }: Props) {
                     aria-label="Toggle favorite"
                     onClick={(e) => {
                       e.stopPropagation();
-                      e.preventDefault();
 
                       const listingId = car.id;
                       if (togglingFavorite === listingId) return;
@@ -352,9 +317,9 @@ export default function DealerListings({ dealerId }: Props) {
                     </h3>
 
                     <div className="flex items-start justify-between">
-                      <div className="text-sm text-gray-700">
-                        <div className="font-medium">{car.mileage}</div>
-                        <div className="text-xs text-gray-500 mt-1">{car.engine ?? "Engine info"}</div>
+                      <div className="text-sm text-gray-700 mt-0.5">
+                        <div className="text-md text-gray-800 mb-1">{car.trim || ''}</div>
+                        <div className="font-bold">{new Intl.NumberFormat('en-US').format(parseInt(car.mileage) || 0)} mi</div>
                       </div>
 
                       <div className="text-right">
@@ -364,84 +329,57 @@ export default function DealerListings({ dealerId }: Props) {
                     </div>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between gap-4">
+                  <div className="mt-4 flex w-full">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        e.preventDefault();
                         setSelectedListingId(car.id);
                         setSelectedDealerId(car.dealerId);
                         setShowPopup(true);
                       }}
-                      className="bg-[#7800B0] text-white py-2 px-2 rounded-full text-xs font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors"
+                      className="w-full bg-[#7800B0] text-white py-2 px-2 rounded-full text-xs font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors"
                     >
                       Check Availability
                     </button>
-
-                    <a
-                      href={`tel:${FAKE_DEALER_DISPLAY.replace(/[^0-9+]/g, '')}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="flex items-center gap-2 text-xs text-gray-800"
-                    >
-                      <FaPhone className="text-[#7800B0] h-4 w-4" />
-                      {FAKE_DEALER_DISPLAY}
-                    </a>
                   </div>
                 </div>
 
                 {/* Footer */}
                 <div className="px-4 py-3 bg-[#F7EBFF] rounded-b-2xl flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm text-gray-700">
-                    <FaEnvelope className="text-gray-500 h-4 w-4" />
-                    {car.dealer?.email ? (
-                      <a
-                        href={`mailto:${car.dealer.email}`}
-                        onClick={(e) => e.stopPropagation()}
-                        className="font-medium text-gray-800 hover:underline"
-                      >
-                        {car.dealer.email}
-                      </a>
-                    ) : (
-                      <span className="font-medium text-gray-800">Not provided</span>
-                    )}
+                    <FaPhone className="text-gray-500 h-4 w-4" />
+                    <a
+                      href={`tel:${FAKE_DEALER_DISPLAY.replace(/[^0-9+]/g, '')}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="font-medium text-gray-800 hover:underline"
+                    >
+                      {FAKE_DEALER_DISPLAY}
+                    </a>
                   </div>
-                  <button onClick={(e) => { e.stopPropagation(); e.preventDefault(); }} className="p-2 rounded-full hover:bg-[#eee]">
+                  <button onClick={(e) => { e.stopPropagation(); }} className="p-2 rounded-full hover:bg-[#eee]">
                     <FiMoreHorizontal />
                   </button>
                 </div>
               </div>
-            </Link>
+            </div>
           );
         })}
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex gap-2 mt-10">
-          {getPagination().map((page, i) =>
-            page === "..." ? (
-              <span
-                key={`ellipsis-${i}`}
-                className="px-3 py-2 text-[#7800B0] font-medium text-sm"
-              >
-                ...
-              </span>
-            ) : (
-              <button
-                key={page}
-                onClick={() => setCurrentPage(Number(page))}
-                className={`border border-[#7800B0] text-[#7800B0] font-medium text-sm rounded-md px-4 py-2 transition-colors ${currentPage === page
-                  ? "bg-[#7800B0] text-white"
-                  : "hover:bg-[#7800B0]/10"
-                  }`}
-              >
-                {String(page).padStart(2, "0")}
-              </button>
-            )
-          )}
-        </div>
-      )}
+      <div className="flex gap-2 mt-10">
+        {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+          <button
+            key={page}
+            onClick={() => setCurrentPage(page)}
+            className={`border border-[#7800B0] text-[#7800B0] font-medium text-sm rounded-md px-4 py-2 transition-colors ${currentPage === page ? "bg-[#7800B0] text-white" : "hover:bg-[#7800B0]/10"
+              }`}
+          >
+            {String(page).padStart(2, "0")}
+          </button>
+        ))}
+      </div>
       {/* LeadForm modal (reused) */}
       {showPopup && (
         <LeadForm
