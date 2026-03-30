@@ -360,8 +360,8 @@ const CarIntentSelector = () => {
                                 key={option.id}
                                 onClick={() => handleOptionClick(option.id)}
                                 className={`w-full p-6 border rounded-lg flex flex-col items-center justify-center transition-all duration-200 ${selectedOption === option.id
-                                    ? 'border-gray-300 text-white shadow-md hover:border-[#7800B0]'
-                                    : 'border-gray-300 border-2 hover:border-[#7800B0] hover:bg-gray-50'
+                                    ? 'border-gray-300 text-white shadow-md hover:bg-gray-100'
+                                    : 'border-gray-300 border-2 hover:bg-gray-100'
                                     }`}
                             >
                                 <div className="mb-3">{option.icon}</div>
