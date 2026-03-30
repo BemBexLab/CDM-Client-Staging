@@ -69,6 +69,8 @@ const LeadForm = ({ listingId, dealerId, onClose }: { listingId: string, dealerI
       }).catch((e) => console.warn('Failed to send notification emails', e));
 
       // Send to HubSpot Contact CRM (non-blocking)
+      // DISABLED: HubSpot submission disabled per request
+      /*
       if (listing) {
         const exteriorColor = listing.exteriorColor || listing.exterior_color;
         const hubspotPayload = {
@@ -95,6 +97,7 @@ const LeadForm = ({ listingId, dealerId, onClose }: { listingId: string, dealerI
           body: JSON.stringify(hubspotPayload),
         }).catch((e) => console.warn('Failed to send data to HubSpot', e));
       }
+      */
 
       // Show success message
       setSuccessMessage(true);

@@ -1057,6 +1057,8 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
       }
 
       // Send to HubSpot Contact CRM (non-blocking)
+      // DISABLED: HubSpot submission disabled per request
+      /*
       try {
         const exteriorColor = (car as any).exteriorColor || (car as any).exterior_color;
         const hubspotPayload = {
@@ -1085,6 +1087,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
       } catch (e) {
         console.warn('Failed to send data to HubSpot', e);
       }
+      */
 
       // Show success message
       setSuccessMessage(true);
@@ -1148,6 +1151,8 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
       }
 
       // Send to HubSpot Contact CRM (non-blocking)
+      // DISABLED: HubSpot submission disabled per request
+      /*
       try {
         const exteriorColor = (car as any).exteriorColor || (car as any).exterior_color;
         const hubspotPayload = {
@@ -1176,6 +1181,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
       } catch (e) {
         console.warn('Failed to send data to HubSpot', e);
       }
+      */
 
       // Show success message
       setModalSuccessMessage(true);
