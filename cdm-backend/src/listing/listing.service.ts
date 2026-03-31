@@ -9,7 +9,60 @@ import { UpdateListingDto } from './dto/update-listing.dto';
 export class ListingService {
   constructor(private prisma: PrismaService, private notifications: NotificationsService) { }
 
+  /**
+   * Geocode a US address or ZIP code to get latitude and longitude
+   * Uses Nominatim OpenStreetMap API
+   */
+  private async geocodeAddress(
+    addressOrZip: string | null | undefined
+  ): Promise<{ latitude: number; longitude: number } | null> {
+    if (!addressOrZip) return null;
+
+    try {
+      // Add "USA" to the query to prioritize US results
+      const query = `${addressOrZip}, USA`;
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+          query
+        )}&format=json&limit=1&countrycodes=us`,
+        {
+          headers: { 'User-Agent': 'CarDealMarketplace/1.0' },
+        }
+      );
+
+      if (!response.ok) return null;
+      const data = await response.json();
+
+      if (data && data.length > 0) {
+        return {
+          latitude: parseFloat(data[0].lat),
+          longitude: parseFloat(data[0].lon),
+        };
+      }
+
+      return null;
+    } catch (error) {
+      console.warn(`Geocoding failed for "${addressOrZip}":`, error);
+      return null;
+    }
+  }
+
   async create(dealerId: string, dto: CreateListingDto) {
+    // Attempt to geocode if coordinates are not provided but address/zip are available
+    let latitude = dto.latitude;
+    let longitude = dto.longitude;
+
+    if (
+      (!latitude || !longitude) &&
+      (dto.zip || dto.address)
+    ) {
+      const geocoded = await this.geocodeAddress(dto.zip || dto.address);
+      if (geocoded) {
+        latitude = geocoded.latitude;
+        longitude = geocoded.longitude;
+      }
+    }
+
     // Create the listing first (no images stored on the listing table anymore)
     let listing;
     try {
@@ -28,8 +81,8 @@ export class ListingService {
           stockNumber: dto.stockNumber,
           address: dto.address,
           zip: dto.zip,
-          latitude: dto.latitude,
-          longitude: dto.longitude,
+          latitude: latitude,
+          longitude: longitude,
           exteriorColor: dto.exteriorColor,
           interiorColor: dto.interiorColor,
           transmission: dto.transmission,
@@ -235,11 +288,29 @@ export class ListingService {
       const lon = Number(filters.lon);
       const radius = Number(filters.radius);
 
-      filteredListings = listings.filter(listing => {
-        if (!listing.latitude || !listing.longitude) return false;
-        const distance = calculateDistance(lat, lon, listing.latitude, listing.longitude);
-        return distance <= radius;
-      });
+      filteredListings = await Promise.all(
+        listings.map(async (listing) => {
+          let listingLat = listing.latitude;
+          let listingLon = listing.longitude;
+
+          // If listing doesn't have coordinates but has a ZIP code, geocode it on-the-fly
+          if ((!listingLat || !listingLon) && listing.zip) {
+            const geocoded = await this.geocodeAddress(listing.zip);
+            if (geocoded) {
+              listingLat = geocoded.latitude;
+              listingLon = geocoded.longitude;
+            }
+          }
+
+          // Only include listing if we have valid coordinates
+          if (listingLat === undefined || listingLon === undefined) {
+            return null;
+          }
+
+          const distance = calculateDistance(lat, lon, listingLat, listingLon);
+          return distance <= radius ? listing : null;
+        })
+      ).then(results => results.filter(Boolean));
     }
 
     // Apply pagination after distance filtering
@@ -353,6 +424,21 @@ export class ListingService {
     const data = Object.fromEntries(
       Object.entries(dto).filter(([, v]) => v !== undefined),
     );
+
+    // Auto-geocode if zip or address are being updated but coordinates are not provided
+    if (
+      !('latitude' in data || 'longitude' in data) &&
+      ('zip' in data || 'address' in data)
+    ) {
+      const zipOrAddress = (data as any).zip || (data as any).address;
+      if (zipOrAddress) {
+        const geocoded = await this.geocodeAddress(zipOrAddress);
+        if (geocoded) {
+          (data as any).latitude = geocoded.latitude;
+          (data as any).longitude = geocoded.longitude;
+        }
+      }
+    }
 
     // Handle images array specially: transform string[] -> Prisma nested update input
     if (Object.prototype.hasOwnProperty.call(data, 'images')) {

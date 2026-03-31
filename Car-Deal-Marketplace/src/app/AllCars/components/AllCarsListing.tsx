@@ -194,17 +194,31 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
     };
   }, [conditions]);
 
-  // Helper: fetch coordinates for a ZIP using Nominatim
+  // Helper: fetch coordinates for a ZIP using Nominatim (USA-specific)
   async function fetchCoordinatesFromZip(zipCode: string) {
     if (!zipCode) return null;
     try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(zipCode)}&format=json&limit=1`, {
+      // Search with USA/United States specified to prioritize US locations
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(zipCode)}, USA&format=json&limit=5&countrycodes=us`, {
         headers: { 'User-Agent': 'CarDealMarketplace/1.0' },
       });
       if (!res.ok) return null;
       const data = await res.json();
+
       if (data && data.length > 0) {
-        return { latitude: parseFloat(data[0].lat), longitude: parseFloat(data[0].lon) };
+        // Find the first result that's actually in the USA
+        for (const result of data) {
+          // Check if the result's address contains USA indicators
+          const addressClass = result.address?.country || '';
+          if (addressClass.toLowerCase().includes('united states') || addressClass.toLowerCase().includes('usa')) {
+            return { latitude: parseFloat(result.lat), longitude: parseFloat(result.lon) };
+          }
+        }
+
+        // If no explicit USA match, use the first result (countrycodes=us should filter it)
+        if (data.length > 0) {
+          return { latitude: parseFloat(data[0].lat), longitude: parseFloat(data[0].lon) };
+        }
       }
       return null;
     } catch (e) {
@@ -382,7 +396,17 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
         // Verify it's a US location by reverse geocoding
         const geo = await reverseGeocode(coords.latitude, coords.longitude);
-        if (!geo || geo.country?.toLowerCase() !== 'united states') {
+
+        // Check if country is USA - allow various formats (United States, USA, etc.)
+        const countryLower = geo?.country?.toLowerCase() || '';
+        const isUSA = countryLower.includes('united states') ||
+          countryLower.includes('usa') ||
+          countryLower === 'us';
+
+        // Also validate ZIP format as backup (US ZIP = 5 digits)
+        const zipFormatValid = geo?.postcode && /^\d{5}(-\d{4})?$/.test(geo.postcode);
+
+        if (!isUSA && !zipFormatValid) {
           // Non-US location - clear location filters
           setAppliedZip(null);
           setAppliedRadius(null);
@@ -426,18 +450,49 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
         return;
       }
 
+      // Verify it's a US location by reverse geocoding BEFORE applying filter
+      const geo = await reverseGeocode(coords.latitude, coords.longitude);
+
+      // Check if country is USA - allow various formats (United States, USA, etc.)
+      const countryLower = geo?.country?.toLowerCase() || '';
+      const isUSA = countryLower.includes('united states') ||
+        countryLower.includes('usa') ||
+        countryLower === 'us';
+
+      // Also validate ZIP format as backup (US ZIP = 5 digits)
+      const zipFormatValid = geo?.postcode && /^\d{5}(-\d{4})?$/.test(geo.postcode);
+
+      if (!isUSA && !zipFormatValid) {
+        // Non-US location - reject and clear filter
+        alert('Please enter a valid US ZIP code. This location appears to be outside the United States.');
+        setAppliedZip(null);
+        setAppliedRadius(null);
+        setAppliedLocationCoords(null);
+        setUserLocationLabel(null);
+        setGettingLocation(false);
+        return;
+      }
+
       setAppliedLocationCoords({ latitude: coords.latitude, longitude: coords.longitude, radiusMiles: Number(radius) });
 
       // Attempt to get a human-friendly label from the coordinates
-      const geo = await reverseGeocode(coords.latitude, coords.longitude);
       let label: string | null = null;
       if (geo) {
         const parts: string[] = [];
-        if (geo.postcode) parts.push(geo.postcode);
+        // Include street address if available
+        if (geo.house_number && geo.road) parts.push(`${geo.house_number} ${geo.road}`);
+        else if (geo.road) parts.push(geo.road);
+        // Include neighborhood or suburb for detailed location
+        if (geo.neighbourhood) parts.push(geo.neighbourhood);
+        else if (geo.suburb) parts.push(geo.suburb);
+        // Include city/town/village/county
         const locality = geo.city ?? geo.town ?? geo.village ?? geo.county ?? null;
         if (locality) parts.push(locality);
+        // Include state
         if (geo.state) parts.push(geo.state);
         label = parts.filter(Boolean).join(', ');
+        // Append ZIP code at the end in parentheses for complete reference
+        if (geo.postcode) label = `${label} (${geo.postcode})`;
       }
       // Fallback to the entered ZIP if reverse geocoding didn't produce a label
       if (!label) label = zip;
