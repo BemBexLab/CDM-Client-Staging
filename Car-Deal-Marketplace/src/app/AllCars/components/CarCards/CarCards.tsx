@@ -293,7 +293,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
 
   return (
     <div className="w-full flex flex-col items-center">
-      <style>{`.car-grid-responsive { } @media (min-width: 1700px) { .car-grid-responsive { grid-template-columns: repeat(4, minmax(0,1fr)) !important; } }`}</style>
+      <style>{`.car-grid-responsive { } @media (min-width: 1550px) { .car-grid-responsive { grid-template-columns: repeat(4, minmax(0,1fr)) !important; } }`}</style>
       {/* Card Grid */}
       <div className="grid car-grid-responsive grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 place-items-center w-full">
         {filteredListings.map((car) => {

@@ -11,7 +11,7 @@ export default function Home() {
     <>
       <NewCarHero
         title="Sell My Car"
-        imageSrc="/Frame 861 (2).png"
+        imageSrc="/image12.png"
         imageAlt="Shiny New Car"
       />
       <Suspense fallback={<div />}>
