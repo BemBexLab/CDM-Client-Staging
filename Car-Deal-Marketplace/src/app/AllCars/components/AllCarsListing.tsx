@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { MapPinIcon, XMarkIcon } from "@heroicons/react/24/solid";
 import CarCardGrid from "@/app/AllCars/components/CarCards/CarCards"; // <-- import your card grid component here!
@@ -43,6 +44,12 @@ interface CarMarketplaceProps {
 export default function CarMarketplace({ initialConditions = [], searchString }: CarMarketplaceProps) {
   // Parse incoming `searchString` synchronously so initial state reflects filters immediately
   const searchParams = typeof searchString === 'string' ? new URLSearchParams(searchString) : new URLSearchParams();
+  const router = useRouter();
+  const clientSearchParams = useSearchParams();
+
+  // Extract page from URL query params
+  const _page = clientSearchParams?.get('page');
+  const initialPage = _page ? parseInt(_page, 10) : 1;
 
   const parseIntOrNaN = (s: string | null) => (s ? parseInt(s, 10) : NaN);
 
@@ -102,6 +109,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
   const [active, setActive] = useState<"car" | "body" | "price">("car");
   const [mileageRange, setMileageRange] = useState<[number, number] | null>(initMileageRange);
   const [yearRange, setYearRange] = useState<{ min: number | null; max: number | null }>(initYearRange);
+  const [currentPage, setCurrentPage] = useState<number>(initialPage);
   // with your other useState calls at the top
   const [transmissions, setTransmissions] = useState<string[]>([]);
   const [makes, setMakes] = useState<string[]>(initMakesArr);
@@ -129,6 +137,29 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
       headingRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, []);
+
+  // Sync currentPage with URL changes (handle browser back/forward buttons)
+  useEffect(() => {
+    const urlPage = clientSearchParams?.get('page');
+    const pageFromUrl = urlPage ? parseInt(urlPage, 10) : 1;
+
+    // Only update if the URL page differs from current state
+    if (pageFromUrl !== currentPage) {
+      setCurrentPage(pageFromUrl);
+    }
+  }, [clientSearchParams]);
+
+  // Handler for page changes - updates URL to maintain browser history
+  const handlePageChange = useCallback((page: number) => {
+    setCurrentPage(page);
+
+    // Build new URL with page parameter
+    const params = new URLSearchParams(clientSearchParams?.toString() || '');
+    params.set('page', String(page));
+
+    // Push to router to update URL and create history entry
+    router.push(`?${params.toString()}`, { scroll: false });
+  }, [clientSearchParams, router]);
   const [bodyFilterOpen, setBodyFilterOpen] = useState<boolean>(initBodyFilterOpen);
   const [bodyTypes, setBodyTypes] = useState<string[]>(initBodyTypesArr);
   const [engines, setEngines] = useState<string[]>(initEnginesArr);
@@ -364,6 +395,14 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
     setAppliedMakes(newAppliedMakes);
     setAppliedModels(newAppliedModels);
+
+    // Reset page to 1 when filters change
+    setCurrentPage(1);
+
+    // Update URL to reset page parameter
+    const params = new URLSearchParams(clientSearchParams?.toString() || '');
+    params.delete('page'); // Remove page param to default back to 1
+    router.push(`?${params.toString()}`, { scroll: false });
   };
 
   // Apply location filter: geocode zip and store coords (or clear for nationwide)
@@ -374,6 +413,10 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
       setAppliedRadius(null);
       setAppliedLocationCoords(null);
       setUserLocationLabel(null);
+      setCurrentPage(1);
+      const params = new URLSearchParams(clientSearchParams?.toString() || '');
+      params.delete('page');
+      router.push(`?${params.toString()}`, { scroll: false });
       handleSearch();
       return;
     }
@@ -620,6 +663,13 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
     setAppliedRadius(null);
     setAppliedLocationCoords(null);
     setUserLocationLabel(null);
+    setCurrentPage(1);
+
+    // Update URL to reset page
+    const params = new URLSearchParams(clientSearchParams?.toString() || '');
+    params.delete('page');
+    router.push(`?${params.toString()}`, { scroll: false });
+
     // refresh results without location
     handleSearch();
   };
@@ -834,7 +884,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                   <span className="text-[#7800B0] font-medium">Getting location...</span>
                 ) : userLocationLabel ? (
                   <div className="flex items-center gap-2">
-                    <span className="text-[#7800B0] font-medium">{userLocationLabel}</span>
+                    <span className="text-[#7800B0] font-medium" title={userLocationLabel}>{userLocationLabel.length > 25 ? userLocationLabel.substring(0, 28) + '...' : userLocationLabel}</span>
                     <XMarkIcon onClick={handleClearUserLocation} className="h-4 w-4 text-[#7800B0] cursor-pointer" />
                   </div>
                 ) : (
@@ -864,6 +914,8 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
           onFilteredCount={handleFilteredCount}
           onPaginationChange={handlePaginationChange}
           location={appliedLocationCoords}
+          currentPage={currentPage}
+          onPageChange={handlePageChange}
         />
 
 

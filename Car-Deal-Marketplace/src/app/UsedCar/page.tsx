@@ -11,7 +11,30 @@ import NewCarHero from "@/app/NewCar/components/NewCarHero";
 import React from 'react';
 import AllCarsListing from "../AllCars/components/AllCarsListing";
 import ScrollToSection from "./components/ScrollToSection";
-export default function Home() {
+
+export default async function Home({ searchParams }: { searchParams?: Record<string, string | string[] | undefined> | Promise<Record<string, string | string[] | undefined>> }) {
+  // `searchParams` can be a Promise when the app router resolves the server component.
+  // Await it if necessary before reading its keys (avoids the "searchParams is a Promise" error).
+  let resolvedSearchParams: Record<string, string | string[] | undefined> | undefined = searchParams as any;
+  if (resolvedSearchParams && typeof (resolvedSearchParams as any)?.then === 'function') {
+    resolvedSearchParams = await (resolvedSearchParams as any);
+  }
+
+  // Serialize incoming server-side `searchParams` into a query string
+  const usp = new URLSearchParams();
+  if (resolvedSearchParams) {
+    Object.entries(resolvedSearchParams).forEach(([k, v]) => {
+      if (Array.isArray(v)) {
+        v.forEach((item) => {
+          if (item !== undefined) usp.append(k, String(item));
+        });
+      } else if (v !== undefined) {
+        usp.append(k, String(v));
+      }
+    });
+  }
+  const searchString = usp.toString();
+
   return (
     <>
       <NewCarHero
@@ -24,7 +47,7 @@ export default function Home() {
       <br className="hidden md:block" />
       <ByMakeAndModalSection />
       <ScrollToSection id="listings">
-        <AllCarsListing initialConditions={["Used"]} searchString={""} />
+        <AllCarsListing initialConditions={["Used"]} searchString={searchString} />
       </ScrollToSection>
 
       {/* <ShoppingForUsedCar

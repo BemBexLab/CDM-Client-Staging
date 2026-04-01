@@ -138,7 +138,7 @@ export default function Make({ value, onChange, conditions = [] }: Props) {
         className="flex items-center justify-between w-full text-left"
         type="button"
       >
-        <span className="font-medium text-black text-lg">Make</span>
+        <span className="font-medium text-black">Make</span>
         <ChevronDownIcon
           className={`h-5 w-5 text-black transition-transform duration-200 ${open ? "rotate-180" : ""}`}
         />

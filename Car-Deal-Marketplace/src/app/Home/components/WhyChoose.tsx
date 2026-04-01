@@ -50,8 +50,8 @@ const WhyChoose: React.FC<WhyChooseProps> = ({
         <div className="self-stretch text-[#282828] text-center font-geist-mono text-[36px] md:text-[42px] font-bold capitalize">
           {title}
         </div>
-        <div className="w-1/11 border-t-4 border-[#7800B0]" />
-        
+        <div className="w-[240px] border-t-4 border-[#7800B0] mx-auto" />
+
 
         {/* Feature Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full px-2 md:px-8">
@@ -60,13 +60,13 @@ const WhyChoose: React.FC<WhyChooseProps> = ({
               key={title}
               className="font-geist-mono flex flex-col items-center text-center p-2 py-8 rounded-lg border border-[#EEEEEE] hover:bg-[#F5F1FF] transition-colors"
             >
-              <Image 
-  src={logo} 
-  alt={title} 
-  width={64} // Set your width
-  height={64} // Set your height
-  className="mb-4 object-contain" 
-/>
+              <Image
+                src={logo}
+                alt={title}
+                width={64} // Set your width
+                height={64} // Set your height
+                className="mb-4 object-contain"
+              />
               <div className="text-[#282828] font-bold text-lg md:text-xl mb-2 font-geist-mono">
                 {title}
               </div>

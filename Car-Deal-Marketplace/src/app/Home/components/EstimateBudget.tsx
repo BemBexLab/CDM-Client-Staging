@@ -132,7 +132,7 @@ export default function EstimateBudget() {
         <h2 className="text-[36px] md:text-[42px] font-bold text-[#1a1a1a] mb-2">
           Estimate Your Budget
         </h2>
-        <div className="w-44 h-1 bg-[#7800B0] mx-auto mb-4 rounded-full" />
+        <div className="w-[240px] border-t-4 border-[#7800B0] mx-auto mb-4" />
         <p className="text-gray-500 text-sm mb-10">
           Then get personalized rates with no impact on your credit score
         </p>
@@ -216,18 +216,18 @@ export default function EstimateBudget() {
               {monthlyPayment == null
                 ? '$0'
                 : new Intl.NumberFormat('en-US', {
-                    style: 'currency',
-                    currency: 'USD',
-                    maximumFractionDigits: 0,
-                  }).format(monthlyPayment)}
+                  style: 'currency',
+                  currency: 'USD',
+                  maximumFractionDigits: 0,
+                }).format(monthlyPayment)}
             </p>
             <p className="text-sm text-gray-500 mt-1">with {apr.toFixed(2)}% APR</p>
             <p className="text-sm text-gray-500 mt-1">
               {loadingTax
                 ? 'Calculating tax...'
                 : taxError
-                ? `Tax lookup error: ${taxError}`
-                : `Tax: ${new Intl.NumberFormat('en-US', {
+                  ? `Tax lookup error: ${taxError}`
+                  : `Tax: ${new Intl.NumberFormat('en-US', {
                     style: 'currency',
                     currency: 'USD',
                     maximumFractionDigits: 2,

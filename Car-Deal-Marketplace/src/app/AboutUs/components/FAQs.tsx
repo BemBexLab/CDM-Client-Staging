@@ -60,34 +60,49 @@ export default function FAQ() {
 
 
                 <div className="w-full sm:w-11/12 md:w-4/5 lg:w-3/4 mx-auto">
-                    {visibleFaqs.map((faq, index) => (
-                        <div key={index} className="mb-4">
-                            <button
-                                onClick={() => toggleFAQ(index)}
-                                className="w-full flex justify-between items-center text-left px-4 sm:px-5 py-3 border border-[#7800B0] rounded-full cursor-pointer hover:bg-[#7800B0] hover:text-white text-[#282828] transition-colors"
-                            >
-                                <span className="font-geist-mono text-sm sm:text-base lg:text-[18px] font-normal leading-snug">
-                                    {faq.question}
-                                </span>
-                                <svg
-                                    className={`!w-5 !h-5 flex-shrink-0 transform transition-transform duration-300 ${openIndex === index ? "rotate-180" : ""
+                    {visibleFaqs.map((faq, index) => {
+                        const isNewlyShown = showAll && index >= VISIBLE_COUNT;
+                        return (
+                            <div key={index} className={`mb-4 transition-all duration-500 ease-out ${isNewlyShown
+                                    ? "opacity-100 translate-y-0"
+                                    : "opacity-100 translate-y-0"
+                                }`} style={isNewlyShown ? {
+                                    animation: `fadeSlideUp 500ms ease-out ${(index - VISIBLE_COUNT) * 100}ms both`
+                                } : {}}>
+                                <button
+                                    onClick={() => toggleFAQ(index)}
+                                    className={`w-full flex justify-between items-center text-left px-4 sm:px-5 py-3 border border-[#7800B0] rounded-full cursor-pointer text-[#282828] transition-all duration-300 ${openIndex === index
+                                        ? "bg-[#7800B0] text-white shadow-lg"
+                                        : "bg-white hover:bg-[#7800B0] hover:text-white"
                                         }`}
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    viewBox="0 0 24 24"
                                 >
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                                </svg>
-                            </button>
+                                    <span className="font-geist-mono text-sm sm:text-base lg:text-[18px] font-normal leading-snug">
+                                        {faq.question}
+                                    </span>
+                                    <svg
+                                        className={`!w-5 !h-5 flex-shrink-0 transform transition-transform duration-500 ${openIndex === index ? "rotate-180" : ""
+                                            }`}
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                </button>
 
-                            {openIndex === index && (
-                                <div className="mt-2 px-5 text-[#555] text-sm sm:text-base leading-relaxed font-geist-mono">
-                                    {faq.answer}
+                                <div
+                                    className={`overflow-hidden transition-all duration-500 ease-in-out ${openIndex === index ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
+                                        }`}
+                                >
+                                    <div className={`mt-2 px-5 text-[#555] text-sm sm:text-base leading-relaxed font-geist-mono transform transition-all duration-500 ${openIndex === index ? "translate-y-0" : "-translate-y-4"
+                                        }`}>
+                                        {faq.answer}
+                                    </div>
                                 </div>
-                            )}
-                        </div>
-                    ))}
+                            </div>
+                        );
+                    })}
                 </div>
                 {faqs.length > VISIBLE_COUNT && (
                     <button
@@ -98,11 +113,27 @@ export default function FAQ() {
                                 return toggled;
                             });
                         }}
-                        className="bg-[#7800B0] text-white border-2 border-transparent hover:bg-white hover:text-[#7800B0] hover:border-[#7800B0] rounded-full w-[200px] h-[50px] transition-colors duration-300"
+                        className={`rounded-full w-[200px] h-[50px] transition-all duration-500 ease-out transform font-geist-mono font-medium ${showAll
+                                ? "bg-[#7800B0] text-white hover:bg-white hover:text-[#7800B0] hover:border-[#7800B0] border-2 border-transparent scale-100"
+                                : "bg-[#7800B0] text-white hover:bg-white hover:text-[#7800B0] hover:border-[#7800B0] border-2 border-transparent scale-100"
+                            } hover:scale-105 active:scale-95`}
                     >
                         {showAll ? "Show Less" : "Show More"}
                     </button>
                 )}
+
+                <style>{`
+                    @keyframes fadeSlideUp {
+                        from {
+                            opacity: 0;
+                            transform: translateY(20px);
+                        }
+                        to {
+                            opacity: 1;
+                            transform: translateY(0);
+                        }
+                    }
+                `}</style>
 
             </div>
         </section>

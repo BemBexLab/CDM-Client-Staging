@@ -459,7 +459,7 @@ export default function Header() {
       className={`w-full border-b border-gray-200 bg-[#EFE3F5] z-30 sticky top-0 left-0 transition-all duration-300 ${showHeader || menuOpen ? "opacity-100" : "opacity-0"
         }`}
     >
-      <div className="container max-w-[1500px] mx-auto px-20 py-4 flex justify-center lg:justify-between items-center lg:gap-10 relative z-30">
+      <div className="container max-w-[1500px] mx-auto px-4 lg:px-20 py-4 flex justify-start lg:justify-between items-center lg:gap-10 relative z-30">
         <div className="flex-shrink-0 mr-6 z-30">
           <Link href="/">
             <Image
@@ -810,6 +810,45 @@ export default function Header() {
       {/* Mobile Dropdown Menu */}
       {menuOpen && (
         <div className="lg:hidden px-4 pb-4 bg-[#EFE3F5] border-t border-gray-200 z-30 relative">
+          <style>{`
+            details > summary {
+              position: relative;
+            }
+            details > summary .dropdown-icon {
+              transition: transform 0.3s ease-in-out;
+            }
+            details[open] > summary .dropdown-icon {
+              transform: rotate(180deg);
+            }
+            @keyframes slideDownFade {
+              from {
+                opacity: 0;
+                transform: translateY(-15px);
+              }
+              to {
+                opacity: 1;
+                transform: translateY(0);
+              }
+            }
+            details > ul {
+              max-height: 0;
+              overflow: hidden;
+              opacity: 0;
+              transition: max-height 0.4s ease-in-out, opacity 0.4s ease-in-out;
+            }
+            details[open] > ul {
+              max-height: 1000px;
+              opacity: 1;
+            }
+            details[open] > ul > li {
+              animation: slideDownFade 0.4s ease-out both;
+            }
+            details[open] > ul > li:nth-child(1) { animation-delay: 0.05s; }
+            details[open] > ul > li:nth-child(2) { animation-delay: 0.1s; }
+            details[open] > ul > li:nth-child(3) { animation-delay: 0.15s; }
+            details[open] > ul > li:nth-child(4) { animation-delay: 0.2s; }
+            details[open] > ul > li:nth-child(5) { animation-delay: 0.25s; }
+          `}</style>
           <ul className="flex flex-col gap-4 mt-4 text-[#282828] text-[16px] font-normal font-helvetica-now">
             {['buy', 'sell'].map((section, idx) => (
               <li key={idx}>
@@ -818,7 +857,7 @@ export default function Header() {
                     <span>
                       {section.charAt(0).toUpperCase() + section.slice(1)}
                     </span>
-                    <RiArrowDropDownLine className="ml-1 text-4xl" />
+                    <RiArrowDropDownLine className="ml-1 text-4xl dropdown-icon" />
                   </summary>
                   <ul className="ml-4 mt-2">
                     {(navLinks[section as keyof typeof navLinks] || []).map((link, idx) => (
@@ -844,11 +883,11 @@ export default function Header() {
                       <Link href={link.href} onClick={closeMenu}>{link.name}</Link>
                     </li>
 
-                    <li key={`${idx}-services`} className="ml-4 mt-2">
+                    <li key={`${idx}-services`}>
                       <details>
                         <summary className="hover:text-[#7800B0] cursor-pointer flex items-center justify-between">
                           <span>Services</span>
-                          <RiArrowDropDownLine className="ml-1 text-4xl" />
+                          <RiArrowDropDownLine className="ml-1 text-4xl dropdown-icon" />
                         </summary>
                         <ul className="ml-4 mt-2">
                           {navLinks.services.map((s, sIdx) => (

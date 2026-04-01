@@ -6,7 +6,7 @@ import Button from "../../../components/Button";
 export default function GetInstantOffer() {
   const router = useRouter();
   return (
-    <section className="max-w-[1611px] mx-auto h-[765px] flex items-start justify-center px-6 relative pt-6 md:pt-10 lg:pt-16 overflow-visible mt-16">
+    <section className="max-w-[1611px] mx-auto h-[600px] md:h-[715px] flex items-start justify-center px-6 relative pt-6 md:pt-10 lg:pt-16 overflow-visible mt-16">
       {/* The purple background container */}
       <div className="relative bg-[#EFE3F5] w-full lg:max-w-[1000px] h-[389px] rounded-3xl flex flex-col justify-center items-center gap-6 px-8 py-12 text-center ">
         {/* Text content */}

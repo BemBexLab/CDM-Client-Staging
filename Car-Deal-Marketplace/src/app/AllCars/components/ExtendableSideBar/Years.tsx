@@ -40,7 +40,7 @@ export default function YearsFilter({ minYear, maxYear, onChange }: Props) {
         onClick={() => setOpen((o) => !o)}
         className="flex items-center justify-between w-full text-left"
       >
-        <span className="font-medium text-black text-lg">Years</span>
+        <span className="font-medium text-black">Years</span>
         <ChevronDownIcon
           className={`h-5 w-5 text-gray-800 transition-transform duration-200 ${open ? "rotate-180" : ""
             }`}

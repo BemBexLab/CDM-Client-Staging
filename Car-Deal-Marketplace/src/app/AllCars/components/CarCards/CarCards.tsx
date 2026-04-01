@@ -64,13 +64,15 @@ type Props = {
   onFilteredCount?: (count: number) => void
   onPaginationChange?: (data: { currentPage: number; itemsPerPage: number; totalCount: number; startIndex: number; endIndex: number }) => void
   location?: { latitude: number; longitude: number; radiusMiles: number } | null
+  currentPage?: number
+  onPageChange?: (page: number) => void
 }
 
-export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange, models, photosOnly, daysOnMarket, engines, bodyTypes, onFilteredCount, onPaginationChange, conditions, location }: Props) {
+export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange, models, photosOnly, daysOnMarket, engines, bodyTypes, onFilteredCount, onPaginationChange, conditions, location, currentPage: initialPage = 1, onPageChange }: Props) {
   const [carListings, setCarListings] = useState<CarListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(initialPage);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [cardsPerRow, setCardsPerRow] = useState(3);
@@ -84,6 +86,11 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
   const [dealerProfiles, setDealerProfiles] = useState<Record<string, any>>({});
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
+
+  // Sync internal currentPage state with prop
+  useEffect(() => {
+    setCurrentPage(initialPage);
+  }, [initialPage]);
 
   // Truncate title to a maximum of 28 characters (including ellipsis)
   const truncateTitle = (c: CarListing) => {
@@ -258,6 +265,23 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
       if (diffDays < minDays || diffDays > maxDays) return false;
     }
     return true;
+  }).sort((a, b) => {
+    // Sort by: Latest year (descending), then lowest mileage (ascending), then lowest price (ascending)
+
+    // First: Compare year (descending - latest first)
+    if (a.year !== b.year) {
+      return b.year - a.year;
+    }
+
+    // Second: Compare mileage (ascending - lower mileage first)
+    const aMileage = a.mileage ?? Infinity;
+    const bMileage = b.mileage ?? Infinity;
+    if (aMileage !== bMileage) {
+      return aMileage - bMileage;
+    }
+
+    // Third: Compare price (ascending - lower price first)
+    return a.price - b.price;
   });
 
   // notify parent of filtered count and pagination data when it changes
@@ -503,9 +527,9 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                       <span className="font-medium text-gray-800">{displayPhone}</span>
                     )}
                   </div>
-                  <button onClick={(e) => { e.stopPropagation(); }} className="p-2 rounded-full hover:bg-[#eee]">
+                  {/* <button onClick={(e) => { e.stopPropagation(); }} className="p-2 rounded-full hover:bg-[#eee]">
                     <FiMoreHorizontal />
-                  </button>
+                  </button> */}
                 </div>
               </div>
             </div>
@@ -527,7 +551,10 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
         {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
           <button
             key={page}
-            onClick={() => setCurrentPage(page)}
+            onClick={() => {
+              setCurrentPage(page);
+              onPageChange?.(page);
+            }}
             className={`border border-[#7800B0] text-[#7800B0] font-medium text-sm rounded-md px-4 py-2 transition-colors ${currentPage === page ? "bg-[#7800B0] text-white" : "hover:bg-[#7800B0]/10"
               }`}
           >
