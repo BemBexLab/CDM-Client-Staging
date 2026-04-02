@@ -1378,7 +1378,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
               Check Availability
             </button>
             <button onClick={() => financeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="w-full border-2 border-[#7800B0] text-[#7800B0] hover:bg-[#7800B0] hover:text-white transition py-2 rounded-full font-semibold text-[16px] mb-3">
-              See finance & trade-in options
+              See finance options
             </button>
             <div className="flex flex-row items-center justify-center gap-12 mt-2 text-[15px] text-black text-center">
               {dealerContactPhone ? (
