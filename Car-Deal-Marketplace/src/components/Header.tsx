@@ -69,6 +69,9 @@ export default function Header() {
   const [backendUser, setBackendUser] = useState<BackendUser | null>(null);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const lastScrollYRef = useRef(0);
+  const headerRef = useRef<HTMLElement>(null);
+  const headerHeightRef = useRef(0);
+  const scrollThresholdRef = useRef(0);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const favRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -98,6 +101,21 @@ export default function Header() {
       setDismissedNotificationIds(new Set());
     }
   }, [sessionUser, backendUser]);
+
+  // Measure header height for scroll threshold
+  useEffect(() => {
+    const measureHeader = () => {
+      if (headerRef.current) {
+        const height = headerRef.current.offsetHeight;
+        headerHeightRef.current = height;
+        scrollThresholdRef.current = height;
+      }
+    };
+
+    measureHeader();
+    window.addEventListener("resize", measureHeader);
+    return () => window.removeEventListener("resize", measureHeader);
+  }, []);
 
   // Check for backend authentication (custom dealer login)
   useEffect(() => {
@@ -135,10 +153,19 @@ export default function Header() {
       if (menuOpen) return;
 
       const currentScrollY = window.scrollY;
+      const lastScrollY = lastScrollYRef.current;
+      const threshold = scrollThresholdRef.current;
 
-      if (currentScrollY > lastScrollYRef.current) {
+      // Show header if scrolling up
+      if (currentScrollY < lastScrollY) {
+        setShowHeader(true);
+      }
+      // Hide header if scrolling down AND we've scrolled past the header height
+      else if (currentScrollY > lastScrollY && currentScrollY > threshold) {
         setShowHeader(false);
-      } else {
+      }
+      // Show header if we're at the top
+      else if (currentScrollY <= threshold) {
         setShowHeader(true);
       }
 
@@ -456,6 +483,7 @@ export default function Header() {
 
   return (
     <header
+      ref={headerRef}
       className={`w-full border-b border-gray-200 bg-[#EFE3F5] z-30 sticky top-0 left-0 transition-all duration-300 ${showHeader || menuOpen ? "opacity-100" : "opacity-0"
         }`}
     >
