@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import { MapPinIcon, XMarkIcon } from "@heroicons/react/24/solid";
+import { MapPinIcon, XMarkIcon, MagnifyingGlassIcon } from "@heroicons/react/24/solid";
 import CarCardGrid from "@/app/AllCars/components/CarCards/CarCards"; // <-- import your card grid component here!
 
 import LocationFilter from "./ExtendableSideBar/LocationFilter";
@@ -123,6 +123,10 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
   const [bodyTypeCounts, setBodyTypeCounts] = useState<Record<string, number>>({});
   const [filteredCount, setFilteredCount] = useState<number | null>(null);
   const [paginationData, setPaginationData] = useState<{ currentPage: number; itemsPerPage: number; totalCount: number; startIndex: number; endIndex: number } | null>(null);
+  // Filter dropdown state
+  const [filterDropdownOpen, setFilterDropdownOpen] = useState<boolean>(false);
+  const [selectedSort, setSelectedSort] = useState<string>('Best match');
+
   // `searchParams` already parsed above for initial state
   const handleFilteredCount = useCallback((c: number) => {
     setFilteredCount(c);
@@ -681,6 +685,9 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
     setAppliedMakes(makes);
   }, [makes]);
 
+  // Filter panel state for mobile
+  const [filterPanelOpen, setFilterPanelOpen] = useState<boolean>(false);
+
 
 
 
@@ -688,62 +695,8 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
   return (
     <div className="max-w-7xl min-[1550px]:max-w-[1600px] mx-auto flex flex-col md:flex-row min-h-screen items-start bg-white mt-6 lg:mt-14">
-      {/* Sidebar */}
-      <div className="w-full md:w-80 bg-white p-3 md:p-6 shadow-sm md:rounded-xl mb-4 md:mb-0 border-b md:border-none md:sticky md:top-24 self-start md:max-h-[calc(100vh-7rem)] md:overflow-auto">
-        {/* Tab Navigation */}
-        {/* <div className="flex mb-6 bg-[#FCFCFC]">
-          <button
-            onClick={() => setActiveTab("license")}
-            className={`px-4 py-2 rounded-3xl text-sm font-medium ${activeTab === "license"
-              ? "bg-gray-800 text-white"
-              : "bg-[#F8F8F8] text-gray-700"
-              }`}
-          >
-            License plate/VIN
-          </button>
-          <button
-            onClick={() => setActiveTab("make")}
-            className={`px-4 py-2 rounded-3xl text-sm font-medium ${activeTab === "make"
-              ? "bg-gray-800 text-white"
-              : "bg-[#F8F8F8] text-gray-700"
-              }`}
-          >
-            Make/Model
-          </button>
-        </div> */}
-        {/* Filter Buttons */}
-        {/* <div className="flex mb-6 rounded-2xl">
-          <button
-            className={`px-4 py-2 text-sm font-medium border-r-[1px] border-gray-200 rounded-l-lg
-            ${active === "car"
-                ? "bg-[#7800B0] text-white"
-                : "bg-transparent text-[#626262]"
-              }`}
-            onClick={() => setActive("car")}
-          >
-            Car
-          </button>
-          <button
-            className={`px-4 py-2 text-sm font-medium
-            ${active === "body"
-                ? "bg-[#7800B0] text-white"
-                : "bg-transparent text-[#626262]"
-              }`}
-            onClick={() => setActive("body")}
-          >
-            Body style
-          </button>
-          <button
-            className={`px-4 py-2 text-sm font-medium border-l-[1px] border-gray-200 rounded-r-lg
-            ${active === "price"
-                ? "bg-[#7800B0] text-white"
-                : "bg-transparent text-[#626262]"
-              }`}
-            onClick={() => setActive("price")}
-          >
-            Price
-          </button>
-        </div> */}
+      {/* Sidebar - Hidden on mobile and tablet, visible on lg and above */}
+      <div className="hidden lg:flex w-80 bg-white p-6 shadow-sm rounded-xl sticky top-24 self-start max-h-[calc(100vh-7rem)] overflow-auto flex-col">
         {/* Make Dropdown */}
         <div className="mb-4">
           <label className="block text-sm font-medium text-black mb-2">
@@ -795,32 +748,12 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
             <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
           </div>
         </div>
-        {/* Zip Code Dropdown */}
-        {/* <div className="mb-6">
-          <label className="block text-sm font-medium text-black mb-2">
-            Zip Code
-          </label>
-          <div className="relative">
-            <select
-              value={selectedZipCode}
-              onChange={(e) => setSelectedZipCode(e.target.value)}
-              className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
-            >
-              <option>Zip Code</option>
-              <option>07094</option>
-              <option>07030</option>
-              <option>07302</option>
-            </select>
-            <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-          </div>
-        </div> */}
         {/* Search Button */}
         <button onClick={handleSearch} className="w-full bg-[#7800B0] text-white py-3 rounded-3xl font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors mb-6">
           Search
         </button>
         {/* Expandable Sections */}
         <div className="space-y-4">
-
           <LocationFilter initialZip={appliedZip ?? undefined} initialRadius={appliedRadius ?? undefined} onApply={handleLocationApply} onCancel={handleLocationCancel} />
           <PriceAndPayment value={priceRange} onChange={setPriceRange} />
           <Mileage value={mileageRange} onChange={setMileageRange} />
@@ -831,42 +764,15 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
           />
           <Make value={makes} onChange={setMakes} conditions={conditions} />
           <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} conditions={conditions} />
-          {/* <PhotosOption value={hideNoPhotos} onChange={setHideNoPhotos} /> */}
-          {/* <DaysOnMarket value={daysOnMarket} onChange={setDaysOnMarket} /> */}
           <Engine value={engines} onChange={setEngines} conditions={conditions} />
-
-          {/* <LocationAndDelivery />
-
-
-          <OnlineShoppingOptions />
-          <ExteriorColorFilter value={exteriorColors} onChange={setExteriorColors} />
-          <InteriorColorFilter value={interiorColors} onChange={setInteriorColors} />
-          <Transmission value={transmissions} onChange={setTransmissions} />
-
-          <FuelType />
-          
-          <HybridAndElectric />
-          <NewUsedCpo />
-          <Features />
-          <NumberOfSeatsOption />
-          <NumberOfDoorOption value={doors} onChange={setDoors} />
-          <DealRatings value={dealRatings} onChange={setDealRatings} />
-
-          <VehicleHistoryOption />
-          <VehiclesHistory2 />
-
-          <GasMileage value={gasMpg} onChange={setGasMpg} />
-          <NHTSAOverallSafetyRating onChange={setNhtsaRatings} />
-          <PriceDropsption />
-          <DealerRating />
-          <SellerTypeOption /> */}
         </div>
       </div>
+
       {/* Main Content */}
       <div className="flex-1 p-2 md:p-6 w-full">
         {/* Header */}
-        <div ref={headingRef} className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 md:mb-6 gap-2">
-          <div>
+        <div ref={headingRef} className="flex flex-col lg:flex-row items-start lg:items-center justify-between mb-4 md:mb-6 gap-4 lg:gap-2">
+          <div className="order-first lg:order-none">
             <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-1 md:mb-2">
               A trusted marketplace for quality vehicles.
             </h1>
@@ -897,6 +803,74 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
               </div>
             </div>
           </div>
+
+          {/* Filter and Sort Buttons - Bottom on mobile, right side on lg+ */}
+          <div className="space-y-2 sm:flex gap-2 max-w-md md:w-full lg:w-auto mt-4 lg:mt-0 order-last lg:order-none">
+            {/* Mobile Filter Button - Only visible on screens smaller than lg */}
+            <button
+              onClick={() => setFilterPanelOpen(true)}
+              className="lg:hidden flex-1 sm:flex-none px-4 py-3 sm:py-2 bg-[#7800B0] text-white rounded-lg font-medium hover:bg-purple-700 transition text-base sm:text-sm max-w-md:w-full flex items-center justify-center gap-2"
+            >
+              <MagnifyingGlassIcon className="h-5 w-5" />
+              Filters
+            </button>
+
+            {/* Sort Dropdown */}
+            <div className="relative flex-1 sm:flex-none">
+              <button
+                onClick={() => setFilterDropdownOpen(!filterDropdownOpen)}
+                className="flex items-center justify-between gap-2 px-4 py-3 sm:py-2 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition w-full text-base sm:text-sm"
+              >
+                <span>Sort: {selectedSort}</span>
+                <ChevronDownIcon className={`h-5 w-5 sm:h-4 sm:w-4 transition-transform flex-shrink-0`} />
+              </button>
+
+              {/* Dropdown Menu */}
+              {filterDropdownOpen && (
+                <div className="absolute right-0 mt-2 w-full sm:w-96 bg-white border border-gray-200 rounded-lg shadow-lg z-10 max-h-[calc(100vh-200px)] overflow-y-auto">
+                  {/* Header with Close Button */}
+                  <div className="sticky top-0 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between rounded-t-lg">
+                    <h3 className="text-base sm:text-sm font-semibold text-gray-900">Sort Options</h3>
+                    <button
+                      onClick={() => setFilterDropdownOpen(false)}
+                      className="text-gray-500 hover:text-gray-700 focus:outline-none"
+                    >
+                      <XMarkIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                    </button>
+                  </div>
+
+                  {/* Options List */}
+                  {[
+                    'Best match',
+                    'Lowest price',
+                    'Highest price',
+                    'Lowest mileage',
+                    'Highest mileage',
+                    'Newest year',
+                    'Oldest year',
+                  ].map((option) => (
+                    <label
+                      key={option}
+                      className="flex items-center justify-between w-full px-4 py-4 sm:py-3 text-base sm:text-sm hover:bg-gray-50 transition cursor-pointer border-b border-gray-100 last:border-b-0"
+                    >
+                      <span className="text-gray-700">{option}</span>
+                      <input
+                        type="radio"
+                        name="sort-option"
+                        value={option}
+                        checked={selectedSort === option}
+                        onChange={() => {
+                          setSelectedSort(option);
+                          setFilterDropdownOpen(false);
+                        }}
+                        className="w-5 h-5 sm:w-4 sm:h-4 accent-[#7800B0] cursor-pointer"
+                      />
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Car Listings Grid */}
@@ -911,15 +885,128 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
           daysOnMarket={daysOnMarket}
           engines={engines}
           bodyTypes={bodyTypes}
+          sortBy={selectedSort}
           onFilteredCount={handleFilteredCount}
           onPaginationChange={handlePaginationChange}
           location={appliedLocationCoords}
           currentPage={currentPage}
           onPageChange={handlePageChange}
         />
-
-
       </div>
+
+      {/* Mobile Filter Panel - Slides up from bottom on mobile and tablet screens */}
+      {filterPanelOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          {/* Backdrop - semi-transparent overlay */}
+          <div
+            className="absolute inset-0 bg-black bg-opacity-50"
+            onClick={() => setFilterPanelOpen(false)}
+          />
+
+          {/* Filter Panel - Bottom Sheet */}
+          <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl max-h-[90vh] overflow-y-auto shadow-2xl animate-in slide-in-from-bottom-1/2 z-50">
+            {/* Header with Close Button */}
+            <div className="sticky top-0 bg-white border-b border-gray-200 px-4 py-4 flex items-center justify-between rounded-t-3xl">
+              <h2 className="text-lg font-bold text-gray-900">Filters</h2>
+              <button
+                onClick={() => setFilterPanelOpen(false)}
+                className="text-gray-500 hover:text-gray-700 focus:outline-none"
+              >
+                <XMarkIcon className="h-6 w-6" />
+              </button>
+            </div>
+
+            {/* Filter Content */}
+            <div className="p-4 space-y-4 pb-20">
+              {/* Make Dropdown */}
+              <div>
+                <label className="block text-sm font-medium text-black mb-2">
+                  Make
+                </label>
+                <div className="relative">
+                  <select
+                    value={selectedMake}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setSelectedMake(v);
+                    }}
+                    className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  >
+                    <option>All Makes</option>
+                    {availableMakes.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                </div>
+              </div>
+
+              {/* Model Dropdown */}
+              <div>
+                <label className="block text-sm font-medium text-black mb-2">
+                  Model
+                </label>
+                <div className="relative">
+                  <select
+                    value={selectedModel}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setSelectedModel(v);
+                    }}
+                    className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  >
+                    <option>All Models</option>
+                    {availableModels.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                </div>
+              </div>
+
+              {/* Expandable Filter Sections */}
+              <LocationFilter initialZip={appliedZip ?? undefined} initialRadius={appliedRadius ?? undefined} onApply={(zip, radius) => { handleLocationApply(zip, radius); setFilterPanelOpen(false); }} onCancel={handleLocationCancel} />
+              <PriceAndPayment value={priceRange} onChange={setPriceRange} onApply={() => setFilterPanelOpen(false)} />
+              <Mileage value={mileageRange} onChange={setMileageRange} onApply={() => setFilterPanelOpen(false)} />
+              <Years
+                minYear={yearRange.min}
+                maxYear={yearRange.max}
+                onChange={setYearRange}
+                onApply={() => setFilterPanelOpen(false)}
+              />
+              <Make value={makes} onChange={setMakes} conditions={conditions} onApply={() => setFilterPanelOpen(false)} />
+              <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} conditions={conditions} onApply={() => setFilterPanelOpen(false)} />
+              <Engine value={engines} onChange={setEngines} conditions={conditions} onApply={() => setFilterPanelOpen(false)} />
+            </div>
+
+            {/* Apply Button - Sticky at bottom */}
+            <div className="sticky bottom-0 bg-white border-t border-gray-200 px-4 py-4 flex gap-2 z-50 relative">
+              <button
+                type="button"
+                onClick={() => setFilterPanelOpen(false)}
+                className="flex-1 px-4 py-3 border-2 border-[#7800B0] text-[#7800B0] rounded-3xl font-medium hover:bg-gray-100 transition pointer-events-auto"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  setFilterPanelOpen(false);
+                  handleSearch();
+                }}
+                className="flex-1 px-4 py-3 bg-[#7800B0] text-white rounded-3xl font-medium hover:bg-purple-700 transition pointer-events-auto"
+              >
+                Apply Filters
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

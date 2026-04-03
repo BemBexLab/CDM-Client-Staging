@@ -227,6 +227,25 @@ const CarIntentSelector = () => {
         setCurrentStep(4);
     };
 
+    // Helper function to format all car condition details into a seller note
+    const generateSellerNote = () => {
+        const notes: string[] = [];
+
+        if (accidentHistory) notes.push(`Accident History: ${accidentHistory}`);
+        if (carCondition) notes.push(`Car Condition: ${carCondition}`);
+        if (tireCondition) notes.push(`Tire Condition: ${tireCondition}`);
+        if (wheelDamage) notes.push(`Wheel Damage: ${wheelDamage}`);
+        if (mechanicalDefects) notes.push(`Mechanical Defects: ${mechanicalDefects}`);
+        if (drivingIssues) notes.push(`Driving Issues: ${drivingIssues}`);
+        if (exteriorDamage) notes.push(`Exterior Damage: ${exteriorDamage}`);
+        if (windshieldIssues) notes.push(`Windshield Issues: ${windshieldIssues}`);
+        if (aftermarketParts) notes.push(`Aftermarket Parts: ${aftermarketParts}`);
+        if (smokedIn) notes.push(`Smoked In: ${smokedIn}`);
+        if (keysCount) notes.push(`Number of Keys: ${keysCount}`);
+
+        return notes.join('\n');
+    };
+
     const handleStep5Submit = async () => {
         try {
             // Build lookingFor string from trade-in fields
@@ -314,6 +333,7 @@ const CarIntentSelector = () => {
                         vehicle_year: carData.year ? String(carData.year) : undefined,
                         vin: carData.vin || undefined,
                         zipcode: zipCode || undefined,
+                        seller_notes: generateSellerNote() || undefined,
                     },
                 };
 

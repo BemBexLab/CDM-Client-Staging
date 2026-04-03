@@ -9,9 +9,10 @@ type Props = {
   minYear: number | null;               // null = no lower bound
   maxYear: number | null;               // null = no upper bound
   onChange: (range: { min: number | null; max: number | null }) => void;
+  onApply?: () => void;
 };
 
-export default function YearsFilter({ minYear, maxYear, onChange }: Props) {
+export default function YearsFilter({ minYear, maxYear, onChange, onApply }: Props) {
   const [open, setOpen] = useState(false);
   // Local selections are applied only when the user clicks Apply
   const [localMin, setLocalMin] = useState<number | null>(minYear ?? null);
@@ -25,6 +26,7 @@ export default function YearsFilter({ minYear, maxYear, onChange }: Props) {
 
   function applyFilter() {
     onChange({ min: localMin, max: localMax });
+    onApply?.();
   }
 
   function clearFilter() {

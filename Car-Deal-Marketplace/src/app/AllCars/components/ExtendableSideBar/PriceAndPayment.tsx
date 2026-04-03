@@ -14,9 +14,10 @@ function clamp(val: number, min: number, max: number): number {
 type Props = {
   value?: [number, number]
   onChange?: (r: [number, number]) => void
+  onApply?: () => void
 }
 
-export default function PriceAndPayment({ value, onChange }: Props) {
+export default function PriceAndPayment({ value, onChange, onApply }: Props) {
   const [open, setOpen] = useState(false)
   const [range, setRange] = useState<[number, number]>(value ?? [MIN, MAX])
   const [minInput, setMinInput] = useState<string>("")
@@ -51,6 +52,7 @@ export default function PriceAndPayment({ value, onChange }: Props) {
   // Apply current local range to parent
   function applyFilter() {
     onChange?.(range)
+    onApply?.()
   }
 
   // Clear the filter: reset to full range and notify parent

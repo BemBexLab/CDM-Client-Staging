@@ -484,7 +484,7 @@ export default function Header() {
   return (
     <header
       ref={headerRef}
-      className={`w-full border-b border-gray-200 bg-[#EFE3F5] z-30 sticky top-0 left-0 transition-all duration-300 ${showHeader || menuOpen ? "opacity-100" : "opacity-0"
+      className={`w-full border-b border-gray-200 bg-[#EFE3F5] z-30 sticky top-0 left-0 transition-all duration-300 ${showHeader || menuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         }`}
     >
       <div className="container max-w-[1500px] mx-auto px-4 lg:px-20 py-4 flex justify-start lg:justify-between items-center lg:gap-10 relative z-30">

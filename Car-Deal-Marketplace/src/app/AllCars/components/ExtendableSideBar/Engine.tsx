@@ -26,9 +26,10 @@ type Props = {
   value: string[]
   onChange: (vals: string[]) => void
   conditions?: string[]
+  onApply?: () => void;
 }
 
-export default function Engine({ value, onChange, conditions = [] }: Props) {
+export default function Engine({ value, onChange, conditions = [], onApply }: Props) {
   const [open, setOpen] = useState<boolean>(false)
   const [availableEngines, setAvailableEngines] = useState<MakeOption[] | null>(null);
   // Local selection applied only when user clicks Apply
@@ -89,6 +90,7 @@ export default function Engine({ value, onChange, conditions = [] }: Props) {
 
   function applyFilter() {
     onChange(localSelected)
+    onApply?.()
   }
 
   function clearFilter() {

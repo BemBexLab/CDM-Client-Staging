@@ -61,6 +61,7 @@ type Props = {
   daysOnMarket?: [number, number]
   engines?: string[]
   bodyTypes?: string[]
+  sortBy?: string
   onFilteredCount?: (count: number) => void
   onPaginationChange?: (data: { currentPage: number; itemsPerPage: number; totalCount: number; startIndex: number; endIndex: number }) => void
   location?: { latitude: number; longitude: number; radiusMiles: number } | null
@@ -68,7 +69,7 @@ type Props = {
   onPageChange?: (page: number) => void
 }
 
-export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange, models, photosOnly, daysOnMarket, engines, bodyTypes, onFilteredCount, onPaginationChange, conditions, location, currentPage: initialPage = 1, onPageChange }: Props) {
+export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange, models, photosOnly, daysOnMarket, engines, bodyTypes, sortBy, onFilteredCount, onPaginationChange, conditions, location, currentPage: initialPage = 1, onPageChange }: Props) {
   const [carListings, setCarListings] = useState<CarListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -112,7 +113,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
     return 'Unknown location';
   };
 
-  // Fetch listings when page changes
+  // Fetch listings when filters change
   useEffect(() => {
     async function loadListings() {
       try {
@@ -144,24 +145,62 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
           finalFilters.lon = location.longitude;
           finalFilters.radius = location.radiusMiles;
         }
-        console.debug('[CarCardGrid] fetching listings', { page: currentPage, perPage: CARDS_PER_PAGE, filters: finalFilters });
 
-        const response = await fetchListingsPaginated(
-          currentPage,
-          CARDS_PER_PAGE,
-          Object.keys(finalFilters).length > 0 ? finalFilters : undefined
-        );
-        console.debug('[CarCardGrid] received response', { total: response?.meta?.total, count: (response?.data || []).length });
+        console.debug('[CarCardGrid] fetching listings', { currentPage, filters: finalFilters, sortBy });
 
-        let listings = response?.data || [];
+        // If sorting is applied, fetch ALL results from the server (using multiple requests if needed)
+        // Otherwise, fetch paginated results for the current page only
+        let allListings: CarListing[] = [];
+        let totalCountFromServer = 0;
+
+        if (sortBy && sortBy !== 'Best match') {
+          // For sorting: fetch all available results by making multiple requests
+          let page = 1;
+          let hasMore = true;
+          const resultsPerRequest = 100; // Reasonable page size for most APIs
+
+          while (hasMore) {
+            const response = await fetchListingsPaginated(
+              page,
+              resultsPerRequest,
+              Object.keys(finalFilters).length > 0 ? finalFilters : undefined
+            );
+
+            const listings = response?.data || [];
+            allListings = allListings.concat(listings);
+            totalCountFromServer = response?.meta?.total || 0;
+
+            // Check if there are more pages
+            const totalPages = response?.meta?.totalPages || 1;
+            if (page >= totalPages) {
+              hasMore = false;
+            } else {
+              page++;
+            }
+          }
+        } else {
+          // For normal pagination: fetch only the current page
+          const response = await fetchListingsPaginated(
+            currentPage,
+            CARDS_PER_PAGE,
+            Object.keys(finalFilters).length > 0 ? finalFilters : undefined
+          );
+          allListings = response?.data || [];
+          totalCountFromServer = response?.meta?.total || 0;
+
+          setTotalPages(response?.meta?.totalPages || 1);
+          setTotalCount(totalCountFromServer);
+        }
+
+        console.debug('[CarCardGrid] received listings', { count: allListings.length, totalCount: totalCountFromServer, sortBy });
 
         // Apply only client-side-only filters (those not supported by backend yet)
         if (photosOnly) {
-          listings = listings.filter((c: CarListing) => c.images && c.images.length > 0);
+          allListings = allListings.filter((c: CarListing) => c.images && c.images.length > 0);
         }
         if (Array.isArray(daysOnMarket) && daysOnMarket.length === 2) {
           const [minDays, maxDays] = daysOnMarket;
-          listings = listings.filter((c: CarListing) => {
+          allListings = allListings.filter((c: CarListing) => {
             if (!c.createdAt) return false;
             const created = new Date(c.createdAt);
             if (isNaN(created.getTime())) return false;
@@ -172,10 +211,42 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
           });
         }
 
-        setCarListings(listings);
-        setTotalPages(response?.meta?.totalPages || 1);
-        setTotalCount(response?.meta?.total || 0);
+        // Apply sorting based on sortBy parameter (applies to ALL listings)
+        if (sortBy && sortBy !== 'Best match') {
+          allListings = [...allListings].sort((a, b) => {
+            switch (sortBy) {
+              case 'Lowest price':
+                return (a.price || 0) - (b.price || 0);
+              case 'Highest price':
+                return (b.price || 0) - (a.price || 0);
+              case 'Lowest mileage':
+                return (a.mileage || 0) - (b.mileage || 0);
+              case 'Highest mileage':
+                return (b.mileage || 0) - (a.mileage || 0);
+              case 'Newest year':
+                return (b.year || 0) - (a.year || 0);
+              case 'Oldest year':
+                return (a.year || 0) - (b.year || 0);
+              default:
+                return 0;
+            }
+          });
+
+          // For sorted results, paginate the combined sorted results
+          const totalCount = allListings.length;
+          const startIdx = (currentPage - 1) * CARDS_PER_PAGE;
+          const endIdx = startIdx + CARDS_PER_PAGE;
+          const paginatedListings = allListings.slice(startIdx, endIdx);
+
+          setCarListings(paginatedListings);
+          setTotalPages(Math.ceil(totalCount / CARDS_PER_PAGE));
+          setTotalCount(totalCount);
+        } else {
+          // No sorting applied - use the paginated results as-is
+          setCarListings(allListings);
+        }
       } catch (err: any) {
+        console.error('[CarCardGrid] error loading listings:', err);
         setError(err?.message || "Failed to load listings.");
         setCarListings([]);
       } finally {
@@ -184,7 +255,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
     }
 
     loadListings();
-  }, [currentPage, priceRange, mileageRange, makes, yearRange, models, conditions, engines, bodyTypes, photosOnly, daysOnMarket, location]); // Refetch when page or filters change
+  }, [currentPage, priceRange, mileageRange, makes, yearRange, models, conditions, engines, bodyTypes, photosOnly, daysOnMarket, location, sortBy]); // Refetch when filters change
 
   // Load favorites on mount
   useEffect(() => {
@@ -319,7 +390,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
     <div className="w-full flex flex-col items-center">
       <style>{`.car-grid-responsive { } @media (min-width: 1550px) { .car-grid-responsive { grid-template-columns: repeat(4, minmax(0,1fr)) !important; } }`}</style>
       {/* Card Grid */}
-      <div className="grid car-grid-responsive grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 place-items-center w-full">
+      <div className="grid car-grid-responsive grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-6 place-items-center w-full">
         {filteredListings.map((car) => {
           // ✅ NEW: Extract imageUrl from first image
           const firstImage = car.images?.[0];

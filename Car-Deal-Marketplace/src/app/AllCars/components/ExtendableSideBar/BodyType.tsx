@@ -27,9 +27,10 @@ type Props = {
     onChange: (vals: string[]) => void
     counts?: Record<string, number>
     conditions?: string[]
+    onApply?: () => void;
 }
 
-export default function BodyType({ value, onChange, counts, initialOpen, conditions = [] }: Props & { initialOpen?: boolean }) {
+export default function BodyType({ value, onChange, counts, initialOpen, conditions = [], onApply }: Props & { initialOpen?: boolean }) {
     const [open, setOpen] = useState<boolean>(initialOpen ?? false)
 
     // Local selection (applied on Apply)
@@ -97,6 +98,7 @@ export default function BodyType({ value, onChange, counts, initialOpen, conditi
 
     function applyFilter() {
         onChange(localSelected)
+        onApply?.()
     }
 
     function clearFilter() {

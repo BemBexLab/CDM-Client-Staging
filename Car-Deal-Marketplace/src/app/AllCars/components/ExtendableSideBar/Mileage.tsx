@@ -15,9 +15,10 @@ type Props = {
   // range [min, max] in miles; null = Any (no constraint)
   value?: [number, number] | null
   onChange?: (r: [number, number] | null) => void
+  onApply?: () => void
 }
 
-export default function Mileage({ value, onChange }: Props) {
+export default function Mileage({ value, onChange, onApply }: Props) {
   const [open, setOpen] = useState(false)
   const [range, setRange] = useState<[number, number]>(value ?? [MIN, MAX])
   const [minInput, setMinInput] = useState<string>("")
@@ -63,6 +64,7 @@ export default function Mileage({ value, onChange }: Props) {
     } else {
       onChange?.(range)
     }
+    onApply?.()
   }
 
   // Clear the filter: reset to Any and notify parent
