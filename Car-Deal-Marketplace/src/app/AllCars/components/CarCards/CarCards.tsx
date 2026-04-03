@@ -329,7 +329,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
               : firstImage.imageUrl
             : "/placeholder.svg";
 
-          const estMonthly = car.price ? Math.round(car.price / 40) : 0;
+          const estMonthly = car.price ? Math.round(car.price / 72) : 0;
           // Prefer dealer's configured fake phone (from profile) for display.
           // Fall back to a global fake number if none provided. Use the
           // fake phone for the `tel:` link when available, otherwise the
