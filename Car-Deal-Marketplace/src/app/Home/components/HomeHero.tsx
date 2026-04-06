@@ -165,7 +165,7 @@ export default function HomeHero() {
         </div>
 
         {/* Form */}
-        <div className="relative lg:absolute bottom-[-100px] z-20 w-full sm:w-[400px] mt-[200px] sm:mt-[140px] md:mt-[180px] lg:mt-[200px]">
+        <div className="relative lg:absolute bottom-[-100px] z-20 w-full sm:w-[400px]  min-[300px]:mt-[80px] min-[370px]:mt-[130px] min-[500px]:mt-[190px] sm:mt-[140px] md:mt-[180px] lg:mt-[200px]">
           <div className="bg-white rounded-2xl shadow-md p-6 flex flex-col gap-4">
             {/* Tabs */}
             <div className="flex bg-[#F8F8F8] p-1 rounded-full">
