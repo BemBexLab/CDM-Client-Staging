@@ -687,6 +687,27 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
   // Filter panel state for mobile
   const [filterPanelOpen, setFilterPanelOpen] = useState<boolean>(false);
+  const [filterPanelVisible, setFilterPanelVisible] = useState<boolean>(false); // controls mounting for animation
+  const [isFilterPanelClosing, setIsFilterPanelClosing] = useState<boolean>(false);
+  const FILTER_PANEL_ANIM_MS = 500; // animation duration in ms
+
+  const openFilterPanel = () => {
+    setIsFilterPanelClosing(false);
+    setFilterPanelVisible(true);
+    // small delay to ensure mount happens before marking open flag (not strictly required)
+    setTimeout(() => setFilterPanelOpen(true), 10);
+  };
+
+  const closeFilterPanel = () => {
+    // start closing animation
+    setIsFilterPanelClosing(true);
+    // after animation completes, unmount
+    setTimeout(() => {
+      setFilterPanelVisible(false);
+      setIsFilterPanelClosing(false);
+      setFilterPanelOpen(false);
+    }, FILTER_PANEL_ANIM_MS);
+  };
 
 
 
@@ -805,21 +826,21 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
           </div>
 
           {/* Filter and Sort Buttons - Bottom on mobile, right side on lg+ */}
-          <div className="space-y-2 sm:flex gap-2 max-w-md md:w-full lg:w-auto mt-4 lg:mt-0 order-last lg:order-none">
+          <div className="flex flex-col sm:flex-row items-stretch gap-2 mt-4 lg:mt-0 order-last lg:order-none w-full sm:w-auto">
             {/* Mobile Filter Button - Only visible on screens smaller than lg */}
             <button
-              onClick={() => setFilterPanelOpen(true)}
-              className="lg:hidden flex-1 sm:flex-none px-4 py-3 sm:py-2 bg-[#7800B0] text-white rounded-lg font-medium hover:bg-purple-700 transition text-base sm:text-sm max-w-md:w-full flex items-center justify-center gap-2"
+              onClick={() => openFilterPanel()}
+              className="lg:hidden w-full sm:w-auto px-3 py-2 sm:px-4 sm:py-3 bg-[#7800B0] text-white rounded-lg font-medium hover:bg-purple-700 transition text-sm sm:text-base flex items-center justify-center gap-2"
             >
               <MagnifyingGlassIcon className="h-5 w-5" />
               Filters
             </button>
 
             {/* Sort Dropdown */}
-            <div className="relative flex-1 sm:flex-none">
+            <div className="relative w-full sm:w-auto">
               <button
                 onClick={() => setFilterDropdownOpen(!filterDropdownOpen)}
-                className="flex items-center justify-between gap-2 px-4 py-3 sm:py-2 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition w-full text-base sm:text-sm"
+                className="flex items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-3 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition w-full text-sm sm:text-base"
               >
                 <span>Sort: {selectedSort}</span>
                 <ChevronDownIcon className={`h-5 w-5 sm:h-4 sm:w-4 transition-transform flex-shrink-0`} />
@@ -895,21 +916,30 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
       </div>
 
       {/* Mobile Filter Panel - Slides up from bottom on mobile and tablet screens */}
-      {filterPanelOpen && (
+      {filterPanelVisible && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          {/* Backdrop - semi-transparent overlay */}
+          <style>{`
+            .mobile-filter-backdrop { background-color: rgba(255,255,255,0.06); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+            @keyframes slideUpFromBottom { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+            @keyframes slideDownToBottom { from { transform: translateY(0); opacity: 1; } to { transform: translateY(100%); opacity: 0; } }
+            .mobile-filter-slide-up { animation: slideUpFromBottom ${FILTER_PANEL_ANIM_MS}ms cubic-bezier(.22,.99,.36,1) both; }
+            .mobile-filter-slide-down { animation: slideDownToBottom ${FILTER_PANEL_ANIM_MS}ms cubic-bezier(.22,.99,.36,1) both; }
+            .mobile-filter-backdrop { transition: opacity ${FILTER_PANEL_ANIM_MS}ms ease; }
+          `}</style>
+
+          {/* Backdrop - blurred overlay */}
           <div
-            className="absolute inset-0 bg-black bg-opacity-50"
-            onClick={() => setFilterPanelOpen(false)}
+            className={`absolute inset-0 mobile-filter-backdrop ${isFilterPanelClosing ? 'opacity-0' : 'opacity-100'}`}
+            onClick={() => closeFilterPanel()}
           />
 
-          {/* Filter Panel - Bottom Sheet */}
-          <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl max-h-[90vh] overflow-y-auto shadow-2xl animate-in slide-in-from-bottom-1/2 z-50">
+          {/* Filter Panel - Bottom Sheet (slides up/down) */}
+          <div className={`absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl max-h-[90vh] overflow-y-auto shadow-2xl z-50 ${isFilterPanelClosing ? 'mobile-filter-slide-down' : 'mobile-filter-slide-up'}`}>
             {/* Header with Close Button */}
             <div className="sticky top-0 bg-white border-b border-gray-200 px-4 py-4 flex items-center justify-between rounded-t-3xl">
               <h2 className="text-lg font-bold text-gray-900">Filters</h2>
               <button
-                onClick={() => setFilterPanelOpen(false)}
+                onClick={() => closeFilterPanel()}
                 className="text-gray-500 hover:text-gray-700 focus:outline-none"
               >
                 <XMarkIcon className="h-6 w-6" />
@@ -969,25 +999,25 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
               </div>
 
               {/* Expandable Filter Sections */}
-              <LocationFilter initialZip={appliedZip ?? undefined} initialRadius={appliedRadius ?? undefined} onApply={(zip, radius) => { handleLocationApply(zip, radius); setFilterPanelOpen(false); }} onCancel={handleLocationCancel} />
-              <PriceAndPayment value={priceRange} onChange={setPriceRange} onApply={() => setFilterPanelOpen(false)} />
-              <Mileage value={mileageRange} onChange={setMileageRange} onApply={() => setFilterPanelOpen(false)} />
+              <LocationFilter initialZip={appliedZip ?? undefined} initialRadius={appliedRadius ?? undefined} onApply={(zip, radius) => { handleLocationApply(zip, radius); closeFilterPanel(); }} onCancel={handleLocationCancel} />
+              <PriceAndPayment value={priceRange} onChange={setPriceRange} onApply={() => closeFilterPanel()} />
+              <Mileage value={mileageRange} onChange={setMileageRange} onApply={() => closeFilterPanel()} />
               <Years
                 minYear={yearRange.min}
                 maxYear={yearRange.max}
                 onChange={setYearRange}
-                onApply={() => setFilterPanelOpen(false)}
+                onApply={() => closeFilterPanel()}
               />
-              <Make value={makes} onChange={setMakes} conditions={conditions} onApply={() => setFilterPanelOpen(false)} />
-              <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} conditions={conditions} onApply={() => setFilterPanelOpen(false)} />
-              <Engine value={engines} onChange={setEngines} conditions={conditions} onApply={() => setFilterPanelOpen(false)} />
+              <Make value={makes} onChange={setMakes} conditions={conditions} onApply={() => closeFilterPanel()} />
+              <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} conditions={conditions} onApply={() => closeFilterPanel()} />
+              <Engine value={engines} onChange={setEngines} conditions={conditions} onApply={() => closeFilterPanel()} />
             </div>
 
             {/* Apply Button - Sticky at bottom */}
             <div className="sticky bottom-0 bg-white border-t border-gray-200 px-4 py-4 flex gap-2 z-50 relative">
               <button
                 type="button"
-                onClick={() => setFilterPanelOpen(false)}
+                onClick={() => closeFilterPanel()}
                 className="flex-1 px-4 py-3 border-2 border-[#7800B0] text-[#7800B0] rounded-3xl font-medium hover:bg-gray-100 transition pointer-events-auto"
               >
                 Close
@@ -996,8 +1026,9 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                 type="button"
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  setFilterPanelOpen(false);
+                  // Apply filters then animate close
                   handleSearch();
+                  closeFilterPanel();
                 }}
                 className="flex-1 px-4 py-3 bg-[#7800B0] text-white rounded-3xl font-medium hover:bg-purple-700 transition pointer-events-auto"
               >

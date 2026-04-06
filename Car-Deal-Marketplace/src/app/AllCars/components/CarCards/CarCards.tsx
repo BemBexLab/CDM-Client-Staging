@@ -76,8 +76,8 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
   const [currentPage, setCurrentPage] = useState(initialPage);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
-  const [cardsPerRow, setCardsPerRow] = useState(3);
   const CARDS_PER_PAGE = 12; // Fixed at 12 items per page
+  const CARD_MIN_WIDTH = 260; // px - adjust this to change min card width in the responsive grid
   const [showPopup, setShowPopup] = useState(false);
   const [selectedListingId, setSelectedListingId] = useState<string>("");
   const [selectedDealerId, setSelectedDealerId] = useState<string>("");
@@ -299,22 +299,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
     return () => { cancelled = true; };
   }, [carListings, dealerProfiles]);
 
-  // Responsive layout
-  useEffect(() => {
-    const updateLayout = () => {
-      const width = window.innerWidth;
-      if (width >= 2700) setCardsPerRow(7);
-      else if (width >= 2300) setCardsPerRow(6);
-      else if (width >= 2100) setCardsPerRow(5);
-      else if (width >= 1900) setCardsPerRow(4);
-      else if (width >= 1280) setCardsPerRow(3);
-      else if (width >= 1024) setCardsPerRow(2);
-      else setCardsPerRow(1);
-    };
-    updateLayout();
-    window.addEventListener("resize", updateLayout);
-    return () => window.removeEventListener("resize", updateLayout);
-  }, []);
+  // Responsive layout is handled by the grid (auto-fit / minmax)
 
   // Apply only client-side-only filters (those not yet supported by backend)
   const filteredListings = (carListings || []).filter((c) => {
@@ -387,10 +372,19 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
     return <div className="p-6 text-gray-500">No listings available.</div>;
 
   return (
-    <div className="w-full flex flex-col items-center">
-      <style>{`.car-grid-responsive { } @media (min-width: 1550px) { .car-grid-responsive { grid-template-columns: repeat(4, minmax(0,1fr)) !important; } }`}</style>
-      {/* Card Grid */}
-      <div className="grid car-grid-responsive grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-6 place-items-center w-full">
+    <div className="w-full flex flex-col items-start">
+      <style>{`
+        .car-card-image { aspect-ratio: 16/10; width: 100%; }
+        @media (max-width: 1279px) { .car-card-image { aspect-ratio: 5/3; } }
+        .car-grid { grid-template-columns: repeat(auto-fit, minmax(${CARD_MIN_WIDTH}px, 1fr)); }
+        /* Force fixed column counts at larger breakpoints so single items don't expand */
+        @media (min-width: 640px) { .car-grid { grid-template-columns: repeat(2, minmax(${CARD_MIN_WIDTH}px, 1fr)); } }
+        /* At xl (1280px) use 3 columns; at 2xl (1536px) use 4 columns */
+        @media (min-width: 1280px) { .car-grid { grid-template-columns: repeat(3, minmax(${CARD_MIN_WIDTH}px, 1fr)); } }
+        @media (min-width: 1536px) { .car-grid { grid-template-columns: repeat(4, minmax(${CARD_MIN_WIDTH}px, 1fr)); } }
+      `}</style>
+      {/* Card Grid: fluid responsive columns with max columns on larger screens */}
+      <div className="grid gap-6 w-full items-stretch car-grid">
         {filteredListings.map((car) => {
           // ✅ NEW: Extract imageUrl from first image
           const firstImage = car.images?.[0];
@@ -420,7 +414,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
           return (
             <div
               key={car.id}
-              className="group cursor-pointer"
+              className="group cursor-pointer w-full"
               onClick={(e: any) => {
                 const el = e.target as HTMLElement;
                 if (el && el.closest && el.closest('button, a')) return;
@@ -430,14 +424,14 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
               tabIndex={0}
               onKeyDown={(e) => { if (e.key === 'Enter') router.push(`/AllCars/${car.id}`); }}
             >
-              <div className="w-[290px] h-[420px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col">
-                <div className="relative mt-2 px-2">
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col h-full">
+                <div className="relative mt-2 px-2 w-full car-card-image">
                   <Image
                     src={imageUrl}
                     alt={`${car.year} ${car.make} ${car.model}`}
-                    width={400}
-                    height={180}
-                    className="w-full h-[180px] object-cover rounded-xl"
+                    fill
+                    className="object-cover rounded-xl"
+                    sizes="(min-width:1280px) 33vw, (min-width:1024px) 50vw, 100vw"
                     priority
                   />
                   <div className="absolute left-3 top-3 bg-white/90 text-xs text-gray-600 px-3 py-1 rounded-full flex items-center gap-1">
@@ -618,7 +612,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
       )}
 
       {/* Pagination */}
-      <div className="flex gap-2 mt-10">
+      <div className="flex gap-2 mt-10 w-full justify-center">
         {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
           <button
             key={page}

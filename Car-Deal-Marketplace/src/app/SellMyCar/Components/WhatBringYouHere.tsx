@@ -234,13 +234,13 @@ const CarIntentSelector = () => {
         if (accidentHistory) notes.push(`Accident History: ${accidentHistory}`);
         if (carCondition) notes.push(`Car Condition: ${carCondition}`);
         if (tireCondition) notes.push(`Tire Condition: ${tireCondition}`);
-        if (wheelDamage) notes.push(`Wheel Damage: ${wheelDamage}`);
-        if (mechanicalDefects) notes.push(`Mechanical Defects: ${mechanicalDefects}`);
-        if (drivingIssues) notes.push(`Driving Issues: ${drivingIssues}`);
-        if (exteriorDamage) notes.push(`Exterior Damage: ${exteriorDamage}`);
-        if (windshieldIssues) notes.push(`Windshield Issues: ${windshieldIssues}`);
-        if (aftermarketParts) notes.push(`Aftermarket Parts: ${aftermarketParts}`);
-        if (smokedIn) notes.push(`Smoked In: ${smokedIn}`);
+        if (wheelDamage !== 'No') notes.push(`Wheel Damage: ${wheelDamage}`);
+        if (mechanicalDefects !== 'No') notes.push(`Mechanical Defects: ${mechanicalDefects}`);
+        if (drivingIssues !== 'No') notes.push(`Driving Issues: ${drivingIssues}`);
+        if (exteriorDamage !== 'No') notes.push(`Exterior Damage: ${exteriorDamage}`);
+        if (windshieldIssues !== 'No') notes.push(`Windshield Issues: ${windshieldIssues}`);
+        if (aftermarketParts !== 'No') notes.push(`Aftermarket Parts: ${aftermarketParts}`);
+        if (smokedIn !== 'No') notes.push(`Smoked In: ${smokedIn}`);
         if (keysCount) notes.push(`Number of Keys: ${keysCount}`);
 
         return notes.join('\n');

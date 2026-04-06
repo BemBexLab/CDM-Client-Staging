@@ -22,7 +22,7 @@ const EstimatedFinancing: React.FC<EstimatedFinancingProps> = ({ car }) => {
   // removed trade-in owed input
 
   // Loan term & credit score
-  const [loanTerm, setLoanTerm] = useState<string>('48');
+  const [loanTerm, setLoanTerm] = useState<string>('72');
   const [creditScore, setCreditScore] = useState<string>('Excellent (750-850)');
 
   // APR state — no "edited" flag
