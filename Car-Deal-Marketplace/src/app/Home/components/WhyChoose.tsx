@@ -45,12 +45,12 @@ const WhyChoose: React.FC<WhyChooseProps> = ({
 }) => {
   return (
     <section className="flex max-w-full md:max-w-[1400px] mx-auto flex-col items-center gap-12 px-4 md:px-0">
-      <div className="flex w-full max-w-[1586px] flex-col items-center gap-11 px-2 rounded-lg">
+      <div className="flex w-full max-w-[1586px] flex-col items-center gap-5 px-2 rounded-lg">
         {/* Section Title */}
         <div className="self-stretch text-[#282828] text-center font-geist-mono text-[36px] md:text-[42px] font-bold capitalize">
           {title}
         </div>
-        <div className="w-[240px] border-t-4 border-[#7800B0] mx-auto" />
+        <div className="w-[240px] border-t-4 border-[#7800B0] mx-auto mb-7" />
 
 
         {/* Feature Cards Grid */}

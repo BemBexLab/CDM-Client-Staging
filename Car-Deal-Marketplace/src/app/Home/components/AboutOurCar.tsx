@@ -56,11 +56,11 @@ export default function AboutOurCar() {
 
   return (
     <section className="max-w-full md:max-w-[1612px] mx-auto items-center gap-12 px-4 pb-10 md:px-0 mt-20">
-      <div className="flex w-full max-w-[1586px] flex-col items-center gap-11 px-2">
+      <div className="flex w-full max-w-[1586px] flex-col items-center gap-5 px-2">
         <div className="self-stretch text-[#282828] text-center font-geist-mono text-xl text-[36px] md:text-[42px] font-bold capitalize">
           About our car value tool
         </div>
-        <div className="w-[240px] border-t-4 border-[#7800B0] mx-auto" />
+        <div className="w-[240px] border-t-4 border-[#7800B0] mx-auto mb-7" />
 
         <div className="w-full sm:w-11/12 md:w-4/5 lg:w-6/7 mx-auto">
           {visibleFaqs.map((faq, index) => {
