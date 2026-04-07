@@ -71,16 +71,17 @@ export default function AboutOurCar() {
               } : {}}>
                 <button
                   onClick={() => toggleFAQ(index)}
-                  className={`w-full flex justify-between items-center text-left px-4 sm:px-5 py-3 border border-[#7800B0] rounded-full cursor-pointer text-[#282828] transition-all duration-300 ${openIndex === index
+                  className={`w-full flex justify-between items-center gap-3 text-left px-4 sm:px-5 border border-[#7800B0] rounded-full cursor-pointer text-[#282828] transition-all duration-300 min-h-[64px] sm:min-h-[72px] ${openIndex === index
                     ? "bg-[#7800B0] text-white shadow-lg"
                     : "bg-white hover:bg-[#7800B0] hover:text-white"
                     }`}
+                  aria-expanded={openIndex === index}
                 >
-                  <span className="font-geist-mono text-sm sm:text-base text-[12px] lg:text-[15px] 2xl:text-[18px] font-normal leading-snug">
+                  <span className="font-geist-mono text-sm sm:text-base text-[12px] lg:text-[15px] 2xl:text-[18px] font-normal leading-snug faq-question-clamp break-words">
                     {faq.question}
                   </span>
                   <svg
-                    className={`!w-5 !h-5 flex-shrink-0 transform transition-transform duration-500 ${openIndex === index ? "rotate-180" : ""
+                    className={`w-5 h-5 transform transition-transform duration-500 ${openIndex === index ? "rotate-180" : ""
                       }`}
                     fill="none"
                     stroke="currentColor"
@@ -129,6 +130,13 @@ export default function AboutOurCar() {
 }
 
 const styles = `
+  .faq-question-clamp{
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
   @keyframes fadeSlideUp {
     from {
       opacity: 0;

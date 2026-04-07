@@ -125,7 +125,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
   const [paginationData, setPaginationData] = useState<{ currentPage: number; itemsPerPage: number; totalCount: number; startIndex: number; endIndex: number } | null>(null);
   // Filter dropdown state
   const [filterDropdownOpen, setFilterDropdownOpen] = useState<boolean>(false);
-  const [selectedSort, setSelectedSort] = useState<string>('Lowest price');
+  const [selectedSort, setSelectedSort] = useState<string>('Best match');
 
   // `searchParams` already parsed above for initial state
   const handleFilteredCount = useCallback((c: number) => {

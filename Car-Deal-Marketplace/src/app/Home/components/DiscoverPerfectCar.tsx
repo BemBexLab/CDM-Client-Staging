@@ -49,14 +49,14 @@ export default function DiscoverPerfectCar() {
           Browse by category
         </div>
 
-        <div className="flex flex-wrap justify-center gap-5 self-stretch">
+        <div className="w-full grid grid-cols-2 gap-3 px-2 py-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-5 items-center">
           {buttons.map((label) => (
             <button
               key={label}
               onClick={() => handleClick(label)}
-              className="flex px-5 py-2.5 justify-center items-center gap-2.5 bg-[#F6F6F6] border border-[#282828] rounded-full cursor-pointer whitespace-nowrap hover:bg-[#7800B0] hover:text-white text-[#282828] transition-all duration-300"
+              className="w-full sm:w-auto flex items-center justify-center px-3 py-2 sm:px-4 sm:py-2 gap-2 bg-[#F6F6F6] border border-[#282828] rounded-full cursor-pointer hover:bg-[#7800B0] hover:text-white text-[#282828] transition-all duration-300 text-sm sm:text-base"
             >
-              <div className="text-center font-geist-mono lg:text-[18px] md:text-[14px] font-normal">
+              <div className="text-center font-geist-mono lg:text-[18px] md:text-[14px] font-normal truncate">
                 {label}
               </div>
             </button>

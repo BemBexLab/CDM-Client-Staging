@@ -381,7 +381,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
         @media (min-width: 640px) { .car-grid { grid-template-columns: repeat(2, minmax(${CARD_MIN_WIDTH}px, 1fr)); } }
         /* At xl (1280px) use 3 columns; at 2xl (1536px) use 4 columns */
         @media (min-width: 1280px) { .car-grid { grid-template-columns: repeat(3, minmax(${CARD_MIN_WIDTH}px, 1fr)); } }
-        @media (min-width: 1536px) { .car-grid { grid-template-columns: repeat(4, minmax(${CARD_MIN_WIDTH}px, 1fr)); } }
+        @media (min-width: 1550px) { .car-grid { grid-template-columns: repeat(4, minmax(${CARD_MIN_WIDTH}px, 1fr)); } }
       `}</style>
       {/* Card Grid: fluid responsive columns with max columns on larger screens */}
       <div className="grid gap-6 w-full items-stretch car-grid">
