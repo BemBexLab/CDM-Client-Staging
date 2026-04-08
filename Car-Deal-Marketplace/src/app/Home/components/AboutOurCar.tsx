@@ -28,7 +28,7 @@ export default function AboutOurCar() {
     },
     {
       question:
-        "What's the difference between trade-in, private sale value, instant cash offer, and car deal marketplace Instant Market Value (IMV)?",
+        "What's the difference between trade-in, private sale, instant cash offer, and IMV?",
       answer:
         "Trade-in is typically lower, private sale is higher. IMV is the average fair price. Instant cash offers are immediate buyout options.",
     },
@@ -62,7 +62,7 @@ export default function AboutOurCar() {
         </div>
         <div className="w-[240px] border-t-4 border-[#7800B0] mx-auto mb-7" />
 
-        <div className="w-full sm:w-11/12 md:w-4/5 lg:w-6/7 mx-auto">
+        <div className="w-full sm:w-11/12 md:w-4/5 lg:w-3/4 mx-auto">
           {visibleFaqs.map((faq, index) => {
             const isNewlyShown = showAll && index >= VISIBLE_COUNT;
             return (
@@ -71,17 +71,17 @@ export default function AboutOurCar() {
               } : {}}>
                 <button
                   onClick={() => toggleFAQ(index)}
-                  className={`w-full flex justify-between items-center gap-3 text-left px-4 sm:px-5 border border-[#7800B0] rounded-full cursor-pointer text-[#282828] transition-all duration-300 min-h-[64px] sm:min-h-[72px] ${openIndex === index
+                  className={`w-full flex justify-between items-center text-left px-4 sm:px-5 py-3 gap-3 min-h-[60px] sm:min-h-[64px] border border-[#7800B0] rounded-full cursor-pointer text-[#282828] transition-all duration-300 ${openIndex === index
                     ? "bg-[#7800B0] text-white shadow-lg"
                     : "bg-white hover:bg-[#7800B0] hover:text-white"
                     }`}
                   aria-expanded={openIndex === index}
                 >
-                  <span className="font-geist-mono text-sm sm:text-base text-[12px] lg:text-[15px] 2xl:text-[18px] font-normal leading-snug faq-question-clamp break-words">
+                  <span className="font-geist-mono text-sm sm:text-base lg:text-[18px] font-normal leading-tight flex-1">
                     {faq.question}
                   </span>
                   <svg
-                    className={`w-5 h-5 transform transition-transform duration-500 ${openIndex === index ? "rotate-180" : ""
+                    className={`w-5 h-5 flex-shrink-0 transform transition-transform duration-500 ${openIndex === index ? "rotate-180" : ""
                       }`}
                     fill="none"
                     stroke="currentColor"

@@ -64,23 +64,24 @@ export default function FAQ() {
                         const isNewlyShown = showAll && index >= VISIBLE_COUNT;
                         return (
                             <div key={index} className={`mb-4 transition-all duration-500 ease-out ${isNewlyShown
-                                    ? "opacity-100 translate-y-0"
-                                    : "opacity-100 translate-y-0"
+                                ? "opacity-100 translate-y-0"
+                                : "opacity-100 translate-y-0"
                                 }`} style={isNewlyShown ? {
                                     animation: `fadeSlideUp 500ms ease-out ${(index - VISIBLE_COUNT) * 100}ms both`
                                 } : {}}>
                                 <button
                                     onClick={() => toggleFAQ(index)}
-                                    className={`w-full flex justify-between items-center text-left px-4 sm:px-5 py-3 border border-[#7800B0] rounded-full cursor-pointer text-[#282828] transition-all duration-300 ${openIndex === index
+                                    className={`w-full flex justify-between items-center text-left px-4 sm:px-5 py-3 gap-3 min-h-[60px] sm:min-h-[64px] border border-[#7800B0] rounded-full cursor-pointer text-[#282828] transition-all duration-300 ${openIndex === index
                                         ? "bg-[#7800B0] text-white shadow-lg"
                                         : "bg-white hover:bg-[#7800B0] hover:text-white"
                                         }`}
+                                    aria-expanded={openIndex === index}
                                 >
-                                    <span className="font-geist-mono text-sm sm:text-base lg:text-[18px] font-normal leading-snug">
+                                    <span className="font-geist-mono text-sm sm:text-base lg:text-[18px] font-normal leading-tight flex-1">
                                         {faq.question}
                                     </span>
                                     <svg
-                                        className={`!w-5 !h-5 flex-shrink-0 transform transition-transform duration-500 ${openIndex === index ? "rotate-180" : ""
+                                        className={`w-5 h-5 flex-shrink-0 transform transition-transform duration-500 ${openIndex === index ? "rotate-180" : ""
                                             }`}
                                         fill="none"
                                         stroke="currentColor"
@@ -95,7 +96,7 @@ export default function FAQ() {
                                     className={`overflow-hidden transition-all duration-500 ease-in-out ${openIndex === index ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
                                         }`}
                                 >
-                                    <div className={`mt-2 px-5 text-[#555] text-sm sm:text-base leading-relaxed font-geist-mono transform transition-all duration-500 ${openIndex === index ? "translate-y-0" : "-translate-y-4"
+                                    <div className={`mt-2 px-5 text-[#555] text-[12px] 2xl:text-base leading-relaxed font-geist-mono transform transition-all duration-500 ${openIndex === index ? "translate-y-0" : "-translate-y-4"
                                         }`}>
                                         {faq.answer}
                                     </div>
@@ -114,28 +115,35 @@ export default function FAQ() {
                             });
                         }}
                         className={`rounded-full w-[200px] h-[50px] transition-all duration-500 ease-out transform font-geist-mono font-medium ${showAll
-                                ? "bg-[#7800B0] text-white hover:bg-white hover:text-[#7800B0] hover:border-[#7800B0] border-2 border-transparent scale-100"
-                                : "bg-[#7800B0] text-white hover:bg-white hover:text-[#7800B0] hover:border-[#7800B0] border-2 border-transparent scale-100"
+                            ? "bg-[#7800B0] text-white hover:bg-white hover:text-[#7800B0] hover:border-[#7800B0] border-2 border-transparent scale-100"
+                            : "bg-[#7800B0] text-white hover:bg-white hover:text-[#7800B0] hover:border-[#7800B0] border-2 border-transparent scale-100"
                             } hover:scale-105 active:scale-95`}
                     >
                         {showAll ? "Show Less" : "Show More"}
                     </button>
                 )}
 
-                <style>{`
-                    @keyframes fadeSlideUp {
-                        from {
-                            opacity: 0;
-                            transform: translateY(20px);
-                        }
-                        to {
-                            opacity: 1;
-                            transform: translateY(0);
-                        }
-                    }
-                `}</style>
-
             </div>
         </section>
     );
+}
+
+const styles = `
+  @keyframes fadeSlideUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+`;
+
+// Add styles to document
+if (typeof document !== 'undefined') {
+    const styleElement = document.createElement('style');
+    styleElement.textContent = styles;
+    document.head.appendChild(styleElement);
 }
