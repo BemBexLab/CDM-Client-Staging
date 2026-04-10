@@ -54,8 +54,9 @@ model User {
 model Listing {
   id               String            @id @default(uuid())
   dealerId         String
-  dealerName       String?
+  dealerName       String? 
   phoneNumber      String?
+  vdpUrl           String?
   year             Int
   make             String
   model            String

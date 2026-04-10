@@ -1,4 +1,3 @@
-root@srv1206544:/opt/sftp-inventory-processor# cat processor.js
 const { v4: uuidv4 } = require('uuid');
 const fs = require('fs');
 const path = require('path');
@@ -257,40 +256,41 @@ async function processDealerFolder(dealerFolderName) {
         }
 
         // Upsert vehicle (include latitude & longitude)
-        const { data: vehicle, error: vehicleErr } = await supabase
-          .from('vehicles')
-          .upsert({
-  id: uuidv4(),
-  dealerId: dealerId,
-  vin: listing.vin,
-  stockNumber: listing.stockNumber || null, // ← From CSV, can be duplicate or empty
-  year: listing.year ? parseInt(listing.year) : null,
-  make: listing.make || '',
-  model: listing.model || '',
-  trim: listing.trim || null,
-  type: listing.type || null,
-  engine: listing.engine || null,
-  description: listing.description || null,
-  price: listing.price ? parseFloat(listing.price) : 0,
-  mileage: listing.mileage ? parseInt(listing.mileage) : null,
-  address: listing.address || null,
-  zip: listing.zip || null,
-  latitude: coords ? coords.latitude : null,
-  longitude: coords ? coords.longitude : null,
-  exterior_color: listing.exteriorColor || null,
-  interior_color: listing.interiorColor || null,
-  transmission: listing.transmission || null,
-  fuel_type: listing.fuelType || null,
-  condition: listing.condition || null,
-  locationCity: listing.location_city || null,
-  locationState: listing.location_state || null,
-  locationCountry: listing.location_country || 'USA',
-  status: listing.status || 'Active',
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString()
-})
-          .select('id')
-          .single();
+        // Upsert vehicle (patch on duplicate VIN)
+const { data: vehicle, error: vehicleErr } = await supabase
+  .from('vehicles')
+  .upsert({
+    dealerId: dealerId,
+    vin: listing.vin,
+    stockNumber: listing.stockNumber || null,
+    year: listing.year ? parseInt(listing.year) : null,
+    make: listing.make || '',
+    model: listing.model || '',
+    trim: listing.trim || null,
+    type: listing.type || null,
+    engine: listing.engine || null,
+    description: listing.description || null,
+    price: listing.price ? parseFloat(listing.price) : 0,
+    mileage: listing.mileage ? parseInt(listing.mileage) : null,
+    address: listing.address || null,
+    zip: listing.zip || null,
+    latitude: coords ? coords.latitude : null,
+    longitude: coords ? coords.longitude : null,
+    exterior_color: listing.exteriorColor || null,
+    interior_color: listing.interiorColor || null,
+    transmission: listing.transmission || null,
+    fuel_type: listing.fuelType || null,
+    condition: listing.condition || null,
+    locationCity: listing.location_city || null,
+    locationState: listing.location_state || null,
+    locationCountry: listing.location_country || 'USA',
+    status: listing.status || 'Active',
+    updatedAt: new Date().toISOString()
+  }, {
+    onConflict: 'vin'  // ← CRITICAL: Enables patching on duplicate VIN
+  })
+  .select('id')
+  .single();
 
         if (vehicleErr) {
           console.error(`❌ Vehicle upsert error:`, vehicleErr.message);
@@ -322,9 +322,9 @@ if (hasErrors) {
   fs.renameSync(csvPath, path.join(errorInventory, file));
   console.log(`⚠️ Partial failure: ${file} moved to error folder`);
 } else {
-  // Only delete if 100% successful
-  fs.unlinkSync(csvPath);
-  console.log(`✅ Success: ${file} (deleted)`);
+  // Move to archive folder on 100% success
+  fs.renameSync(csvPath, path.join(archiveInventory, file));
+  console.log(`✅ Success: ${file} moved to archive folder`);
 }
 
     } catch (err) {
@@ -362,4 +362,3 @@ async function main() {
 if (require.main === module) {
   main().catch(console.error);
 }
-root@srv1206544:/opt/sftp-inventory-processor# 

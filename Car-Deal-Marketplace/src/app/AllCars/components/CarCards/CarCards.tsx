@@ -302,7 +302,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
   // Responsive layout is handled by the grid (auto-fit / minmax)
 
   // Apply only client-side-only filters (those not yet supported by backend)
-  const filteredListings = (carListings || []).filter((c) => {
+  let filteredListings = (carListings || []).filter((c) => {
     // Photos only filter
     if (photosOnly) {
       if (!c.images || c.images.length === 0) return false;
@@ -321,24 +321,29 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
       if (diffDays < minDays || diffDays > maxDays) return false;
     }
     return true;
-  }).sort((a, b) => {
-    // Sort by: Latest year (descending), then lowest mileage (ascending), then lowest price (ascending)
-
-    // First: Compare year (descending - latest first)
-    if (a.year !== b.year) {
-      return b.year - a.year;
-    }
-
-    // Second: Compare mileage (ascending - lower mileage first)
-    const aMileage = a.mileage ?? Infinity;
-    const bMileage = b.mileage ?? Infinity;
-    if (aMileage !== bMileage) {
-      return aMileage - bMileage;
-    }
-
-    // Third: Compare price (ascending - lower price first)
-    return a.price - b.price;
   });
+
+  // Only apply the default multi-field heuristic when no explicit sort is selected
+  if (!sortBy || sortBy === 'Best match') {
+    filteredListings = filteredListings.sort((a, b) => {
+      // Sort by: Latest year (descending), then lowest mileage (ascending), then lowest price (ascending)
+
+      // First: Compare year (descending - latest first)
+      if (a.year !== b.year) {
+        return b.year - a.year;
+      }
+
+      // Second: Compare mileage (ascending - lower mileage first)
+      const aMileage = a.mileage ?? Infinity;
+      const bMileage = b.mileage ?? Infinity;
+      if (aMileage !== bMileage) {
+        return aMileage - bMileage;
+      }
+
+      // Third: Compare price (ascending - lower price first)
+      return a.price - b.price;
+    });
+  }
 
   // notify parent of filtered count and pagination data when it changes
   useEffect(() => {

@@ -326,6 +326,8 @@ const CarIntentSelector = () => {
                         firstname: firstName || undefined,
                         lastname: lastName || undefined,
                         condition: carCondition || undefined,
+                        // Step 1 intent as the contact title (e.g. "Sell my car")
+                        title: options.find(o => o.id === selectedOption)?.label || undefined,
                         exterior_color: exteriorColor || undefined,
                         mileage: mileage ? parseInt(mileage) : undefined,
                         vehicle_make: carData.make || undefined,

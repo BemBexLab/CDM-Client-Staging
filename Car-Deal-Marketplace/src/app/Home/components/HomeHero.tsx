@@ -152,7 +152,7 @@ export default function HomeHero() {
         </div>
 
         {/* Car image */}
-        <div className="absolute top-[180px] sm:top-[200px] md:top-32 xl:top-5 right-0 w-full sm:w-[600px] md:w-[800px] lg:w-[1000px] h-[300px] lg:h-[700px] pointer-events-none">
+        <div className="absolute top-[180px] sm:top-[200px] md:top-44 xl:top-5 right-0 w-full sm:w-[600px] md:w-[800px] lg:w-[1000px] h-[300px] lg:h-[700px] pointer-events-none">
           <div className="relative w-full h-full">
             <Image
               src="/homehero.webp"
@@ -165,7 +165,7 @@ export default function HomeHero() {
         </div>
 
         {/* Form */}
-        <div className="relative lg:absolute bottom-[-100px] z-20 w-full sm:w-[400px]  min-[300px]:mt-[85px] min-[370px]:mt-[120px] min-[500px]:mt-[190px] sm:mt-[140px] md:mt-[180px] lg:mt-[200px]">
+        <div className="relative lg:absolute bottom-[-100px] z-20 w-full sm:w-[400px]  min-[300px]:mt-[85px] min-[370px]:mt-[120px] min-[472px]:mt-[150px] min-[500px]:mt-[190px] sm:mt-[140px] md:mt-[130px] lg:mt-[200px]">
           <div className="bg-white rounded-2xl shadow-md p-6 flex flex-col gap-4">
             {/* Tabs */}
             <div className="flex bg-[#F8F8F8] p-1 rounded-full">
