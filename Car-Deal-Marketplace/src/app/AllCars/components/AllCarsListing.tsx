@@ -183,6 +183,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
   const [appliedLocationCoords, setAppliedLocationCoords] = useState<{ latitude: number; longitude: number; radiusMiles: number } | null>(null);
   // UI for fetching & displaying user's location
   const [userLocationLabel, setUserLocationLabel] = useState<string | null>(null);
+  const [userLocationCity, setUserLocationCity] = useState<string | null>(null);
   const [gettingLocation, setGettingLocation] = useState<boolean>(false);
 
   useEffect(() => {
@@ -417,6 +418,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
       setAppliedRadius(null);
       setAppliedLocationCoords(null);
       setUserLocationLabel(null);
+      setUserLocationCity(null);
       setCurrentPage(1);
       const params = new URLSearchParams(clientSearchParams?.toString() || '');
       params.delete('page');
@@ -436,6 +438,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
           setAppliedRadius(null);
           setAppliedLocationCoords(null);
           setUserLocationLabel(null);
+          setUserLocationCity(null);
           handleSearch();
           setGettingLocation(false);
           return;
@@ -459,6 +462,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
           setAppliedRadius(null);
           setAppliedLocationCoords(null);
           setUserLocationLabel(null);
+          setUserLocationCity(null);
           handleSearch();
           setGettingLocation(false);
           return;
@@ -469,6 +473,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
         setAppliedRadius(null);
         setAppliedLocationCoords(null);
         setUserLocationLabel(`${zip} - Nationwide`);
+        setUserLocationCity(zip);
         handleSearch();
       } catch (e) {
         console.error('Error validating nationwide ZIP', e);
@@ -477,6 +482,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
         setAppliedRadius(null);
         setAppliedLocationCoords(null);
         setUserLocationLabel(null);
+        setUserLocationCity(null);
         handleSearch();
       } finally {
         setGettingLocation(false);
@@ -516,6 +522,8 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
         setAppliedRadius(null);
         setAppliedLocationCoords(null);
         setUserLocationLabel(null);
+        setUserLocationCity(null);
+        setGettingLocation(false);
         setGettingLocation(false);
         return;
       }
@@ -540,6 +548,9 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
         label = parts.filter(Boolean).join(', ');
         // Append ZIP code at the end in parentheses for complete reference
         if (geo.postcode) label = `${label} (${geo.postcode})`;
+        // Extract and set city for display
+        const city = locality || null;
+        setUserLocationCity(city);
       }
       // Fallback to the entered ZIP if reverse geocoding didn't produce a label
       if (!label) label = zip;
@@ -647,6 +658,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
       // Set location with automatically detected ZIP
       setUserLocationLabel(`${locationLabel} (${zipCode})`);
+      setUserLocationCity(locality || zipCode);
       setAppliedZip(zipCode);
       setAppliedRadius(50);
       setAppliedLocationCoords({ latitude: lat, longitude: lon, radiusMiles: 50 });
@@ -667,6 +679,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
     setAppliedRadius(null);
     setAppliedLocationCoords(null);
     setUserLocationLabel(null);
+    setUserLocationCity(null);
     setCurrentPage(1);
 
     // Update URL to reset page
@@ -809,9 +822,9 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                 <MapPinIcon className="h-4 w-4 text-[#7800B0]" />
                 {gettingLocation ? (
                   <span className="text-[#7800B0] font-medium">Getting location...</span>
-                ) : userLocationLabel ? (
+                ) : userLocationCity ? (
                   <div className="flex items-center gap-2">
-                    <span className="text-[#7800B0] font-medium" title={userLocationLabel}>{userLocationLabel.length > 25 ? userLocationLabel.substring(0, 28) + '...' : userLocationLabel}</span>
+                    <span className="text-[#7800B0] font-medium" title={userLocationLabel || userLocationCity}>{userLocationCity}</span>
                     <XMarkIcon onClick={handleClearUserLocation} className="h-4 w-4 text-[#7800B0] cursor-pointer" />
                   </div>
                 ) : (
