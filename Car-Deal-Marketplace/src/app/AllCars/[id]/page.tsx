@@ -149,7 +149,7 @@ export default function CarDetails() {
                       style={{ background: "#f5f5f5" }}
                     >
                       <Image
-                        src={img}
+                        src={img || "/AllCars/carskeletonimage.webp"}
                         alt={`car ${actualIndex + 1}`}
                         width={96}
                         height={72}
@@ -172,7 +172,7 @@ export default function CarDetails() {
             {/* Main Image */}
             <div className="rounded-xl overflow-hidden w-full h-[300px] sm:h-[400px] md:w-[580px] md:h-[435px] relative">
               <Image
-                src={images[activeImage]}
+                src={images[activeImage] || "/AllCars/carskeletonimage.webp"}
                 alt="Main car"
                 fill
                 className="object-contain p-2"

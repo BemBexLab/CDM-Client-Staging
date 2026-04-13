@@ -397,7 +397,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
             ? typeof firstImage === 'string'
               ? firstImage
               : firstImage.imageUrl
-            : "/placeholder.svg";
+            : "/AllCars/carskeletonimage.webp";
 
           const estMonthly = car.price ? Math.round(car.price / 72) : 0;
           // Prefer dealer's configured fake phone (from profile) for display.

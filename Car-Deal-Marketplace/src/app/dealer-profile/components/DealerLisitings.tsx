@@ -236,7 +236,7 @@ export default function DealerListings({ dealerId }: Props) {
             ? typeof firstImage === 'string'
               ? firstImage
               : firstImage.imageUrl
-            : "/placeholder.svg";
+            : "/AllCars/carskeletonimage.webp";
 
           const estMonthly = car.price ? Math.round(car.price / 40) : 0;
           const FAKE_DEALER_DISPLAY = '(833) 726-1126';
