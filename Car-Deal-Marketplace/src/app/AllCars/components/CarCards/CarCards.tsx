@@ -430,12 +430,12 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
               onKeyDown={(e) => { if (e.key === 'Enter') router.push(`/AllCars/${car.id}`); }}
             >
               <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col h-full">
-                <div className="relative mt-2 px-2 w-full car-card-image">
+                <div className="relative mt-0 px-2 w-full car-card-image">
                   <Image
                     src={imageUrl}
                     alt={`${car.year} ${car.make} ${car.model}`}
                     fill
-                    className="object-cover rounded-xl"
+                    className="object-cover "
                     sizes="(min-width:1280px) 33vw, (min-width:1024px) 50vw, 100vw"
                     priority
                   />

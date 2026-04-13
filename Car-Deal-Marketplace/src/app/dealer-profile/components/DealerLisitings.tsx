@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect, useMemo } from "react";
 import { FaHeart, FaPhone, FaMapMarkerAlt } from "react-icons/fa";
-import { FiMoreHorizontal } from "react-icons/fi";
 import { fetchAllListings /* or add fetchDealerListings */ } from "@/lib/api";
 import LeadForm from "../../AllCars/components/CarCards/LeadForm";
 
@@ -107,18 +106,20 @@ type CarListing = {
 
 type Props = { dealerId?: string };
 
+const CARD_MIN_WIDTH = 260; // px - adjust this to change min card width in the responsive grid
+
 /* ================== Component ================== */
 export default function DealerListings({ dealerId }: Props) {
   const [allListings, setAllListings] = useState<CarListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [cardsPerRow, setCardsPerRow] = useState(3);
   const [showPopup, setShowPopup] = useState(false);
   const [selectedListingId, setSelectedListingId] = useState<string>("");
   const [selectedDealerId, setSelectedDealerId] = useState<string>("");
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
   const [togglingFavorite, setTogglingFavorite] = useState<string | null>(null);
+  const CARDS_PER_PAGE = 12; // Fixed at 12 items per page
 
   // Truncate title to a maximum of 28 characters (including ellipsis)
   const truncateTitle = (c: CarListing) => {
@@ -187,25 +188,6 @@ export default function DealerListings({ dealerId }: Props) {
     loadCars();
   }, [dealerId]);
 
-  // Dynamically determine cards per row based on screen width
-  useEffect(() => {
-    const updateLayout = () => {
-      const width = window.innerWidth;
-      if (width >= 2700) setCardsPerRow(7);
-      else if (width >= 2300) setCardsPerRow(6);
-      else if (width >= 2100) setCardsPerRow(5);
-      else if (width >= 1900) setCardsPerRow(4);
-      else if (width >= 1280) setCardsPerRow(3);
-      else if (width >= 1024) setCardsPerRow(2);
-      else setCardsPerRow(1);
-    };
-    updateLayout();
-    window.addEventListener("resize", updateLayout);
-    return () => window.removeEventListener("resize", updateLayout);
-  }, []);
-
-  const CARDS_PER_PAGE = cardsPerRow * 4;
-
   // Memoized pagination on the already-filtered data
   const totalPages = useMemo(
     () => Math.ceil(allListings.length / CARDS_PER_PAGE) || 1,
@@ -234,10 +216,19 @@ export default function DealerListings({ dealerId }: Props) {
     );
 
   return (
-    <div className="w-full max-w-7xl mx-auto flex flex-col items-center my-12">
-      <style>{`.car-grid-responsive { } @media (min-width: 1700px) { .car-grid-responsive { grid-template-columns: repeat(4, minmax(0,1fr)) !important; } }`}</style>
-      {/* Card Grid */}
-      <div className="grid car-grid-responsive grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 place-items-center w-full">
+    <div className="w-full flex flex-col items-start max-w-7xl mx-auto my-12 px-4">
+      <style>{`
+        .car-card-image { aspect-ratio: 16/10; width: 100%; }
+        @media (max-width: 1279px) { .car-card-image { aspect-ratio: 5/3; } }
+        .car-grid { grid-template-columns: repeat(auto-fit, minmax(${CARD_MIN_WIDTH}px, 1fr)); }
+        /* Force fixed column counts at larger breakpoints so single items don't expand */
+        @media (min-width: 640px) { .car-grid { grid-template-columns: repeat(2, minmax(${CARD_MIN_WIDTH}px, 1fr)); } }
+        /* At lg (1024px) use 3 columns; at xl (1280px) use 4 columns */
+        @media (min-width: 1024px) { .car-grid { grid-template-columns: repeat(3, minmax(${CARD_MIN_WIDTH}px, 1fr)); } }
+        @media (min-width: 1280px) { .car-grid { grid-template-columns: repeat(4, minmax(${CARD_MIN_WIDTH}px, 1fr)); } }
+      `}</style>
+      {/* Card Grid: fluid responsive columns with max columns on larger screens */}
+      <div className="grid gap-6 w-full items-stretch car-grid">
         {paginatedCars.map((car) => {
           // Extract imageUrl from first image
           const firstImage = car.images?.[0];
@@ -253,7 +244,7 @@ export default function DealerListings({ dealerId }: Props) {
           return (
             <div
               key={car.id}
-              className="group cursor-pointer"
+              className="group cursor-pointer w-full"
               onClick={(e: any) => {
                 const el = e.target as HTMLElement;
                 if (el && el.closest && el.closest('button, a')) return;
@@ -263,15 +254,15 @@ export default function DealerListings({ dealerId }: Props) {
               tabIndex={0}
               onKeyDown={(e) => { if (e.key === 'Enter') window.location.href = `/AllCars/${car.id}`; }}
             >
-              <div className="w-[290px] h-[420px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col">
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col h-full">
                 {/* Image Section */}
-                <div className="relative mt-2 px-2">
+                <div className="relative mt-2 px-2 w-full car-card-image">
                   <Image
                     src={imageUrl}
                     alt={`${car.year} ${car.make} ${car.model}`}
-                    width={400}
-                    height={180}
-                    className="w-full h-[180px] object-cover rounded-xl"
+                    fill
+                    className="object-cover rounded-xl"
+                    sizes="(min-width:1280px) 33vw, (min-width:1024px) 50vw, 100vw"
                     priority
                   />
                   <div className="absolute left-3 top-3 bg-white/90 text-xs text-gray-600 px-3 py-1 rounded-full flex items-center gap-1">
@@ -318,7 +309,7 @@ export default function DealerListings({ dealerId }: Props) {
 
                     <div className="flex items-start justify-between">
                       <div className="text-sm text-gray-700 mt-0.5">
-                        <div className="text-md text-gray-800 mb-1">{car.trim || ''}</div>
+                        {car.trim && <div className="text-md text-gray-800 mb-1">{car.trim.length > 24 ? car.trim.slice(0, 22) + '...' : car.trim}</div>}
                         <div className="font-bold">{new Intl.NumberFormat('en-US').format(parseInt(car.mileage) || 0)} mi</div>
                       </div>
 
@@ -349,17 +340,18 @@ export default function DealerListings({ dealerId }: Props) {
                 <div className="px-4 py-3 bg-[#F7EBFF] rounded-b-2xl flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm text-gray-700">
                     <FaPhone className="text-gray-500 h-4 w-4" />
-                    <a
-                      href={`tel:${FAKE_DEALER_DISPLAY.replace(/[^0-9+]/g, '')}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="font-medium text-gray-800 hover:underline"
-                    >
-                      {FAKE_DEALER_DISPLAY}
-                    </a>
+                    {FAKE_DEALER_DISPLAY && FAKE_DEALER_DISPLAY !== 'Not provided' ? (
+                      <a
+                        href={`tel:${FAKE_DEALER_DISPLAY.replace(/[^0-9+]/g, '')}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="font-medium text-gray-800 hover:underline"
+                      >
+                        {FAKE_DEALER_DISPLAY}
+                      </a>
+                    ) : (
+                      <span className="font-medium text-gray-800">{FAKE_DEALER_DISPLAY}</span>
+                    )}
                   </div>
-                  <button onClick={(e) => { e.stopPropagation(); }} className="p-2 rounded-full hover:bg-[#eee]">
-                    <FiMoreHorizontal />
-                  </button>
                 </div>
               </div>
             </div>
@@ -368,7 +360,7 @@ export default function DealerListings({ dealerId }: Props) {
       </div>
 
       {/* Pagination */}
-      <div className="flex gap-2 mt-10">
+      <div className="flex gap-2 mt-10 w-full justify-center">
         {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
           <button
             key={page}
