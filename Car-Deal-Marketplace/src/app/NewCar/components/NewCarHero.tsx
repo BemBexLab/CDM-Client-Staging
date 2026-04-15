@@ -15,7 +15,7 @@ const NewCarHero: React.FC<NewCarHeroProps> = ({
   return (
     <div className="bg-[#EFE3F5] py-16 relative overflow-visible">
       <div className="text-center">
-        <h2 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 mb-10 font-geist-mono">{title}</h2>
+        <h1 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 mb-10 font-geist-mono">{title}</h1>
       </div>
 
       <div className="relative w-full">

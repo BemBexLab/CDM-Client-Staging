@@ -17,11 +17,11 @@ const NewCarHero: React.FC<NewCarHeroProps> = ({
     return (
         <div className="bg-[#EFE3F5] py-16 relative overflow-visible">
             <div className="text-center">
-                <h2 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 mb-10 font-geist-mono">
+                <h1 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 mb-10 font-geist-mono">
                     Vehicle Deals Made Easy
                     <br />
                     via <span className="text-[#7800B0]">Car Deal Marketplace</span>
-                </h2>
+                </h1>
             </div>
             <div className="text-center">
                 <h2 className="text-sm xl:text-lg text-gray-500 mb-10 font-geist-mono">
