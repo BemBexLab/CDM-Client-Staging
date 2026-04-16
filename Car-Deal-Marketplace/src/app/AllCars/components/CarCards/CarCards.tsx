@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import LeadForm from "./LeadForm";
 import { CarCardGridSkeleton } from "./CarCardSkeleton";
+import { IoMdInformationCircleOutline } from "react-icons/io";
 
 // Listing location fields come from the backend (no client-side reverse geocoding)
 
@@ -87,6 +88,8 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
   const [dealerProfiles, setDealerProfiles] = useState<Record<string, any>>({});
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
+  const [showEstModal, setShowEstModal] = useState(false);
+  const [modalCar, setModalCar] = useState<CarListing | null>(null);
 
   // Sync internal currentPage state with prop
   useEffect(() => {
@@ -111,6 +114,25 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
     if (parts.length) return parts.join(', ');
     if (c.latitude !== undefined && c.longitude !== undefined) return `${c.latitude.toFixed(3)}, ${c.longitude.toFixed(3)}`;
     return 'Unknown location';
+  };
+
+  // Reusable estimator (align with FinanceCalculator defaults)
+  const estimateMonthlyPayment = (
+    price: number,
+    termMonths = 72,
+    aprPercent = 5.5,
+    downPayment = 2350,
+    taxAmount = 0
+  ) => {
+    const totalFinanced = Math.max(0, (price || 0) + Number(taxAmount || 0) - Number(downPayment || 0));
+    const apr = (Number(aprPercent) || 0) / 100;
+    const monthlyRate = apr / 12;
+    if (termMonths <= 0 || totalFinanced <= 0) return 0;
+    if (monthlyRate === 0) return totalFinanced / termMonths;
+    return (
+      totalFinanced * (monthlyRate * Math.pow(1 + monthlyRate, termMonths)) /
+      (Math.pow(1 + monthlyRate, termMonths) - 1)
+    );
   };
 
   // Fetch listings when filters change
@@ -399,7 +421,8 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
               : firstImage.imageUrl
             : "/AllCars/carskeletonimage.webp";
 
-          const estMonthly = car.price ? Math.round(car.price / 72) : 0;
+          const estMonthly = Math.round(estimateMonthlyPayment(car.price ?? 0));
+          const formattedEstMonthly = estMonthly.toLocaleString();
           // Prefer dealer's configured fake phone (from profile) for display.
           // Fall back to a global fake number if none provided. Use the
           // fake phone for the `tel:` link when available, otherwise the
@@ -541,7 +564,14 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
 
                       <div className="text-right">
                         <div className="text-xl font-bold text-[#7800B0]">{'$' + new Intl.NumberFormat('en-US').format(car.price ?? 0)}</div>
-                        <div className="text-xs text-gray-500">Est. ${estMonthly.toLocaleString()}/mo</div>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); setModalCar(car); setShowEstModal(true); }}
+                          className="text-xs text-gray-500 flex items-center hover:text-[#7800B0] hover:underline cursor-pointer"
+                          aria-label="View estimate details"
+                        >
+                          <IoMdInformationCircleOutline size={13} className="mr-1" />Est. ${formattedEstMonthly}/mo
+                        </button>
                       </div>
                     </div>
 
@@ -614,6 +644,59 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
           dealerId={selectedDealerId}
           onClose={() => setShowPopup(false)}
         />
+      )}
+
+      {/* Estimate details modal */}
+      {showEstModal && modalCar && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+          onClick={() => setShowEstModal(false)}
+        >
+          <div className="bg-white rounded-xl w-full max-w-lg p-6 space-y-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between">
+              <h3 className="text-lg font-semibold text-gray-900">Estimated monthly payment</h3>
+              <button onClick={() => setShowEstModal(false)} className="text-gray-500 hover:text-gray-700 text-xl">&times;</button>
+            </div>
+
+            <div className="text-center">
+              <div className="text-3xl md:text-4xl font-bold text-black">Est. ${new Intl.NumberFormat('en-US').format(Math.round(estimateMonthlyPayment(modalCar.price ?? 0)))}/mo*</div>
+            </div>
+
+            <div className="bg-gray-50 rounded-lg p-4 grid grid-cols-3 gap-4 text-sm">
+              <div className="text-center">
+                <div className="font-semibold text-black">${Math.max(0, Math.min(2350, modalCar.price ?? 0)).toLocaleString()}</div>
+                <div className="text-gray-600">Down payment</div>
+              </div>
+
+              {/* <div className="text-center">
+                <div className="font-semibold text-black">$0</div>
+                <div className="text-gray-600">Net trade-in</div>
+              </div> */}
+
+              <div className="text-center">
+                <div className="font-semibold text-black">72</div>
+                <div className="text-gray-600">Months</div>
+              </div>
+
+              <div className="text-center">
+                <div className="font-semibold text-black">Excellent (750-850)</div>
+                <div className="text-gray-600">Credit score</div>
+              </div>
+
+              <div className="text-center">
+                <div className="font-semibold text-black">${new Intl.NumberFormat('en-US').format(modalCar.price ?? 0)}</div>
+                <div className="text-gray-600">Vehicle price</div>
+              </div>
+
+              <div className="text-center">
+                <div className="font-semibold text-black">{(5.5).toFixed(1)}%</div>
+                <div className="text-gray-600">Est. APR</div>
+              </div>
+            </div>
+
+            <p className="text-xs text-gray-600">*Estimated payments are provided by Cardeal Marketplace for informational purposes only. These estimates are based on the details you provide, including location data such as ZIP code where applicable. They do not include additional costs such as title, registration fees, lien fees, documentation charges, or any other government-imposed or transaction-related fees associated with the purchase or financing of a vehicle. Additional taxes or charges may apply depending on your jurisdiction. These estimates are not a financing offer, credit approval, or guarantee from any seller or lender. Final payment terms, interest rates, and conditions may vary depending on the lender and buyer eligibility.</p>
+          </div>
+        </div>
       )}
 
       {/* Pagination */}

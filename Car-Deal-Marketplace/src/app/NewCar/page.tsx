@@ -7,6 +7,24 @@ import { Suspense } from "react";
 import AllCarsListing from "../AllCars/components/AllCarsListing";
 import ScrollToSection from "../UsedCar/components/ScrollToSection";
 
+export const metadata = {
+  title: "New Cars for Sale – Buy Latest Car Models Online | CarDeal Marketplace",
+  description:
+    "Explore brand new cars with the latest features. Compare models, prices, and find the best deals on CarDeal Marketplace.",
+  keywords: [
+    "new cars for sale",
+    "buy new cars online",
+    "latest car models",
+    "brand new cars",
+    "new vehicle listings",
+    "car marketplace online",
+    "find new cars",
+    "compare new cars",
+    "best new car deals",
+    "sell new car online",
+  ],
+};
+
 export default async function Home({ searchParams }: { searchParams?: Record<string, string | string[] | undefined> | Promise<Record<string, string | string[] | undefined>> }) {
   // `searchParams` can be a Promise when the app router resolves the server component.
   // Await it if necessary before reading its keys (avoids the "searchParams is a Promise" error).

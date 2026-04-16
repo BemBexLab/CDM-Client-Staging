@@ -3,6 +3,24 @@ import React from 'react';
 import ShopByPrice from "@/app/AllCars/components/ShopByPrice";
 import ReviewsSection from "@/app/AllCars/components/ReviewSection";
 
+export const metadata = {
+  title: "All Cars for Sale – Browse Used & New Cars | CarDeal Marketplace",
+  description:
+    "Browse all cars for sale on CarDeal Marketplace. Discover used and new vehicles, compare prices, filter by brand, and find your perfect car today.",
+  keywords: [
+    "all cars for sale",
+    "browse cars online",
+    "used cars marketplace",
+    "new cars for sale",
+    "car listings website",
+    "buy cars online",
+    "find cars near me",
+    "car marketplace Pakistan",
+    "used cars Pakistan",
+    "vehicle listings platform",
+  ],
+};
+
 const carMakes20 = [
   ["Lexus NX Hybrid vs Toyota RAV4 Hybrid", "Toyota Highlander Hybrid vs Lexus RX Hybrid", "Toyota Prius vs Toyota RAV4 Hybrid"],
   ["Toyota Venza vs Lexus NX Hybrid", "Toyota Highlander Hybrid vs Hyundai Santa Fe Hybrid", "Lexus NX Hybrid vs Lexus UX Hybrid"],

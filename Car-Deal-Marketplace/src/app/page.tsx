@@ -9,20 +9,27 @@ import HomeHero from "@/app/Home/components/HomeHero";
 import LookingToDo from "@/app/Home/components/LookingToDo";
 import WhyChoose from "@/app/Home/components/WhyChoose";
 
+export const metadata = {
+  title: "Buy & Sell Cars Online | Car Deal Marketplace",
+  description:
+    "Looking to buy or sell a car? CarDeal Marketplace makes it fast, secure, and simple with verified listings and direct buyer connections.",
+  keywords: ["used cars in Pakistan", "car marketplace online", "sell car fast"],
+};
+
 
 export default function Home() {
   return (
-     
+
     <>
-    <HomeHero />
-    <EstimateBudget /> 
-    <LookingToDo />
-    <DiscoverPerfectCar />
-    <DiscoverByBody />
-    <GetInstantOffer />
-    <WhyChoose />
-    <AboutOurCar />
-    {/* <CarReviewsSection />
+      <HomeHero />
+      <EstimateBudget />
+      <LookingToDo />
+      <DiscoverPerfectCar />
+      <DiscoverByBody />
+      <GetInstantOffer />
+      <WhyChoose />
+      <AboutOurCar />
+      {/* <CarReviewsSection />
     <BuyingGuides /> */}
     </>
   );
