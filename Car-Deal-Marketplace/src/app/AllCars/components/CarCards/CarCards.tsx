@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { FaHeart, FaPhone, FaCheckCircle, FaMapMarkerAlt, FaEnvelope } from "react-icons/fa";
 import { FiMoreHorizontal } from "react-icons/fi";
 import { fetchListingsPaginated, fetchMyFavorites, createFavorite, removeFavoriteByListing, fetchDealerPublicProfile } from "@/lib/api";
@@ -90,6 +90,26 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
   const { user, profile, loading: authLoading } = useAuth();
   const [showEstModal, setShowEstModal] = useState(false);
   const [modalCar, setModalCar] = useState<CarListing | null>(null);
+  const [closingEstModal, setClosingEstModal] = useState(false);
+  const closeTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimeoutRef.current) window.clearTimeout(closeTimeoutRef.current);
+    };
+  }, []);
+
+  const closeEstModal = () => {
+    if (closingEstModal) return;
+    setClosingEstModal(true);
+    if (closeTimeoutRef.current) window.clearTimeout(closeTimeoutRef.current);
+    closeTimeoutRef.current = window.setTimeout(() => {
+      setShowEstModal(false);
+      setClosingEstModal(false);
+      setModalCar(null);
+      closeTimeoutRef.current = null;
+    }, 300);
+  };
 
   // Sync internal currentPage state with prop
   useEffect(() => {
@@ -409,6 +429,37 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
         /* At xl (1280px) use 3 columns; at 2xl (1536px) use 4 columns */
         @media (min-width: 1280px) { .car-grid { grid-template-columns: repeat(3, minmax(${CARD_MIN_WIDTH}px, 1fr)); } }
         @media (min-width: 1550px) { .car-grid { grid-template-columns: repeat(4, minmax(${CARD_MIN_WIDTH}px, 1fr)); } }
+
+        /* Estimate modal bottom-sheet animation for small screens (flush to edges) */
+        @media (max-width: 640px) {
+          .estimate-modal {
+            border-top-left-radius: 1rem;
+            border-top-right-radius: 1rem;
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+            width: 100vw;
+            max-width: 100vw;
+            margin: 0;
+            transform: translateY(100%);
+            animation: cd-slide-up 300ms ease-out forwards;
+            padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); /* ensure safe area for home indicator */
+          }
+          .estimate-modal.closing { animation: cd-slide-down 300ms ease-in forwards; }
+          .overlay-fade-out { animation: cd-fade-out 240ms ease-out forwards; }
+        }
+
+        @keyframes cd-slide-up {
+          from { transform: translateY(100%); }
+          to   { transform: translateY(0); }
+        }
+        @keyframes cd-slide-down {
+          from { transform: translateY(0); }
+          to   { transform: translateY(100%); }
+        }
+        @keyframes cd-fade-out {
+          from { background-color: rgba(0,0,0,0.5); }
+          to   { background-color: rgba(0,0,0,0); }
+        }
       `}</style>
       {/* Card Grid: fluid responsive columns with max columns on larger screens */}
       <div className="grid gap-6 w-full items-stretch car-grid">
@@ -566,7 +617,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                         <div className="text-xl font-bold text-[#7800B0]">{'$' + new Intl.NumberFormat('en-US').format(car.price ?? 0)}</div>
                         <button
                           type="button"
-                          onClick={(e) => { e.stopPropagation(); setModalCar(car); setShowEstModal(true); }}
+                          onClick={(e) => { e.stopPropagation(); setClosingEstModal(false); setModalCar(car); setShowEstModal(true); }}
                           className="text-xs text-gray-500 flex items-center hover:text-[#7800B0] hover:underline cursor-pointer"
                           aria-label="View estimate details"
                         >
@@ -649,13 +700,13 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
       {/* Estimate details modal */}
       {showEstModal && modalCar && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
-          onClick={() => setShowEstModal(false)}
+          className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 ${closingEstModal ? 'overlay-fade-out' : ''}`}
+          onClick={() => closeEstModal()}
         >
-          <div className="bg-white rounded-xl w-full max-w-lg p-6 space-y-6" onClick={(e) => e.stopPropagation()}>
+          <div className={`bg-white rounded-t-xl sm:rounded-xl w-full sm:max-w-lg p-6 space-y-6 mx-0 sm:mx-auto estimate-modal ${closingEstModal ? 'closing' : ''}`} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between">
               <h3 className="text-lg font-semibold text-gray-900">Estimated monthly payment</h3>
-              <button onClick={() => setShowEstModal(false)} className="text-gray-500 hover:text-gray-700 text-xl">&times;</button>
+              <button onClick={closeEstModal} className="text-gray-500 hover:text-gray-700 text-xl">&times;</button>
             </div>
 
             <div className="text-center">
