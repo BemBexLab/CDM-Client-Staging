@@ -3,6 +3,7 @@ import "../app/globals.css";
 import LayoutWrapper from "@/components/LayoutWrapper";
 import { AuthProvider } from "@/components/AuthProvider";
 import MaintenanceBanner from "@/components/MaintenanceBanner";
+import CookieConsent from "@/components/CookieConsent";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <LayoutWrapper>
               {children}
             </LayoutWrapper>
+            <CookieConsent />
           </AuthProvider>
         </MaintenanceBanner>
       </body>
