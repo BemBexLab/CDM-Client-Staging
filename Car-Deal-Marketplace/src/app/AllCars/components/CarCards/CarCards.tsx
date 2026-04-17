@@ -745,7 +745,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
               </div>
             </div>
 
-            <p className="text-xs text-gray-600">*Estimated payments are provided by Cardeal Marketplace for informational purposes only. These estimates are based on the details you provide, including location data such as ZIP code where applicable. They do not include additional costs such as title, registration fees, lien fees, documentation charges, or any other government-imposed or transaction-related fees associated with the purchase or financing of a vehicle. Additional taxes or charges may apply depending on your jurisdiction. These estimates are not a financing offer, credit approval, or guarantee from any seller or lender. Final payment terms, interest rates, and conditions may vary depending on the lender and buyer eligibility.</p>
+            <p className="text-xs text-gray-600">*Estimated payments are provided by <a href="https://cardealmarketplace.com" rel="noopener noreferrer" className="underline">cardealmarketplace.com</a> for informational purposes only. These estimates are based on the details you provide, including location data such as ZIP code where applicable. They do not include additional costs such as title, registration fees, lien fees, documentation charges, or any other government-imposed or transaction-related fees associated with the purchase or financing of a vehicle. Additional taxes or charges may apply depending on your jurisdiction. These estimates are not a financing offer, credit approval, or guarantee from any seller or lender. Final payment terms, interest rates, and conditions may vary depending on the lender and buyer eligibility.</p>
           </div>
         </div>
       )}
