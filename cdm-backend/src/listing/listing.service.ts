@@ -127,6 +127,10 @@ export class ListingService {
     const where: any = { status: 'Active' };
 
     if (filters) {
+      // Add dealerId filter if provided
+      if (filters.dealerId) {
+        where.dealerId = filters.dealerId;
+      }
       if (filters.makes && filters.makes.length > 0) {
         where.make = { in: filters.makes };
       }

@@ -156,7 +156,7 @@ export default function CookieConsent(): JSX.Element | null {
                     <p className="text-xs mb-2">
                         We use cookies, pixels, and other tracking technologies to personalize content and analyze how our sites are used so we can deliver what matters to you. For more information, review our <a href="/privacy" className="underline text-blue-600">Privacy Policy</a>.
                     </p>
-                    <a href="#" className="text-xs underline mt-2 inline-block text-gray-900">Do Not Sell or Share My Personal Information</a>
+                    {/* <a href="#" className="text-xs underline mt-2 inline-block text-gray-900">Do Not Sell or Share My Personal Information</a> */}
                 </div>
 
                 <div className="flex w-full sm:w-auto flex-col sm:flex-col md:flex-row items-stretch sm:items-end gap-3">
@@ -171,32 +171,33 @@ export default function CookieConsent(): JSX.Element | null {
                 <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center px-0 sm:px-4">
                     <div className="absolute inset-0 bg-black opacity-40" onClick={() => setShowSettings(false)} />
 
-                    <div className="relative z-50 bg-white rounded-t-lg sm:rounded-lg w-full max-w-4xl h-[90vh] sm:h-[80vh] overflow-auto shadow-lg">
-                        <div className="p-4 sm:p-6 border-b flex flex-col sm:flex-row items-start justify-between gap-4">
-                            <div className="flex items-start gap-4 flex-1 min-w-0">
+                    <div className="relative z-50 bg-white  w-full max-w-xl h-[90vh] sm:h-[80vh] overflow-auto shadow-lg">
+                        <button onClick={() => setShowSettings(false)} className="absolute top-2 right-3 text-gray-500 hover:text-gray-700 z-10" aria-label="Close">×</button>
+                        <div className="p-4 sm:p-6 border-b  items-start justify-between gap-4">
+                            <div className="flex  gap-4 flex-1 min-w-0">
                                 
                                 <div>
-                                    <h2 className="text-xl font-bold text-gray-800">Privacy Preference Center</h2>
-                                    <p className="text-sm text-gray-600 mt-2">When you visit any website, it may store or retrieve information on your browser, mostly in the form of cookies. This information might be about your preferences or your device and is mostly used to make the site work as you expect it to.</p>
+                                    <h2 className="text-md font-bold text-gray-800">Privacy Preference Center</h2>
+                                    <p className="text-xs text-gray-600 mt-2">When you visit any website, it may store or retrieve information on your browser, mostly in the form of cookies. This information might be about your preferences or your device and is mostly used to make the site work as you expect it to.</p>
                                     {/* <a href="#" className="text-sm underline mt-2 inline-block">More information</a> */}
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-3 sm:flex-none sm:ml-4">
-                                <button onClick={acceptAll} className="px-4 py-2 rounded-full bg-[#7800B0] hover:bg-white text-white hover:text-[#7800B0] border-2 border-[#7800B0] whitespace-nowrap">Allow all</button>
-                                <button onClick={() => setShowSettings(false)} className="text-gray-500 whitespace-nowrap">Close</button>
+                            <div className="flex items-center gap-3 sm:flex-none mt-2">
+                                <button onClick={acceptAll} className="px-4 py-2 rounded-full hover:bg-[#7800B0]/10 bg-white text-[#7800B0] border-2 border-[#7800B0] whitespace-nowrap">Allow all</button>
+                                {/* <button onClick={() => setShowSettings(false)} className="text-gray-500 whitespace-nowrap">Close</button> */}
                             </div>
                         </div>
 
                         <div className="p-4 sm:p-6">
-                            <h3 className="text-base font-semibold mb-4 text-gray-800">Manage cookie preferences</h3>
+                            <h3 className="text-md font-bold text-gray-800 mb-4">Manage cookie preferences</h3>
 
                             <div className="space-y-3">
                                 {categories.map((cat) => (
                                     <div key={cat.id} className="border rounded">
-                                        <div className="p-4 flex items-center justify-between gap-4">
-                                            <div className="flex items-center gap-3">
-                                                <button onClick={() => toggleExpand(cat.id)} aria-expanded={!!cat.expanded} className="w-8 h-8 flex items-center justify-center border rounded">{cat.expanded ? '-' : '+'}</button>
+                                        <div className="p-2 flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2">
+                                                <button onClick={() => toggleExpand(cat.id)} aria-expanded={!!cat.expanded} className="w-8 h-8 flex items-center justify-center border rounded border-gray-400 text-gray-400">{cat.expanded ? '-' : '+'}</button>
                                                 <div>
                                                     <div className="font-semibold text-gray-800">{cat.title}</div>
                                                     <div className="text-xs text-gray-500">{cat.required ? 'Always active' : 'Optional'}</div>
@@ -225,9 +226,9 @@ export default function CookieConsent(): JSX.Element | null {
                             </div>
 
                             <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                                <button onClick={rejectAll} className="w-full sm:w-auto px-4 py-2 border rounded text-gray-800">Reject all</button>
+                                <button onClick={rejectAll} className="w-full sm:w-auto px-4 py-2 border rounded text-gray-800 hover:bg-black/20">Reject all</button>
                                 <div className="flex-1" />
-                                <button onClick={confirmChoices} className="w-full sm:w-auto px-6 py-2 bg-black text-white rounded">Confirm my choices</button>
+                                <button onClick={confirmChoices} className="w-full sm:w-auto px-6 py-2 bg-[#7800B0] hover:bg-[#7800B0]/90 text-white rounded">Confirm my choices</button>
                             </div>
                         </div>
                     </div>

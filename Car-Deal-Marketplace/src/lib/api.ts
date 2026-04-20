@@ -166,8 +166,16 @@ export async function submitListing(data: any) {
 }
 
 // PUBLIC: ALL LISTINGS
-export async function fetchAllListings() {
-  const res = await fetch(`${API_URL}/listing`, {
+export async function fetchAllListings(dealerId?: string) {
+  const params = new URLSearchParams();
+  if (dealerId) {
+    params.append('dealerId', dealerId);
+  }
+  
+  const queryString = params.toString();
+  const url = queryString ? `${API_URL}/listing?${queryString}` : `${API_URL}/listing`;
+  
+  const res = await fetch(url, {
     method: 'GET',
     headers: { 'Content-Type': 'application/json' },
     next: { revalidate: 60 }, // Cache for 60 seconds (ISR)

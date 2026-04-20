@@ -68,6 +68,7 @@ export class ListingController {
   findAll(
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('dealerId') dealerId?: string,
     @Query('makes') makes?: string,
     @Query('models') models?: string,
     @Query('conditions') conditions?: string,
@@ -88,6 +89,7 @@ export class ListingController {
 
     // Parse filter arrays (comma-separated strings)
     const filters: any = {};
+    if (dealerId) filters.dealerId = dealerId;
     if (makes) filters.makes = makes.split(',').map(s => s.trim()).filter(Boolean);
     if (models) filters.models = models.split(',').map(s => s.trim()).filter(Boolean);
     if (conditions) filters.conditions = conditions.split(',').map(s => s.trim()).filter(Boolean);

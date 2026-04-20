@@ -142,15 +142,15 @@ export default function DealerListings({ dealerId }: Props) {
     return 'Unknown location';
   };
 
-  // Fetch live listings from backend API (all, then filter by dealer if provided)
+  // Fetch live listings from backend API filtered by dealerId
   useEffect(() => {
     async function loadCars() {
       try {
         setLoading(true);
         setError(null);
 
-        // OPTION A (no backend change): get all and filter on client
-        const raw = await fetchAllListings();
+        // Pass dealerId to API so backend filters the results
+        const raw = await fetchAllListings(dealerId);
 
         // Normalize API response to an array — API may return [] or { data: [] } / { listings: [] }
         let cars: CarListing[] = [];
@@ -170,11 +170,9 @@ export default function DealerListings({ dealerId }: Props) {
           cars = [];
         }
 
-        const filtered = dealerId
-          ? cars.filter((c) => String(c.dealerId) === String(dealerId))
-          : cars;
+        console.log('✅ Listings loaded for dealer:', dealerId, 'Count:', cars.length);
 
-        setAllListings(filtered ?? []);
+        setAllListings(cars ?? []);
         setCurrentPage(1); // reset page on dealer change
       } catch (err: unknown) {
         console.error(err);
