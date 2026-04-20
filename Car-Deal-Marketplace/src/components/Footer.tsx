@@ -3,8 +3,8 @@ import Link from 'next/link';
 
 export default function Footer() {
   return (
-    <footer className="w-full border-t border-b border-[#DFDFDF] bg-[#7800B0] py-16">
-      <div className="max-w-[1611px] mx-auto flex flex-col gap-16 px-6 sm:px-10 md:px-16 lg:px-[80px]">
+    <footer className="w-full border-t border-b border-[#DFDFDF] bg-[#7800B0] py-8">
+      <div className="max-w-[1611px] mx-auto flex flex-col gap-8 md:gap-16 px-6 sm:px-10 md:px-16 lg:px-[80px]">
         {/* ==================== Top Section ==================== */}
         <div className="flex flex-col lg:flex-row flex-wrap justify-between gap-10">
           {/* -------------------- Left Column -------------------- */}
@@ -36,7 +36,7 @@ export default function Footer() {
                   rel="noopener noreferrer"
                   className="group"
                 >
-                  <div className="w-[39px] h-[39px] transition duration-300 ease-in-out transform group-hover:scale-110 group-hover:drop-shadow-md">
+                  <div className="w-[29px] h-[29px] transition duration-300 ease-in-out transform group-hover:scale-110 group-hover:drop-shadow-md">
                     <Image
                       src={src}
                       alt={alt}
@@ -52,33 +52,51 @@ export default function Footer() {
 
           {/* -------------------- Right Columns -------------------- */}
           <div className="flex flex-wrap gap-8 sm:gap-12 xl:gap-[130px] w-full lg:w-auto justify-between">
-            {/* Company Column */}
+
+            {/* Quick LinksColumn */}
             <div className="flex flex-col items-start gap-6 sm:gap-[21px] min-w-[120px] sm:min-w-[140px] flex-1 sm:flex-none">
               <h4 className="text-white font-inter text-[18px] sm:text-[20px] font-bold">
-                Company
+                Quick Links
               </h4>
               <ul className="flex flex-col gap-3 sm:gap-[15px] text-white font-inter text-[16px] font-normal leading-none">
                 <li>
-                  <Link href="/AboutUs">About us</Link>
+                  <Link href="/AboutUs">About Us</Link>
                 </li>
-                <li>Our team</li>
-                <li>Press</li>
-                <li>Investor relations</li>
-                <li>Price Trends</li>
-                <li>Blog</li>
-                <li>Career</li>
-                <li>Advertise with us</li>
+                <li>
+                  <Link href="/contact-us">Contact us</Link>
+                </li>
+                <li>
+                  <Link href="/Shipping">Delivery & Shipping</Link>
+                </li>
+              </ul>
+            </div>
+            {/* Company Column */}
+            <div className="flex flex-col items-start gap-6 sm:gap-[21px] min-w-[120px] sm:min-w-[140px] flex-1 sm:flex-none">
+              <h4 className="text-white font-inter text-[18px] sm:text-[20px] font-bold">
+                Buy Now
+              </h4>
+              <ul className="flex flex-col gap-3 sm:gap-[15px] text-white font-inter text-[16px] font-normal leading-none">
+                <li>
+                  <Link href="/AllCars">All Cars</Link>
+                </li>
+                <li>
+                  <Link href="/UsedCar">Used Cars</Link>
+                </li>
+                <li>
+                  <Link href="/TipsAndAdvice">New Cars</Link>
+                </li>
               </ul>
             </div>
 
             {/* For Dealers Column */}
             <div className="flex flex-col items-start gap-6 sm:gap-[21px] min-w-[120px] sm:min-w-[140px] flex-1 sm:flex-none">
               <h4 className="text-white font-inter text-[18px] sm:text-[20px] font-bold">
-                For Dealers
+                Sell Now
               </h4>
               <ul className="flex flex-col gap-3 sm:gap-[15px] text-white font-inter text-[16px] font-normal leading-none">
-                <li>Dealer signup</li>
-                <li>Dealer Resources</li>
+                <li>
+                  <Link href="/SellMyCar">Sell Your Car</Link>
+                </li>
               </ul>
             </div>
 
@@ -88,25 +106,16 @@ export default function Footer() {
                 Terms
               </h4>
               <ul className="flex flex-col gap-3 sm:gap-[15px] text-white font-inter text-[16px] font-normal leading-none">
-                <li>Terms of use</li>
-                <li>Privacy policy</li>
-                <li>Your privacy choices</li>
-                <li>Interest-based ads</li>
-                <li>Security</li>
+                <li>
+                  <Link href="/terms-and-condition">Terms of use</Link>
+                </li>
+                <li>
+                  <Link href="/privacy-policy">Privacy policy</Link>
+                </li>
               </ul>
             </div>
 
-            {/* Help Column */}
-            <div className="flex flex-col items-start gap-6 sm:gap-[21px] min-w-[120px] sm:min-w-[140px] flex-1 sm:flex-none">
-              <h4 className="text-white font-inter text-[18px] sm:text-[20px] font-bold">
-                Help
-              </h4>
-              <ul className="flex flex-col gap-3 sm:gap-[15px] text-white font-inter text-[16px] font-normal leading-none">
-                <li>Help center</li>
-                <li>Contact us</li>
-                <li>Delivery</li>
-              </ul>
-            </div>
+            
           </div>
         </div>
 
@@ -115,7 +124,7 @@ export default function Footer() {
 
         {/* ==================== Copyright ==================== */}
         <div className="text-center text-white font-inter text-[16px] sm:text-[18px] font-normal leading-none">
-          © 2025 Car Deals Marketplace. All rights reserved.
+          © 2026 Car Deals Marketplace. All rights reserved.
         </div>
       </div>
     </footer>
