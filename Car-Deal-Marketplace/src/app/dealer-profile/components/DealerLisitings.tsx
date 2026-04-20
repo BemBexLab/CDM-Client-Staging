@@ -3,9 +3,10 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { FaHeart, FaPhone, FaMapMarkerAlt } from "react-icons/fa";
-import { fetchAllListings /* or add fetchDealerListings */ } from "@/lib/api";
+import { IoMdInformationCircleOutline } from "react-icons/io";
+import { fetchAllListings, fetchDealerPublicProfile /* or add fetchDealerListings */ } from "@/lib/api";
 import LeadForm from "../../AllCars/components/CarCards/LeadForm";
 
 /* ================== Types aligned with Prisma/API ================== */
@@ -119,7 +120,49 @@ export default function DealerListings({ dealerId }: Props) {
   const [selectedDealerId, setSelectedDealerId] = useState<string>("");
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
   const [togglingFavorite, setTogglingFavorite] = useState<string | null>(null);
+  const [showEstModal, setShowEstModal] = useState(false);
+  const [modalCar, setModalCar] = useState<CarListing | null>(null);
+  const [closingEstModal, setClosingEstModal] = useState(false);
+  const [dealerProfiles, setDealerProfiles] = useState<Record<string, any>>({});
+  const closeTimeoutRef = useRef<number | null>(null);
   const CARDS_PER_PAGE = 12; // Fixed at 12 items per page
+
+  useEffect(() => {
+    return () => {
+      if (closeTimeoutRef.current) window.clearTimeout(closeTimeoutRef.current);
+    };
+  }, []);
+
+  const closeEstModal = () => {
+    if (closingEstModal) return;
+    setClosingEstModal(true);
+    if (closeTimeoutRef.current) window.clearTimeout(closeTimeoutRef.current);
+    closeTimeoutRef.current = window.setTimeout(() => {
+      setShowEstModal(false);
+      setClosingEstModal(false);
+      setModalCar(null);
+      closeTimeoutRef.current = null;
+    }, 300);
+  };
+
+  // Reusable estimator (align with FinanceCalculator defaults)
+  const estimateMonthlyPayment = (
+    price: number,
+    termMonths = 72,
+    aprPercent = 5.5,
+    downPayment = 2350,
+    taxAmount = 0
+  ) => {
+    const totalFinanced = Math.max(0, (price || 0) + Number(taxAmount || 0) - Number(downPayment || 0));
+    const apr = (Number(aprPercent) || 0) / 100;
+    const monthlyRate = apr / 12;
+    if (termMonths <= 0 || totalFinanced <= 0) return 0;
+    if (monthlyRate === 0) return totalFinanced / termMonths;
+    return (
+      totalFinanced * (monthlyRate * Math.pow(1 + monthlyRate, termMonths)) /
+      (Math.pow(1 + monthlyRate, termMonths) - 1)
+    );
+  };
 
   // Truncate title to a maximum of 28 characters (including ellipsis)
   const truncateTitle = (c: CarListing) => {
@@ -186,6 +229,32 @@ export default function DealerListings({ dealerId }: Props) {
     loadCars();
   }, [dealerId]);
 
+  // Fetch public dealer profiles for listings (cache by dealerId)
+  useEffect(() => {
+    if (!allListings || allListings.length === 0) return;
+    let cancelled = false;
+
+    const uniqueIds = Array.from(new Set(allListings.map((c) => c.dealerId).filter(Boolean)));
+    const idsToFetch = uniqueIds.filter((id) => !dealerProfiles[id]);
+    if (idsToFetch.length === 0) return;
+
+    (async () => {
+      for (const id of idsToFetch) {
+        if (cancelled) break;
+        try {
+          const profile = await fetchDealerPublicProfile(id);
+          if (cancelled) break;
+          setDealerProfiles((prev) => ({ ...prev, [id]: profile }));
+        } catch (err) {
+          // ignore individual fetch errors
+          console.warn('Failed to fetch dealer profile', id, err);
+        }
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [allListings, dealerProfiles]);
+
   // Memoized pagination on the already-filtered data
   const totalPages = useMemo(
     () => Math.ceil(allListings.length / CARDS_PER_PAGE) || 1,
@@ -236,8 +305,19 @@ export default function DealerListings({ dealerId }: Props) {
               : firstImage.imageUrl
             : "/AllCars/carskeletonimage.webp";
 
-          const estMonthly = car.price ? Math.round(car.price / 40) : 0;
+          const estMonthly = Math.round(estimateMonthlyPayment(car.price ?? 0));
+          const formattedEstMonthly = estMonthly.toLocaleString();
           const FAKE_DEALER_DISPLAY = '(833) 726-1126';
+          const FAKE_DEALER_TEL = '8337261126';
+          const dealer = (car as any).dealer || {};
+          const profileFromMap = dealerProfiles[car.dealerId] || {};
+          const dealerFakeDisplay = dealer.fakePhone || dealer.fake_phone || profileFromMap.fakePhone || profileFromMap.fake_phone || null;
+          // Normalize tel (digits only) when coming from a formatted display
+          const normalizeTel = (s: string | undefined | null) => s ? String(s).replace(/[^0-9+]/g, '') : '';
+          const telFromFake = dealerFakeDisplay ? normalizeTel(dealerFakeDisplay) : '';
+          const telFromReal = dealer.phone ? normalizeTel(dealer.phone) : (profileFromMap.phone ? normalizeTel(profileFromMap.phone) : '');
+          const telNumber = telFromFake || telFromReal || FAKE_DEALER_TEL;
+          const displayPhone = dealerFakeDisplay || FAKE_DEALER_DISPLAY;
 
           return (
             <div
@@ -254,12 +334,12 @@ export default function DealerListings({ dealerId }: Props) {
             >
               <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col h-full">
                 {/* Image Section */}
-                <div className="relative mt-2 px-2 w-full car-card-image">
+                <div className="relative mt-0 px-2 w-full car-card-image">
                   <Image
                     src={imageUrl}
                     alt={`${car.year} ${car.make} ${car.model}`}
                     fill
-                    className="object-cover rounded-xl"
+                    className="object-cover "
                     sizes="(min-width:1280px) 33vw, (min-width:1024px) 50vw, 100vw"
                     priority
                   />
@@ -313,7 +393,14 @@ export default function DealerListings({ dealerId }: Props) {
 
                       <div className="text-right">
                         <div className="text-xl font-bold text-[#7800B0]">{'$' + new Intl.NumberFormat('en-US').format(car.price ?? 0)}</div>
-                        <div className="text-xs text-gray-500">Est. ${estMonthly.toLocaleString()}/mo</div>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); setClosingEstModal(false); setModalCar(car); setShowEstModal(true); }}
+                          className="text-xs text-gray-500 flex items-center hover:text-[#7800B0] hover:underline cursor-pointer"
+                          aria-label="View estimate details"
+                        >
+                          <IoMdInformationCircleOutline size={13} className="mr-1" />Est. ${formattedEstMonthly}/mo
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -338,16 +425,16 @@ export default function DealerListings({ dealerId }: Props) {
                 <div className="px-4 py-3 bg-[#F7EBFF] rounded-b-2xl flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm text-gray-700">
                     <FaPhone className="text-gray-500 h-4 w-4" />
-                    {FAKE_DEALER_DISPLAY && FAKE_DEALER_DISPLAY !== 'Not provided' ? (
+                    {displayPhone && displayPhone !== 'Not provided' ? (
                       <a
-                        href={`tel:${FAKE_DEALER_DISPLAY.replace(/[^0-9+]/g, '')}`}
+                        href={`tel:${telNumber}`}
                         onClick={(e) => e.stopPropagation()}
                         className="font-medium text-gray-800 hover:underline"
                       >
-                        {FAKE_DEALER_DISPLAY}
+                        {displayPhone}
                       </a>
                     ) : (
-                      <span className="font-medium text-gray-800">{FAKE_DEALER_DISPLAY}</span>
+                      <span className="font-medium text-gray-800">{displayPhone}</span>
                     )}
                   </div>
                 </div>
@@ -378,6 +465,87 @@ export default function DealerListings({ dealerId }: Props) {
           onClose={() => setShowPopup(false)}
         />
       )}
+
+      {/* Estimate details modal */}
+      {showEstModal && modalCar && (
+        <div
+          className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 ${closingEstModal ? 'overlay-fade-out' : ''}`}
+          onClick={() => closeEstModal()}
+        >
+          <div className={`bg-white rounded-t-xl sm:rounded-xl w-full sm:max-w-lg p-6 space-y-6 mx-0 sm:mx-auto estimate-modal ${closingEstModal ? 'closing' : ''}`} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between">
+              <h3 className="text-lg font-semibold text-gray-900">Estimated monthly payment</h3>
+              <button onClick={closeEstModal} className="text-gray-500 hover:text-gray-700 text-xl">&times;</button>
+            </div>
+
+            <div className="text-center">
+              <div className="text-3xl md:text-4xl font-bold text-black">Est. ${new Intl.NumberFormat('en-US').format(Math.round(estimateMonthlyPayment(modalCar.price ?? 0)))}/mo*</div>
+            </div>
+
+            <div className="bg-gray-50 rounded-lg p-4 grid grid-cols-3 gap-4 text-sm">
+              <div className="text-center">
+                <div className="font-semibold text-black">${Math.max(0, Math.min(2350, modalCar.price ?? 0)).toLocaleString()}</div>
+                <div className="text-gray-600">Down payment</div>
+              </div>
+
+              <div className="text-center">
+                <div className="font-semibold text-black">72</div>
+                <div className="text-gray-600">Months</div>
+              </div>
+
+              <div className="text-center">
+                <div className="font-semibold text-black">Excellent (750-850)</div>
+                <div className="text-gray-600">Credit score</div>
+              </div>
+
+              <div className="text-center">
+                <div className="font-semibold text-black">${new Intl.NumberFormat('en-US').format(modalCar.price ?? 0)}</div>
+                <div className="text-gray-600">Vehicle price</div>
+              </div>
+
+              <div className="text-center">
+                <div className="font-semibold text-black">{(5.5).toFixed(1)}%</div>
+                <div className="text-gray-600">Est. APR</div>
+              </div>
+            </div>
+
+            <p className="text-xs text-gray-600">*Estimated payments are provided by <a href="https://cardealmarketplace.com" rel="noopener noreferrer" className="underline">cardealmarketplace.com</a> for informational purposes only. These estimates are based on the details you provide, including location data such as ZIP code where applicable. They do not include additional costs such as title, registration fees, lien fees, documentation charges, or any other government-imposed or transaction-related fees associated with the purchase or financing of a vehicle. Additional taxes or charges may apply depending on your jurisdiction. These estimates are not a financing offer, credit approval, or guarantee from any seller or lender. Final payment terms, interest rates, and conditions may vary depending on the lender and buyer eligibility.</p>
+          </div>
+        </div>
+      )}
+
+      <style>{`
+        /* Estimate modal bottom-sheet animation for small screens (flush to edges) */
+        @media (max-width: 640px) {
+          .estimate-modal {
+            border-top-left-radius: 1rem;
+            border-top-right-radius: 1rem;
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+            width: 100vw;
+            max-width: 100vw;
+            margin: 0;
+            transform: translateY(100%);
+            animation: cd-slide-up 300ms ease-out forwards;
+            padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); /* ensure safe area for home indicator */
+          }
+          .estimate-modal.closing { animation: cd-slide-down 300ms ease-in forwards; }
+          .overlay-fade-out { animation: cd-fade-out 240ms ease-out forwards; }
+        }
+
+        @keyframes cd-slide-up {
+          from { transform: translateY(100%); }
+          to   { transform: translateY(0); }
+        }
+        @keyframes cd-slide-down {
+          from { transform: translateY(0); }
+          to   { transform: translateY(100%); }
+        }
+        @keyframes cd-fade-out {
+          from { background-color: rgba(0,0,0,0.5); }
+          to   { background-color: rgba(0,0,0,0); }
+        }
+      `}</style>
     </div>
   );
 }
