@@ -9,7 +9,6 @@ import { FaEye, FaEyeSlash } from "react-icons/fa";
 
 export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
-  const [agreed, setAgreed] = useState(false);
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [error, setError] = useState<string>("");
   const [loading, setLoading] = useState(false);
@@ -25,11 +24,6 @@ export default function LoginForm() {
 
     if (!formData.email || !formData.password) {
       setError("Enter email & password.");
-      return;
-    }
-
-    if (!agreed) {
-      setError("You must agree to the terms.");
       return;
     }
 
@@ -132,18 +126,11 @@ export default function LoginForm() {
             </button>
           </div>
 
-          <div className="flex items-start space-x-3">
-            <input
-              type="checkbox"
-              id="terms"
-              checked={agreed}
-              onChange={(e) => setAgreed(e.target.checked)}
-              className="w-4 h-4 mt-1 text-blue-600 bg-gray-100 rounded"
-              disabled={loading}
-            />
-            <label htmlFor="terms" className="text-sm text-gray-600 leading-5">
-              I agree to the terms of service.
-            </label>
+          <div className="text-center text-sm text-gray-600">
+            By logging in, you accept our{" "}
+            <Link href="/terms-and-condition" className="text-[#7800B0] underline">
+              Terms & Conditions
+            </Link>
           </div>
 
           <button

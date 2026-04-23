@@ -252,12 +252,21 @@ export default function RegisterForm() {
               className="w-4 h-4 mt-1 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-[#7800B0]"
             />
             <label htmlFor="terms" className="text-sm text-gray-600 leading-5">
-              I agree all statements in{" "}
+              I agree to the{" "}
               <Link
-                href="/terms"
+                href="/terms-and-condition"
                 className="text-[#7800B0] underline hover:text-black transition-colors duration-200"
               >
-                Terms of service
+                Terms & Conditions
+              </Link>
+
+              <span> and </span>
+
+              <Link
+                href="/privacy-policy"
+                className="text-[#7800B0] underline hover:text-black transition-colors duration-200"
+              >
+                Privacy Policy
               </Link>
             </label>
           </div>
