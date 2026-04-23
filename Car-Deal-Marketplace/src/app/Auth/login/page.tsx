@@ -126,7 +126,7 @@ export default function LoginForm() {
             </button>
           </div>
 
-          <div className="text-center text-sm text-gray-600">
+          <div className="text-start text-sm text-gray-600">
             By logging in, you accept our{" "}
             <Link href="/terms-and-condition" className="text-[#7800B0] underline">
               Terms & Conditions
