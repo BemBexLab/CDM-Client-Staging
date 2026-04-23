@@ -1,8 +1,9 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { FaPhoneAlt } from "react-icons/fa";
 import { FaLocationDot } from "react-icons/fa6";
 import { MdEmail } from "react-icons/md";
+import { useSidebarSectionNavigation } from "@/components/legal/useSidebarSectionNavigation";
 
 const sections = [
   { id: "information-we-collect", title: "Information We Collect" },
@@ -20,42 +21,8 @@ const sections = [
 ];
 
 const PrivacyContent = () => {
-  const [activeTab, setActiveTab] = useState(sections[0].id);
-  const activeIndex = sections.findIndex((section) => section.id === activeTab);
-
-  useEffect(() => {
-    let frameId = 0;
-
-    const updateActiveTab = () => {
-      const activationLine = window.innerHeight * 0.35;
-      const currentSection = sections.reduce((activeSection, section) => {
-        const heading = document.querySelector(`#${section.id} h2`);
-        if (!heading) return activeSection;
-
-        const { top } = heading.getBoundingClientRect();
-        if (top <= activationLine) return section.id;
-
-        return activeSection;
-      }, sections[0].id);
-
-      setActiveTab(currentSection);
-    };
-
-    const handleScroll = () => {
-      cancelAnimationFrame(frameId);
-      frameId = requestAnimationFrame(updateActiveTab);
-    };
-
-    updateActiveTab();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", handleScroll);
-
-    return () => {
-      cancelAnimationFrame(frameId);
-      window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", handleScroll);
-    };
-  }, []);
+  const { activeTab, activeIndex, handleSectionClick } =
+    useSidebarSectionNavigation(sections);
 
   return (
     <div className="font-sans mx-auto max-w-7xl bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-6 lg:py-20">
@@ -91,17 +58,13 @@ const PrivacyContent = () => {
                   href={`#${section.id}`}
                   onClick={(e) => {
                     e.preventDefault();
-                    const el = document.getElementById(section.id);
-                    if (el)
-                      el.scrollIntoView({ behavior: "smooth", block: "start" });
-                    setActiveTab(section.id);
+                    handleSectionClick(section.id);
                   }}
                   className={`flex min-h-[36px] items-center rounded-[5px] border px-[14px] py-2 text-[14px] font-normal leading-tight tracking-[0.01em] transition-all duration-200 sm:px-[18px] sm:text-[15px]
-                  ${
-                    isActive
+                  ${isActive
                       ? "border-[#7800B0] bg-[#7800B0] text-white "
                       : `border-[#EFEFEF] text-[#7A7A7A] ${inactiveGlassEffect} hover:border-[#E8E8E8] hover:bg-white hover:text-[#5F5F5F]`
-                  }`}
+                    }`}
                 >
                   {section.title}
                 </a>
@@ -111,12 +74,12 @@ const PrivacyContent = () => {
         </aside>
 
         <main className="w-full space-y-2 lg:w-3/4 lg:space-y-4">
-          
+
           {/* Section 1 */}
           <section id="information-we-collect">
             <h2 className="mb-4 text-[28px] leading-tight bg-gradient-to-r from-[#282828] to-[#8C8C8C] bg-clip-text text-transparent inline-block font-medium sm:text-3xl lg:mb-6 lg:text-4xl">Information We Collect</h2>
             <p className="text-base leading-relaxed text-gray-500 sm:text-lg mb-4">We collect the following categories of information:</p>
-            <div className="space-y-2 flex justify-between">
+            <div className="flex flex-col md:flex-row gap-4 md:gap-6 md:justify-between">
               <div>
                 <h3 className="font-semibold text-gray-600 text-base mb-2">Personal Information</h3>
                 <ul className="list-disc pl-6 space-y-1 text-gray-500">

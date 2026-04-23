@@ -83,6 +83,7 @@ model Listing {
   zip              String?           @map("zip")
   latitude         Float?            @map("latitude")
   longitude        Float?            @map("longitude")
+  dcid             String?
   leads            Lead[]
   favorites        Favorite[]
   financeEstimates FinanceEstimate[]

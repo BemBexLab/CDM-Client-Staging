@@ -259,7 +259,7 @@ for await (const row of parser) {
         }
 
         // Upsert vehicle (patch on duplicate VIN)
-const {  vehicle, error: vehicleErr } = await supabase
+const { data: vehicle, error: vehicleErr } = await supabase
   .from('vehicles')
   .upsert({
     dealerId: dealerId,
