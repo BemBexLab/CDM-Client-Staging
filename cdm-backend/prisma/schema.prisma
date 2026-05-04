@@ -30,6 +30,7 @@ model Dealer {
   invites          Invite[]
   notifications    Notification[]
   listings         Listing[]
+  leaseListings    LeaseListing[]
 
   @@map("dealers")
 }
@@ -241,6 +242,28 @@ model Invite {
   dealer    Dealer       @relation(fields: [dealerId], references: [id], onDelete: Cascade)
 
   @@map("invites")
+}
+
+model LeaseListing {
+  id                String   @id @default(uuid())
+  dealerId          String
+  year              Int
+  make              String
+  model             String
+  trim              String?
+  monthlyPayment    Float    @map("monthly_payment")
+  dueAtSigning      Float    @map("due_at_signing")
+  leaseTermMonths   Int      @map("lease_term_months")
+  mileagePerYear    Int      @map("mileage_per_year")
+  dealsAvailable    String?  @map("deals_available")
+  description       String?
+  photos            String[] @default([])
+  disclaimer        String?  @default("Taxes and shipping not included") @map("disclaimer")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+  dealer            Dealer   @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+
+  @@map("lease_listings")
 }
 
 enum Role {
