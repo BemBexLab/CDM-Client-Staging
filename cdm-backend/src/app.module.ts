@@ -7,6 +7,7 @@ import { ContactModule } from './contact/contact.module';
 import { UsersModule } from './users/users.module';
 import { DealerModule } from './dealer/dealer.module';
 import { ListingModule } from './listing/listing.module';
+import { LeaseListingModule } from './lease-listing/lease-listing.module';
 import { AdminModule } from './admin/admin.module';
 import { LeadsModule } from './leads/leads.module';
 import { FavoritesModule } from './favorites/favorites.module';
@@ -25,6 +26,7 @@ import { InvitesModule } from './invites/invites.module';
     // Contact module for storing contact form submissions
     ContactModule,
     ListingModule,
+    LeaseListingModule,
     AdminModule,
     LeadsModule,
     // Favorites for buyers

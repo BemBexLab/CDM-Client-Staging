@@ -165,16 +165,63 @@ export async function submitListing(data: any) {
   return res.json();
 }
 
+// LEASE LISTINGS (token-based)
+export async function submitLeaseListing(data: any) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/lease-listing`, {
+    method: 'POST',
+    headers,
+    credentials: 'include',
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function fetchMyLeaseListings() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/lease-listing/my-lease-listings`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function updateLeaseListing(id: string, data: any) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/lease-listing/${id}`, {
+    method: 'PATCH',
+    headers,
+    credentials: 'include',
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function deleteLeaseListing(id: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/lease-listing/${id}`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
 // PUBLIC: ALL LISTINGS
 export async function fetchAllListings(dealerId?: string) {
   const params = new URLSearchParams();
   if (dealerId) {
     params.append('dealerId', dealerId);
   }
-  
+
   const queryString = params.toString();
   const url = queryString ? `${API_URL}/listing?${queryString}` : `${API_URL}/listing`;
-  
+
   const res = await fetch(url, {
     method: 'GET',
     headers: { 'Content-Type': 'application/json' },
@@ -230,6 +277,65 @@ export async function fetchListingsPaginated(
     method: 'GET',
     headers: { 'Content-Type': 'application/json' },
     cache: 'no-store', // Don't cache paginated requests to ensure fresh data
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// PUBLIC: PAGINATED LEASE LISTINGS
+export async function fetchLeaseListingsPaginated(
+  page: number = 1,
+  limit: number = 12,
+  filters?: {
+    makes?: string[];
+    models?: string[];
+    minYear?: number;
+    maxYear?: number;
+    minMonthlyPayment?: number;
+    maxMonthlyPayment?: number;
+    dealerId?: string;
+  }
+) {
+  const params = new URLSearchParams();
+  params.set('page', page.toString());
+  params.set('limit', limit.toString());
+
+  if (filters) {
+    if (filters.makes?.length) params.set('makes', filters.makes.join(','));
+    if (filters.models?.length) params.set('models', filters.models.join(','));
+    if (filters.minYear !== undefined) params.set('minYear', String(filters.minYear));
+    if (filters.maxYear !== undefined) params.set('maxYear', String(filters.maxYear));
+    if (filters.minMonthlyPayment !== undefined) params.set('minMonthlyPayment', String(filters.minMonthlyPayment));
+    if (filters.maxMonthlyPayment !== undefined) params.set('maxMonthlyPayment', String(filters.maxMonthlyPayment));
+    if (filters.dealerId) params.set('dealerId', filters.dealerId);
+  }
+
+  const res = await fetch(`${API_URL}/lease-listing?${params.toString()}`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// Fetch filter options (makes, models) for lease listings
+export async function fetchLeaseFilterOptions() {
+  const res = await fetch(`${API_URL}/lease-listing/filter-options`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    next: { revalidate: 300 },
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// PUBLIC: single lease listing
+export async function fetchLeaseListingById(id: string) {
+  const res = await fetch(`${API_URL}/lease-listing/${id}`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    cache: 'no-store',
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
