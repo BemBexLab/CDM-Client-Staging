@@ -35,6 +35,28 @@ model Dealer {
   @@map("dealers")
 }
 
+model Broker {
+  id               String            @id @default(uuid())
+  name             String
+  email            String            @unique
+  password         String            @default("")
+  phone            String?
+  fakePhone        String?           @default("+1 786 673 9161")
+  description      String?
+  adress           String?
+  zip              String?
+  role             Role              @default(BUYER)
+  createdAt        DateTime          @default(now()) @map("created_at")
+  lastLogin        DateTime          @default(now()) @map("last_login")
+  profilePicture   String?           @map("profile_picture")
+  leadEmail        String?           @default("leads@cardealmarketplace.com") @map("lead_email") @db.VarChar
+  leads            Lead[]
+  favorites        Favorite[]
+  leaseListings    LeaseListing[]
+
+  @@map("brokers")
+}
+
 model User {
   id             String   @id @default(uuid())
   name           String
@@ -112,6 +134,8 @@ model Lead {
   createdAt DateTime @default(now())
   message   String?
   postCode  String?
+  brokerId  String?  @map("broker_id")
+  broker    Broker?  @relation(fields: [brokerId], references: [id], onDelete: Cascade)
   dealer    Dealer   @relation(fields: [dealerId], references: [id], onDelete: Cascade)
   listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
 }
@@ -144,9 +168,12 @@ model Favorite {
   createdAt DateTime @default(now()) @map("created_at")
   buyerId   String   @map("buyer_id")
   buyer     Dealer   @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  buyerBrokerId String? @map("buyer_broker_id")
+  buyerBroker   Broker? @relation(fields: [buyerBrokerId], references: [id], onDelete: Cascade)
   listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
   @@index([buyerId])
+  @@index([buyerBrokerId])
   @@index([listingId])
   @@unique([buyerId, listingId])
   @@map("favorites")
@@ -246,7 +273,8 @@ model Invite {
 
 model LeaseListing {
   id                String   @id @default(uuid())
-  dealerId          String
+  dealerId          String?
+  brokerId          String?  @map("broker_id")
   year              Int
   make              String
   model             String
@@ -261,7 +289,8 @@ model LeaseListing {
   disclaimer        String?  @default("Taxes and shipping not included") @map("disclaimer")
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt         DateTime @updatedAt @map("updated_at")
-  dealer            Dealer   @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+  broker            Broker?  @relation(fields: [brokerId], references: [id], onDelete: Cascade)
+  dealer            Dealer?   @relation(fields: [dealerId], references: [id], onDelete: Cascade)
 
   @@map("lease_listings")
 }

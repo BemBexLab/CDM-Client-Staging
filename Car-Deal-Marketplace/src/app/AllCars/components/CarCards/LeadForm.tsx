@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { createLead, fetchListingById } from "@/lib/api"; // import your API function for creating leads
+import { createLead, fetchLeaseListingById } from "@/lib/api"; // import your API function for creating leads
 
 interface ListingData {
   id?: string;
@@ -14,7 +14,7 @@ interface ListingData {
   [key: string]: any;
 }
 
-const LeadForm = ({ listingId, dealerId, onClose }: { listingId: string, dealerId: string, onClose: () => void }) => {
+const LeadForm = ({ listingId, dealerId, sellerEmail, onClose }: { listingId: string, dealerId?: string | null, sellerEmail?: string | null, onClose: () => void }) => {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
@@ -30,7 +30,7 @@ const LeadForm = ({ listingId, dealerId, onClose }: { listingId: string, dealerI
     if (!listingId) return;
     (async () => {
       try {
-        const res: any = await fetchListingById(listingId);
+        const res: any = await fetchLeaseListingById(listingId);
         // API might return the listing directly or wrapped in an object
         const l = res?.listing ?? res;
         if (!mounted || !l) return;
@@ -50,7 +50,9 @@ const LeadForm = ({ listingId, dealerId, onClose }: { listingId: string, dealerI
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await createLead({ email: email.trim(), phone, name, listingId, dealerId, postCode: postcode, message });
+      if (dealerId) {
+        await createLead({ email: email.trim(), phone, name, listingId, dealerId, postCode: postcode, message });
+      }
 
       // trigger email send (non-blocking) — include both keys to be compatible with different endpoints
       fetch('/api/send-lead-email', {
@@ -58,6 +60,7 @@ const LeadForm = ({ listingId, dealerId, onClose }: { listingId: string, dealerI
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           to: email.trim(),
+          sellerEmail: sellerEmail || undefined,
           name,
           phone,
           postcode,

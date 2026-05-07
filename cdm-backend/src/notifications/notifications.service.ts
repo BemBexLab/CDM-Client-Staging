@@ -44,18 +44,33 @@ export class NotificationsService {
         // Return notifications addressed to the recipientId OR to the recipientRole (if provided)
         const where: any = {};
         if (role) {
-            where.OR = [
-                { recipientId: dealerId },
-                { recipientRole: (role as Role) },
-            ];
+            // Normalize string roles and map legacy 'BROKER' → Role.SELLER
+            let targetRole: Role | undefined;
+            if (typeof role === 'string') {
+                const normalized = String(role).toUpperCase();
+                if ((Object.values(Role) as string[]).includes(normalized)) {
+                    targetRole = normalized as Role;
+                } else if (normalized === 'BROKER') {
+                    targetRole = Role.SELLER;
+                }
+            } else {
+                targetRole = role as Role;
+            }
+
+            if (targetRole) {
+                where.OR = [
+                    { recipientId: dealerId },
+                    { recipientRole: targetRole },
+                ];
+            } else {
+                // Fallback to recipientId only when role cannot be mapped
+                where.recipientId = dealerId;
+            }
         } else {
             where.recipientId = dealerId;
         }
 
-        const res = await this.prisma.notification.findMany({
-            where,
-            orderBy: { createdAt: 'desc' },
-        });
+        const res = await this.prisma.notification.findMany({ where, orderBy: { createdAt: 'desc' } });
         console.log(`NotificationsService.getNotificationsForDealer dealerId=${dealerId} role=${role} -> ${res.length}`);
         return res;
     }
@@ -74,7 +89,14 @@ export class NotificationsService {
 
     async clearForRecipient(recipientRole?: string, recipientId?: string) {
         const where: any = {};
-        if (recipientRole) where.recipientRole = recipientRole;
+        if (recipientRole) {
+            const normalized = String(recipientRole).toUpperCase();
+            if ((Object.values(Role) as string[]).includes(normalized)) {
+                where.recipientRole = normalized;
+            } else if (normalized === 'BROKER') {
+                where.recipientRole = Role.SELLER;
+            }
+        }
         if (recipientId) where.recipientId = recipientId;
         return this.prisma.notification.deleteMany({ where });
     }

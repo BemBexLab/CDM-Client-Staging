@@ -1,4 +1,4 @@
-import LeaseCarsListing from '@/app/LeaseListings/components/LeaseCarsListing';
+import LeaseCarsListing from '@/app/LeaseDeals/components/LeaseCarsListing';
 
 export const metadata = {
     title: "Lease Listings – CarDeal Marketplace",

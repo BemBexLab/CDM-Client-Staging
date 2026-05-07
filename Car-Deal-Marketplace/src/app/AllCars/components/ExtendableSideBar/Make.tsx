@@ -53,9 +53,10 @@ type Props = {
   onChange: (vals: string[]) => void; // setter from parent
   conditions?: string[];              // filter by conditions (e.g. ["Used"])
   onApply?: () => void;               // callback when Apply button is clicked
+  availableOptions?: MakeOption[] | null; // optional precomputed make options (skip fetching when provided)
 };
 
-export default function Make({ value, onChange, conditions = [], onApply }: Props) {
+export default function Make({ value, onChange, conditions = [], onApply, availableOptions }: Props) {
   const [open, setOpen] = useState<boolean>(false);
   const [availableMakes, setAvailableMakes] = useState<MakeOption[] | null>(null);
   // Local selection is applied only when user clicks Apply
@@ -68,6 +69,13 @@ export default function Make({ value, onChange, conditions = [], onApply }: Prop
 
   useEffect(() => {
     let mounted = true;
+
+    // If parent provided precomputed options, use those and skip fetching
+    if (availableOptions !== undefined) {
+      setAvailableMakes(availableOptions);
+      return () => { mounted = false; };
+    }
+
     async function load() {
       try {
         if (!mounted) return;
@@ -113,7 +121,7 @@ export default function Make({ value, onChange, conditions = [], onApply }: Prop
     return () => {
       mounted = false;
     };
-  }, [conditions]);
+  }, [conditions, availableOptions]);
 
   const toggle = (label: string) => {
     if (localSelected.includes(label)) {

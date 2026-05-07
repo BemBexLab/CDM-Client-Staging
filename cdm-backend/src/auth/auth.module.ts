@@ -5,6 +5,7 @@ import { AuthController } from './auth.controller';
 import { JwtModule } from '@nestjs/jwt';
 import { JwtStrategy } from './jwt.strategy';
 import { DealerModule } from '../dealer/dealer.module';
+import { BrokerModule } from '../broker/broker.module';
 import { UsersModule } from '../users/users.module';
 import { PassportModule } from '@nestjs/passport';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -16,6 +17,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
     // Set default strategy so @UseGuards(AuthGuard('jwt')) can omit the name if you want
     PassportModule.register({ defaultStrategy: 'jwt' }),
     DealerModule,
+    BrokerModule,
     // UsersModule required so AuthService can create/find non-dealer accounts
     UsersModule,
     JwtModule.registerAsync({

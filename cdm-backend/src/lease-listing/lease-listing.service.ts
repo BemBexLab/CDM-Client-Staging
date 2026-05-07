@@ -55,12 +55,72 @@ export class LeaseListingService {
 
             return created;
         } catch (error) {
+            console.error('LeaseListingService.create error:', error);
             throw new InternalServerErrorException('Failed to create lease listing');
+        }
+    }
+
+    async createForBroker(brokerId: string, dto: CreateLeaseListingDto) {
+        try {
+            const created = await this.prisma.leaseListing.create({
+                // Cast to any because generated Prisma types may require dealerId in some
+                // client builds; creating for broker should only set brokerId.
+                data: {
+                    dealerId: null,
+                    brokerId,
+                    year: dto.year,
+                    make: dto.make,
+                    model: dto.model,
+                    trim: dto.trim,
+                    monthlyPayment: dto.monthlyPayment,
+                    dueAtSigning: dto.dueAtSigning,
+                    leaseTermMonths: dto.leaseTermMonths,
+                    mileagePerYear: dto.mileagePerYear,
+                    dealsAvailable: dto.dealsAvailable,
+                    description: dto.description,
+                    photos: dto.photos || [],
+                    disclaimer: dto.disclaimer,
+                } as any,
+            });
+
+            // Notify broker and admins
+            try {
+                await this.notifications.createNotification({
+                    recipientId: created.brokerId,
+                    type: 'lease.create',
+                    message: `Your lease listing was created: ${created.make} ${created.model}`,
+                    data: { leaseId: created.id },
+                    actorId: created.brokerId,
+                });
+            } catch (e) {
+                console.warn('Failed to create broker notification for lease listing', e);
+            }
+
+            try {
+                await this.notifications.createNotification({
+                    recipientRole: 'ADMIN',
+                    type: 'lease.create',
+                    message: `New lease listing by broker ${created.brokerId}: ${created.make} ${created.model}`,
+                    data: { leaseId: created.id, brokerId: created.brokerId },
+                    actorId: created.brokerId,
+                });
+            } catch (e) {
+                console.warn('Failed to create admin notification for broker lease listing', e);
+            }
+
+            return created;
+        } catch (error) {
+            console.error('LeaseListingService.createForBroker error:', error);
+            throw new InternalServerErrorException('Failed to create lease listing for broker');
         }
     }
 
     async findByDealer(dealerId: string) {
         return this.prisma.leaseListing.findMany({ where: { dealerId }, orderBy: { createdAt: 'desc' } });
+    }
+
+    async findByBroker(brokerId: string) {
+        return this.prisma.leaseListing.findMany({ where: { brokerId }, orderBy: { createdAt: 'desc' } });
     }
 
     async findOne(id: string) {

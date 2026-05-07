@@ -1,6 +1,18 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
-import { fetchListingById, fetchDealerPublicProfile } from '@/lib/api';
+import { fetchListingById, fetchLeaseListingById, fetchDealerPublicProfile, fetchBrokerPublicProfile } from '@/lib/api';
+
+async function fetchLeadListing(listingId: string) {
+    try {
+        return await fetchLeaseListingById(listingId);
+    } catch (leaseErr) {
+        try {
+            return await fetchListingById(listingId);
+        } catch (listingErr) {
+            throw leaseErr;
+        }
+    }
+}
 
 export async function POST(req: Request) {
     try {
@@ -40,7 +52,7 @@ export async function POST(req: Request) {
         let listing: any = null;
         if (listingId) {
             try {
-                listing = await fetchListingById(String(listingId));
+                listing = await fetchLeadListing(String(listingId));
             } catch (e) {
                 console.warn('Failed to fetch listing for lead confirmation', e);
             }
@@ -61,7 +73,7 @@ export async function POST(req: Request) {
             let listing: any = null;
             if (listingId) {
                 try {
-                    listing = await fetchListingById(String(listingId));
+                    listing = await fetchLeadListing(String(listingId));
                 } catch (e) {
                     console.warn('Failed to fetch listing for email notification', e);
                 }
@@ -69,6 +81,14 @@ export async function POST(req: Request) {
 
             // Determine dealer/seller email
             let sellerEmail: string | undefined = body?.sellerEmail;
+            if (!sellerEmail && listing?.brokerId) {
+                try {
+                    const broker = await fetchBrokerPublicProfile(String(listing.brokerId));
+                    sellerEmail = broker?.leadEmail || broker?.lead_email || broker?.email;
+                } catch (e) {
+                    console.warn('Failed to fetch broker profile for email notification', e);
+                }
+            }
             if (!sellerEmail && dealerId) {
                 try {
                     const dealer = await fetchDealerPublicProfile(String(dealerId));

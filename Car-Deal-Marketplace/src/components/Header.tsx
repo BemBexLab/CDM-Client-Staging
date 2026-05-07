@@ -32,6 +32,7 @@ const navLinks = {
     // { name: "PNL Deals", href: "/PNL" },
     { name: "About Us", href: "/AboutUs" },
     // { name: "Demo Vehicles", href: "/DemoCars" },
+    { name: "Lease Deals", href: "/LeaseDeals" },
     { name: "Contact Us", href: "/contact-us" },
   ],
   services: [

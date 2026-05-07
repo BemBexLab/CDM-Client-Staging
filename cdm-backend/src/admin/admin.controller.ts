@@ -3,6 +3,7 @@ import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { DealerService } from '../dealer/dealer.service';
+import { BrokerService } from '../broker/broker.service';
 import { UsersService } from '../users/users.service';
 import { ListingService } from '../listing/listing.service';
 import { LeadsService } from '../leads/leads.service';
@@ -13,6 +14,7 @@ import { LeadsService } from '../leads/leads.service';
 export class AdminController {
   constructor(
     private readonly dealerService: DealerService,
+    private readonly brokerService: BrokerService,
     private readonly listingService: ListingService,
     private readonly leadsService: LeadsService,
     private readonly usersService: UsersService,
@@ -23,6 +25,7 @@ export class AdminController {
   async getUsers() {
     const dealers = await this.dealerService.findAll();
     const users = await this.usersService.findAll();
+    const brokers = await this.brokerService.findAll();
 
     const mappedDealers = dealers.map(u => ({
       id: u.id,
@@ -43,8 +46,18 @@ export class AdminController {
       createdAt: u.createdAt,
     }));
 
-    // Combine both lists — dealers (sellers) first, then other users
-    return [...mappedDealers, ...mappedUsers];
+    const mappedBrokers = brokers.map(u => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      phone: u.phone ?? null,
+      fakePhone: (u as any).fakePhone ?? null,
+      role: 'BROKER',
+      createdAt: u.createdAt,
+    }));
+
+    // Combine all lists — dealers first, then brokers, then other users
+    return [...mappedDealers, ...mappedBrokers, ...mappedUsers];
   }
 
   // GET /admin/users/count -> return count per role (e.g., sellers)
@@ -54,11 +67,13 @@ export class AdminController {
     const dealersBuyers = await this.dealerService.countByRole('BUYER');
     const dealersAdmins = await this.dealerService.countByRole('ADMIN');
 
+    const brokersSellers = await this.brokerService.countByRole('SELLER');
+
     const usersSellers = await this.usersService.countByRole('SELLER');
     const usersBuyers = await this.usersService.countByRole('BUYER');
     const usersAdmins = await this.usersService.countByRole('ADMIN');
 
-    const sellers = dealersSellers + usersSellers;
+    const sellers = dealersSellers + brokersSellers + usersSellers;
     const buyers = dealersBuyers + usersBuyers;
     const admins = dealersAdmins + usersAdmins;
 
@@ -96,33 +111,13 @@ export class AdminController {
     }));
   }
 
-  // DELETE /admin/users/:id -> delete a dealer/user
-  @Delete('users/:id')
-  @HttpCode(200)
-  async deleteUser(@Param('id') id: string) {
-    // Try deleting from dealers first; if not found, delete from users
-    try {
-      await this.dealerService.deleteDealer(id);
-      return { ok: true };
-    } catch (e) {
-      // If dealer delete failed because not found, try users table
-      try {
-        await this.usersService.deleteUser(id);
-        return { ok: true };
-      } catch (err) {
-        // Re-throw original error for clarity
-        throw e;
-      }
-    }
-  }
-
   // PATCH /admin/users/:id/role -> change role and migrate record between tables as needed
   @Patch('users/:id/role')
   @HttpCode(200)
-  async changeUserRole(@Param('id') id: string, @Body() body: { role: string }) {
+  async changeUserRole(@Param('id') id: string, @Body() body: { role: string; leadEmail?: string; lead_email?: string }) {
     const role = String(body?.role || '').toUpperCase();
-    // allow SELLER, BUYER and ADMIN role transitions via admin API
-    if (!['SELLER', 'BUYER', 'ADMIN'].includes(role)) throw new BadRequestException('Invalid role');
+    // allow SELLER, BUYER, BROKER and ADMIN role transitions via admin API
+    if (!['SELLER', 'BUYER', 'BROKER', 'ADMIN'].includes(role)) throw new BadRequestException('Invalid role');
 
     // Try to find record in both tables
     let dealer: any = null;
@@ -138,6 +133,23 @@ export class AdminController {
       }
       if (user) {
         await this.usersService.promoteToDealer(id);
+        return { ok: true };
+      }
+      throw new NotFoundException('User not found');
+    }
+
+    if (role === 'BROKER') {
+      if (user) {
+        await this.brokerService.promoteToBroker(id, body?.leadEmail || body?.lead_email || null);
+        return { ok: true };
+      }
+      if (dealer) {
+        await this.dealerService.demoteToUser(id);
+        await this.brokerService.promoteToBroker(id, body?.leadEmail || body?.lead_email || null);
+        return { ok: true };
+      }
+      if (await this.brokerService.findById(id)) {
+        await this.brokerService.updateProfile(id, { leadEmail: body?.leadEmail || body?.lead_email });
         return { ok: true };
       }
       throw new NotFoundException('User not found');
@@ -183,6 +195,38 @@ export class AdminController {
       await this.dealerService.updateProfile(id, updateData);
       return { ok: true };
     }
+
+    let broker: any = null;
+    try { broker = await this.brokerService.findById(id); } catch (e) { broker = null; }
+    if (broker) {
+      const updateData: any = {};
+      if (body.fakePhone !== undefined) updateData.fakePhone = body.fakePhone;
+      if (body.phone !== undefined) updateData.phone = body.phone;
+      await this.brokerService.updateProfile(id, updateData);
+      return { ok: true };
+    }
     throw new NotFoundException('User not found');
+  }
+
+  @Delete('users/:id')
+  @HttpCode(200)
+  async deleteUser(@Param('id') id: string) {
+    // Try deleting from dealers first; then brokers; then users
+    try {
+      await this.dealerService.deleteDealer(id);
+      return { ok: true };
+    } catch (e) {
+      try {
+        await this.brokerService.deleteBroker(id);
+        return { ok: true };
+      } catch (brokerErr) {
+        try {
+          await this.usersService.deleteUser(id);
+          return { ok: true };
+        } catch (userErr) {
+          throw e;
+        }
+      }
+    }
   }
 }

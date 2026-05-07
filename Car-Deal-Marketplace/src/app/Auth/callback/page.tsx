@@ -82,8 +82,21 @@ export default function AuthCallback() {
                                     router.push('/');
                                 }
                             } else {
-                                // fallback
-                                router.push('/');
+                                // try broker profile
+                                try {
+                                    const brokerResp = await fetch(`${apiUrl}/broker/profile`, {
+                                        method: 'GET',
+                                        headers: { 'Authorization': `Bearer ${data.session.access_token}` },
+                                    });
+                                    if (brokerResp.ok) {
+                                        router.push('/BrokerPortal/Profile');
+                                    } else {
+                                        router.push('/');
+                                    }
+                                } catch (brokerErr) {
+                                    console.error('Failed to fetch broker profile after OAuth:', brokerErr);
+                                    router.push('/');
+                                }
                             }
                         } catch (err) {
                             console.error('Failed to fetch profile after OAuth:', err);

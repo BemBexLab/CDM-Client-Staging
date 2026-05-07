@@ -31,13 +31,14 @@ export default function LoginForm() {
       setLoading(true);
       await signInWithEmail(formData.email, formData.password);
 
-      // After login, load profile to decide redirect
+      // After login, load profile to decide redirect (try dealer first, then broker)
       try {
         const { data } = await supabase.auth.getSession();
         const token = data.session?.access_token;
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
         if (token) {
-          const resp = await fetch(`${apiUrl}/dealer/profile`, {
+          // try dealer profile
+          let resp = await fetch(`${apiUrl}/dealer/profile`, {
             method: 'GET',
             headers: { 'Authorization': `Bearer ${token}` },
           });
@@ -54,7 +55,16 @@ export default function LoginForm() {
               router.push('/');
             }
           } else {
-            router.push('/');
+            // try broker profile
+            resp = await fetch(`${apiUrl}/broker/profile`, {
+              method: 'GET',
+              headers: { 'Authorization': `Bearer ${token}` },
+            });
+            if (resp.ok) {
+              router.push('/BrokerPortal/Profile');
+            } else {
+              router.push('/');
+            }
           }
         } else {
           router.push('/');

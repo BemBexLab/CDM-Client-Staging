@@ -1,11 +1,17 @@
-import { Injectable, CanActivate, ExecutionContext, ForbiddenException, Inject } from '@nestjs/common';
+import { Injectable, CanActivate, ExecutionContext, ForbiddenException, Optional } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from '../decorators/roles.decorator';
 import { DealerService } from '../../dealer/dealer.service';
+import { BrokerService } from '../../broker/broker.service';
+import { Broker } from '@prisma/client';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
-  constructor(private reflector: Reflector, private dealerService: DealerService) { }
+  constructor(
+    private reflector: Reflector,
+    private dealerService: DealerService,
+    @Optional() private brokerService?: BrokerService,
+  ) { }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const requiredRoles = this.reflector.getAllAndOverride<string[]>(ROLES_KEY, [
@@ -25,9 +31,18 @@ export class RolesGuard implements CanActivate {
     let role = '';
     if (dealer && dealer.role) {
       role = dealer.role.toString().toUpperCase();
-    } else if (user.role) {
-      // SupabaseAuthGuard populates `request.user.role` from user_metadata when available
-      role = String(user.role).toUpperCase();
+    } else {
+      // Check broker table as well (brokers may not be in dealers table)
+      let broker: Broker | null = null;
+      if (this.brokerService) {
+        broker = await this.brokerService.findById(user.id).catch(() => null);
+      }
+      if (broker && broker.role) {
+        role = broker.role.toString().toUpperCase();
+      } else if (user.role) {
+        // SupabaseAuthGuard populates `request.user.role` from user_metadata when available
+        role = String(user.role).toUpperCase();
+      }
     }
 
     const allowed = requiredRoles.map(r => r.toString().toUpperCase());

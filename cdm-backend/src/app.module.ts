@@ -6,6 +6,7 @@ import { AuthModule } from './auth/auth.module';
 import { ContactModule } from './contact/contact.module';
 import { UsersModule } from './users/users.module';
 import { DealerModule } from './dealer/dealer.module';
+import { BrokerModule } from './broker/broker.module';
 import { ListingModule } from './listing/listing.module';
 import { LeaseListingModule } from './lease-listing/lease-listing.module';
 import { AdminModule } from './admin/admin.module';
@@ -14,6 +15,7 @@ import { FavoritesModule } from './favorites/favorites.module';
 import { FinanceEstimatesModule } from './finance-estimates/finance-estimates.module';
 import { TradeInModule } from './trade-in/trade-in.module';
 import { InvitesModule } from './invites/invites.module';
+import { RolesGuard } from './common/guards/roles.guard';
 
 @Module({
   imports: [
@@ -23,6 +25,7 @@ import { InvitesModule } from './invites/invites.module';
     AuthModule,
     UsersModule,
     DealerModule,
+    BrokerModule,
     // Contact module for storing contact form submissions
     ContactModule,
     ListingModule,
@@ -36,6 +39,6 @@ import { InvitesModule } from './invites/invites.module';
     InvitesModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, RolesGuard],
 })
 export class AppModule { }

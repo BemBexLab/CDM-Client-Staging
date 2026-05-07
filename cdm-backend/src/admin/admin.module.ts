@@ -5,10 +5,11 @@ import { ListingModule } from '../listing/listing.module';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { LeadsModule } from '../leads/leads.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { BrokerModule } from '../broker/broker.module';
 import { UsersModule } from '../users/users.module';
 
 @Module({
-  imports: [PrismaModule, DealerModule, ListingModule, LeadsModule, NotificationsModule, UsersModule],
+  imports: [PrismaModule, DealerModule, ListingModule, LeadsModule, NotificationsModule, UsersModule, BrokerModule],
   controllers: [AdminController],
   providers: [],
 })

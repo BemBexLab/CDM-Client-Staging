@@ -64,21 +64,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
             // Try to GET the profile first (dealer endpoint returns role/isDealer)
-            const getResponse = await fetch(`${apiUrl}/dealer/profile`, {
+            const dealerResp = await fetch(`${apiUrl}/dealer/profile`, {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${accessToken}`,
                 },
             });
 
-            if (getResponse.ok) {
-                const data = await getResponse.json();
+            if (dealerResp.ok) {
+                const data = await dealerResp.json();
                 setProfile(data);
                 return;
             }
 
+            // If dealer profile not found, try broker profile before creating a user
+            try {
+                const brokerResp = await fetch(`${apiUrl}/broker/profile`, {
+                    method: 'GET',
+                    headers: { 'Authorization': `Bearer ${accessToken}` },
+                });
+                if (brokerResp.ok) {
+                    const brokerData = await brokerResp.json();
+                    setProfile(brokerData);
+                    return;
+                }
+            } catch (e) {
+                console.warn('Broker profile check failed:', e);
+            }
+
             // If profile not found, create it using metadata (but do NOT force everyone to be SELLER)
-            if (getResponse.status === 404 || !getResponse.ok) {
+            if (dealerResp.status === 404 || !dealerResp.ok) {
                 const profileData: any = {
                     id: user.id,
                     email: user.email,

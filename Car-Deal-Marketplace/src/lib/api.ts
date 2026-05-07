@@ -69,6 +69,56 @@ export async function registerDealer(data: {
   return bodyJson ?? { ok: true };
 }
 
+// REGISTER BROKER (wrapper around /auth/register)
+export async function registerBroker(data: {
+  name: string;
+  email: string;
+  leadEmail?: string;
+  password: string;
+  phone?: string;
+  zipCode?: string;
+  role?: string;
+  isBroker?: boolean;
+}) {
+  const payload = {
+    ...data,
+    role: data.role || 'BROKER',
+    isBroker: data.isBroker ?? true,
+  };
+
+  const res = await fetch(`${API_URL}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(payload),
+  });
+
+  const contentType = res.headers.get('content-type') || '';
+  const bodyText = await res.text();
+  let bodyJson: any = null;
+  if (bodyText && contentType.includes('application/json')) {
+    try { bodyJson = JSON.parse(bodyText); } catch {/* ignore parse errors */ }
+  }
+
+  if (!res.ok) {
+    let msg =
+      (bodyJson && (Array.isArray(bodyJson.message) ? bodyJson.message[0] : bodyJson.message)) ||
+      (bodyJson && bodyJson.error) ||
+      bodyText ||
+      '';
+
+    if (res.status === 409 && !msg) msg = 'Email, phone, or broker name is already taken';
+    if (!msg) msg = `Registration failed (${res.status})`;
+
+    const err: any = new Error(msg);
+    err.status = res.status;
+    err.data = bodyJson ?? bodyText;
+    throw err;
+  }
+
+  return bodyJson ?? { ok: true };
+}
+
 
 
 // LOGIN -> server sets HTTP-only cookie
@@ -117,6 +167,63 @@ export async function getDealerProfile() {
   }
 }
 
+// GET BROKER PROFILE (token-based)
+export async function getBrokerProfile() {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  try {
+    const res = await fetch(`${apiUrl}/broker/profile`, {
+      method: 'GET',
+      credentials: 'include',
+      headers,
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(text || `Failed to fetch broker profile (${res.status})`);
+    }
+
+    const data = await res.json();
+    return { ...data, logo: data.profileImage || "" };
+  } catch (err: any) {
+    console.error('Error in getBrokerProfile:', err?.message || err);
+    throw err;
+  }
+}
+
+// UPDATE BROKER PROFILE (token-based)
+export async function updateBrokerProfile(data: any) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/broker/profile`, {
+    method: 'PATCH',
+    headers,
+    credentials: 'include',
+    body: JSON.stringify(data),
+  });
+
+  const contentType = res.headers.get('content-type') || '';
+  const bodyText = await res.text();
+
+  if (res.ok) {
+    return bodyText ? JSON.parse(bodyText) : { ok: true };
+  }
+
+  let message = bodyText;
+  if (contentType.includes('application/json')) {
+    try {
+      const json = JSON.parse(bodyText);
+      message = json.message || json.error || bodyText;
+    } catch (e) {
+      /* fallback */
+    }
+  }
+
+  const err: any = new Error(message);
+  err.status = res.status;
+  err.response = bodyText;
+  throw err;
+}
+
 // UPDATE DEALER PROFILE (token-based)
 export async function updateDealerProfile(data: any) {
   const headers = await getAuthHeaders();
@@ -146,7 +253,7 @@ export async function updateDealerProfile(data: any) {
     }
   }
 
-  const err = new Error(message);
+  const err: any = new Error(message);
   err.status = res.status;
   err.response = bodyText;
   throw err;
@@ -480,7 +587,33 @@ export async function fetchDealerPublicProfile(id: string) {
         message = json.message || json.error || text;
       } catch { /* ignore parse errors */ }
     }
-    const err = new Error(message);
+    const err: any = new Error(message);
+    err.status = res.status;
+    throw err;
+  }
+
+  return res.json();
+}
+
+// PUBLIC: SINGLE BROKER PROFILE (public, no auth)
+export async function fetchBrokerPublicProfile(id: string) {
+  const res = await fetch(`${API_URL}/broker/public/${id}`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    cache: 'no-store', // always fetch fresh data
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    let message = text;
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      try {
+        const json = JSON.parse(text);
+        message = json.message || json.error || text;
+      } catch { /* ignore parse errors */ }
+    }
+    const err: any = new Error(message);
     err.status = res.status;
     throw err;
   }

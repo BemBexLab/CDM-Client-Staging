@@ -7,8 +7,9 @@ import {
 import { createClient } from '@supabase/supabase-js';
 import { JwtService } from '@nestjs/jwt';
 import { DealerService } from '../dealer/dealer.service';
+import { BrokerService } from '../broker/broker.service';
 import { UsersService } from '../users/users.service';
-import { Dealer, User } from '@prisma/client';
+import { Dealer, User, Broker } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { Response } from 'express';
 import { ConfigService } from '@nestjs/config';
@@ -18,6 +19,7 @@ import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 export class AuthService {
   constructor(
     private dealerService: DealerService,
+    private brokerService: BrokerService,
     private usersService: UsersService,
     private jwtService: JwtService,
     private config: ConfigService,
@@ -33,6 +35,7 @@ export class AuthService {
     zipCode?: string,
     role?: string,
     isDealer?: boolean,
+    isBroker?: boolean,
     leadEmail?: string,
   ) {
     try {
@@ -123,13 +126,25 @@ export class AuthService {
 
       // Create application record using Supabase user id as primary key
       // Route to Dealer table if isDealer flag true or role explicitly set to SELLER
-      let account: Dealer | User | null = null;
+      let account: Dealer | User | Broker | null = null;
       try {
         const normalizedRole = role ? String(role).toUpperCase() : undefined;
-        const shouldCreateDealer = isDealer === true || normalizedRole === 'SELLER' || normalizedRole === 'SELLER';
+        const shouldCreateDealer = isDealer === true || normalizedRole === 'SELLER';
+        const shouldCreateBroker = isBroker === true || normalizedRole === 'BROKER';
 
         if (shouldCreateDealer) {
           account = await this.dealerService.createDealer({
+            id: createdUser.id,
+            name,
+            email,
+            phone: phone?.trim() || null,
+            zipCode: zipCode?.trim() || null,
+            password: hashedPassword,
+            role: role || 'BUYER',
+            leadEmail: leadEmail?.trim() || null,
+          });
+        } else if (shouldCreateBroker) {
+          account = await this.brokerService.createBroker({
             id: createdUser.id,
             name,
             email,
@@ -205,11 +220,16 @@ export class AuthService {
   // --- Email/Password Login ---
   async login(email: string, password: string, res: Response) {
     // Try dealer table first
-    let account: Dealer | User | null = await this.dealerService.findByEmail(email);
+    let account: Dealer | User | Broker | null = await this.dealerService.findByEmail(email);
 
     // If not found in dealers, try users table
     if (!account) {
       account = await this.usersService.findByEmail(email);
+    }
+
+    // If still not found, try brokers
+    if (!account) {
+      account = await this.brokerService.findByEmail(email);
     }
 
     if (!account) {
@@ -234,8 +254,8 @@ export class AuthService {
     res: Response,
   ) {
     // 1. Check if account exists by email (dealer first, then users)
-    let account: Dealer | User | null = await this.dealerService.findByEmail(data.email);
-    let createdAccount: Dealer | User | null = null;
+    let account: Dealer | User | Broker | null = await this.dealerService.findByEmail(data.email);
+    let createdAccount: Dealer | User | Broker | null = null;
 
     if (!account) {
       account = await this.usersService.findByEmail(data.email);

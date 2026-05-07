@@ -142,7 +142,7 @@ export default function LeaseDetail() {
             <main className=" bg-white flex flex-col items-center justify-start py-6 px-2 overflow-x-hidden max-md:px-2 max-lg:px-10">
                 <div className="w-full max-w-[1300px] mb-2">
                     <Link
-                        href="/LeaseListings"
+                        href="/LeaseDeals"
                         className="flex items-center text-[14px] text-[#7800B0] font-bold hover:underline"
                     >
                         <IoChevronBackOutline size={15} className="" />

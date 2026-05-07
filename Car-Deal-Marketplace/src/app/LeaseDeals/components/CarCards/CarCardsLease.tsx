@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
 import { FaHeart, FaPhone, FaCheckCircle, FaMapMarkerAlt, FaEnvelope } from "react-icons/fa";
 import { FiMoreHorizontal } from "react-icons/fi";
-import { fetchLeaseListingsPaginated, fetchMyFavorites, createFavorite, removeFavoriteByListing, fetchDealerPublicProfile } from "@/lib/api";
+import { fetchLeaseListingsPaginated, fetchMyFavorites, createFavorite, removeFavoriteByListing, fetchDealerPublicProfile, fetchBrokerPublicProfile } from "@/lib/api";
 import { supabase } from '@/lib/supabaseClient';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
@@ -24,6 +24,7 @@ interface VehicleImage {
 interface CarListing {
     id: string;
     dealerId: string;
+    brokerId?: string | null;
     dealer?: {
         id?: string;
         name?: string;
@@ -42,6 +43,8 @@ interface CarListing {
     condition?: string;
     price?: number;
     mileage?: number;
+    mileagePerYear?: number;
+    monthlyPayment?: number;
     createdAt?: string;
     images?: (string | VehicleImage)[]; // ✅ Support both old (string) and new (object) formats
     photos?: (string | VehicleImage)[];
@@ -83,10 +86,12 @@ export default function CarCardGridLease({ priceRange, mileageRange, makes, year
     const [showPopup, setShowPopup] = useState(false);
     const [selectedListingId, setSelectedListingId] = useState<string>("");
     const [selectedDealerId, setSelectedDealerId] = useState<string>("");
+    const [selectedSellerEmail, setSelectedSellerEmail] = useState<string | null>(null);
     const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
     const [togglingFavorite, setTogglingFavorite] = useState<string | null>(null);
     const [pendingAddIds, setPendingAddIds] = useState<Set<string>>(new Set());
     const [dealerProfiles, setDealerProfiles] = useState<Record<string, any>>({});
+    const [brokerProfiles, setBrokerProfiles] = useState<Record<string, any>>({});
     const router = useRouter();
     const { user, profile, loading: authLoading } = useAuth();
     const [showEstModal, setShowEstModal] = useState(false);
@@ -256,6 +261,31 @@ export default function CarCardGridLease({ priceRange, mileageRange, makes, year
         return () => { cancelled = true; };
     }, [carListings, dealerProfiles]);
 
+    // Fetch public broker profiles for broker-owned lease listings (cache by brokerId)
+    useEffect(() => {
+        if (!carListings || carListings.length === 0) return;
+        let cancelled = false;
+
+        const uniqueBrokerIds = Array.from(new Set(carListings.map((c) => c.brokerId).filter((id): id is string => Boolean(id))));
+        const brokerIdsToFetch = uniqueBrokerIds.filter((id) => !brokerProfiles[id]);
+        if (brokerIdsToFetch.length === 0) return;
+
+        (async () => {
+            for (const id of brokerIdsToFetch) {
+                if (cancelled) break;
+                try {
+                    const profile = await fetchBrokerPublicProfile(id);
+                    if (cancelled) break;
+                    setBrokerProfiles((prev) => ({ ...prev, [id]: profile }));
+                } catch (err) {
+                    console.warn('Failed to fetch broker profile', id, err);
+                }
+            }
+        })();
+
+        return () => { cancelled = true; };
+    }, [carListings, brokerProfiles]);
+
     // Responsive layout is handled by the grid (auto-fit / minmax)
 
     // Apply only client-side-only filters (those not yet supported by backend)
@@ -404,11 +434,13 @@ export default function CarCardGridLease({ priceRange, mileageRange, makes, year
                     const FAKE_DEALER_TEL = '8337261126';
                     const dealer = (car as any).dealer || {};
                     const profileFromMap = dealerProfiles[car.dealerId] || {};
-                    const dealerFakeDisplay = dealer.fakePhone || dealer.fake_phone || profileFromMap.fakePhone || profileFromMap.fake_phone || null;
+                    const brokerProfileFromMap = car.brokerId ? brokerProfiles[car.brokerId] || {} : {};
+                    const contactProfile = car.brokerId ? brokerProfileFromMap : profileFromMap;
+                    const dealerFakeDisplay = dealer.fakePhone || dealer.fake_phone || contactProfile.fakePhone || contactProfile.fake_phone || profileFromMap.fakePhone || profileFromMap.fake_phone || null;
                     // Normalize tel (digits only) when coming from a formatted display
                     const normalizeTel = (s: string | undefined | null) => s ? String(s).replace(/[^0-9+]/g, '') : '';
                     const telFromFake = dealerFakeDisplay ? normalizeTel(dealerFakeDisplay) : '';
-                    const telFromReal = dealer.phone ? normalizeTel(dealer.phone) : (profileFromMap.phone ? normalizeTel(profileFromMap.phone) : '');
+                    const telFromReal = dealer.phone ? normalizeTel(dealer.phone) : (contactProfile.phone ? normalizeTel(contactProfile.phone) : (profileFromMap.phone ? normalizeTel(profileFromMap.phone) : ''));
                     const telNumber = telFromFake || telFromReal || FAKE_DEALER_TEL;
                     const displayPhone = dealerFakeDisplay || FAKE_DEALER_DISPLAY;
                     const dealerEmail = dealer.email || profileFromMap.email || 'Not provided';
@@ -419,11 +451,11 @@ export default function CarCardGridLease({ priceRange, mileageRange, makes, year
                             onClick={(e: any) => {
                                 const el = e.target as HTMLElement;
                                 if (el && el.closest && el.closest('button, a')) return;
-                                router.push(`/LeaseListings/${car.id}`);
+                                router.push(`/LeaseDeals/${car.id}`);
                             }}
                             role="link"
                             tabIndex={0}
-                            onKeyDown={(e) => { if (e.key === 'Enter') router.push(`/LeaseListings/${car.id}`); }}
+                            onKeyDown={(e) => { if (e.key === 'Enter') router.push(`/LeaseDeals/${car.id}`); }}
                         >
                             <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col h-full">
                                 <div className="relative mt-0 px-2 w-full car-card-image">
@@ -537,7 +569,7 @@ export default function CarCardGridLease({ priceRange, mileageRange, makes, year
 
                                             <div className="text-right">
                                                 <div className="text-xl font-bold text-[#7800B0]">{car.price ? ('$' + new Intl.NumberFormat('en-US').format(car.price)) : (car.monthlyPayment ? ('$' + new Intl.NumberFormat('en-US').format(Math.round(car.monthlyPayment))) : '')}</div>
-                                                {car.monthlyPayment && (
+                                                {/* {car.monthlyPayment && (
                                                     <button
                                                         type="button"
                                                         onClick={(e) => { e.stopPropagation(); setClosingEstModal(false); setModalCar(car); setShowEstModal(true); }}
@@ -546,7 +578,7 @@ export default function CarCardGridLease({ priceRange, mileageRange, makes, year
                                                     >
                                                         <IoMdInformationCircleOutline size={13} className="mr-1" />Est. ${formattedEstMonthly}/mo
                                                     </button>
-                                                )}
+                                                )} */}
                                             </div>
                                         </div>
 
@@ -559,6 +591,8 @@ export default function CarCardGridLease({ priceRange, mileageRange, makes, year
                                                 e.stopPropagation();
                                                 setSelectedListingId(car.id);
                                                 setSelectedDealerId(car.dealerId);
+                                                const brokerProfile = car.brokerId ? brokerProfiles[car.brokerId] : null;
+                                                setSelectedSellerEmail(brokerProfile?.leadEmail || brokerProfile?.lead_email || null);
                                                 setShowPopup(true);
                                             }}
                                             className="w-full bg-[#7800B0] text-white py-2 px-2 rounded-full text-xs font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors"
@@ -596,6 +630,7 @@ export default function CarCardGridLease({ priceRange, mileageRange, makes, year
                 <LeadForm
                     listingId={selectedListingId}
                     dealerId={selectedDealerId}
+                    sellerEmail={selectedSellerEmail}
                     onClose={() => setShowPopup(false)}
                 />
             )}

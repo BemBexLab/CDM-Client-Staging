@@ -69,10 +69,10 @@ export default function UserManagement() {
     });
   }, [users, searchQuery, roleFilter]);
 
-  // Show backend `fakePhone` for sellers; buyers show '_'.
+  // Show backend `fakePhone` for sellers and brokers; buyers show '_'.
   function getFakePhone(u: any) {
     const role = (u.role || '').toString().toUpperCase();
-    if (role !== 'SELLER') return '_';
+    if (role !== 'SELLER' && role !== 'BROKER') return '_';
     return u && (u.fakePhone ?? u.phone ?? '_');
   }
 
@@ -182,6 +182,7 @@ export default function UserManagement() {
                           >
                             <option value="BUYER">Buyer</option>
                             <option value="SELLER">Dealer</option>
+                            <option value="BROKER">Broker</option>
                           </select>
                         )
                       ) : (
@@ -207,9 +208,9 @@ export default function UserManagement() {
                                 const oldRole = (u.role || '').toString().toUpperCase();
                                 const newFakePhone = editingFakePhoneValue ?? (u.fakePhone ?? u.phone ?? null);
 
-                                // If role unchanged: only update fakePhone for sellers
+                                // If role unchanged: only update fakePhone for sellers/brokers
                                 if (newRole === oldRole) {
-                                  if (newRole === 'SELLER' && newFakePhone !== (u.fakePhone ?? u.phone ?? null)) {
+                                  if ((newRole === 'SELLER' || newRole === 'BROKER') && newFakePhone !== (u.fakePhone ?? u.phone ?? null)) {
                                     setSavingRoleId(u.id);
                                     try {
                                       await updateAdminUser(u.id, { fakePhone: newFakePhone || null });
@@ -239,8 +240,8 @@ export default function UserManagement() {
                                 setSavingRoleId(u.id);
                                 try {
                                   await changeAdminUserRole(u.id, newRole);
-                                  // If promoted to SELLER, persist provided fakePhone
-                                  if (newRole === 'SELLER' && newFakePhone) {
+                                  // If promoted to SELLER or BROKER, persist provided fakePhone
+                                  if ((newRole === 'SELLER' || newRole === 'BROKER') && newFakePhone) {
                                     try {
                                       await updateAdminUser(u.id, { fakePhone: newFakePhone || null });
                                     } catch (e) {

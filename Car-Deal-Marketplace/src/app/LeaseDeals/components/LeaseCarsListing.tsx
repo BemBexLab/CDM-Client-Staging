@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { MapPinIcon, XMarkIcon, MagnifyingGlassIcon } from "@heroicons/react/24/solid";
-import CarCardGrid from "@/app/LeaseListings/components/CarCards/CarCardsLease"; // <-- lease-specific card grid
+import CarCardGrid from "@/app/LeaseDeals/components/CarCards/CarCardsLease"; // <-- lease-specific card grid
 
 import LocationFilter from "@/app/AllCars/components/ExtendableSideBar/LocationFilter";
 import PriceAndPayment from "@/app/AllCars/components/ExtendableSideBar/PriceAndPayment";
@@ -118,7 +118,8 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
     // `appliedMakes` / `appliedModels` are the filters actually passed to the grid
     const [appliedMakes, setAppliedMakes] = useState<string[]>(initAppliedMakesArr);
     const [appliedModels, setAppliedModels] = useState<string[]>(initAppliedModelsArr);
-    const [availableMakes, setAvailableMakes] = useState<string[]>([]);
+    // store make options as objects with label/count so the Expandable Make can show counts
+    const [availableMakesOptions, setAvailableMakesOptions] = useState<{ label: string; count: number }[]>([]);
     const [allListingsForFilters, setAllListingsForFilters] = useState<Record<string, string[]>>({});
     const [bodyTypeCounts, setBodyTypeCounts] = useState<Record<string, number>>({});
     const [filteredCount, setFilteredCount] = useState<number | null>(null);
@@ -195,13 +196,18 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
                 if (!mounted) return;
 
-                // Update available makes
-                setAvailableMakes(
-                    filterOptions.makes
-                        .map((m: any) => m.value)
-                        .filter(Boolean)
-                        .sort()
-                );
+                // Update available makes (label + count) for lease listings.
+                // If API returns `makes`, use it; otherwise derive from `modelsByMake`.
+                const makesFromApi = (filterOptions.makes || []).filter((m: any) => m && m.value).map((m: any) => ({ label: String(m.value), count: Number(m.count || 0) }));
+                if (makesFromApi.length > 0) {
+                    setAvailableMakesOptions(makesFromApi.sort((a: any, b: any) => a.label.localeCompare(b.label)));
+                } else if (filterOptions.modelsByMake && Object.keys(filterOptions.modelsByMake).length > 0) {
+                    // Derive makes from modelsByMake keys
+                    const derived = Object.entries(filterOptions.modelsByMake).map(([label, models]: any) => ({ label: String(label), count: Array.isArray(models) ? models.length : 0 }));
+                    setAvailableMakesOptions(derived.sort((a, b) => a.label.localeCompare(b.label)));
+                } else {
+                    setAvailableMakesOptions([]);
+                }
 
                 // Update body type counts (keep behavior consistent but leases may not have body types)
                 const counts: Record<string, number> = {};
@@ -725,9 +731,9 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                             className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
                         >
                             <option>All Makes</option>
-                            {availableMakes.map((m) => (
-                                <option key={m} value={m}>
-                                    {m}
+                            {availableMakesOptions.map((m) => (
+                                <option key={m.label} value={m.label}>
+                                    {m.label}
                                 </option>
                             ))}
                         </select>
@@ -764,17 +770,17 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                 </button>
                 {/* Expandable Sections */}
                 <div className="space-y-4">
-                    <LocationFilter initialZip={appliedZip ?? undefined} initialRadius={appliedRadius ?? undefined} onApply={handleLocationApply} onCancel={handleLocationCancel} />
+                    {/* <LocationFilter initialZip={appliedZip ?? undefined} initialRadius={appliedRadius ?? undefined} onApply={handleLocationApply} onCancel={handleLocationCancel} /> */}
                     <PriceAndPayment value={priceRange} onChange={setPriceRange} />
-                    <Mileage value={mileageRange} onChange={setMileageRange} />
+                    {/* <Mileage value={mileageRange} onChange={setMileageRange} /> */}
                     <Years
                         minYear={yearRange.min}
                         maxYear={yearRange.max}
                         onChange={setYearRange}
                     />
-                    <Make value={makes} onChange={setMakes} conditions={conditions} />
-                    <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} conditions={conditions} />
-                    <Engine value={engines} onChange={setEngines} conditions={conditions} />
+                    <Make value={makes} onChange={setMakes} conditions={conditions} availableOptions={availableMakesOptions} />
+                    {/* <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} conditions={conditions} />
+                    <Engine value={engines} onChange={setEngines} conditions={conditions} /> */}
                 </div>
             </div>
 
@@ -784,9 +790,9 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                 <div ref={headingRef} className="flex flex-col lg:flex-row items-start lg:items-center justify-between mb-4 md:mb-6 gap-4 lg:gap-2">
                     <div className="order-first lg:order-none">
                         <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-1 md:mb-2">
-                            Lease listings marketplace.
+                            Lease listings
                         </h1>
-                        <div className="flex flex-wrap items-center gap-2 text-gray-600 text-sm md:text-base">
+                        {/* <div className="flex flex-wrap items-center gap-2 text-gray-600 text-sm md:text-base">
                             <span>
                                 {paginationData ? (
                                     `${paginationData.startIndex} - ${paginationData.endIndex} of ${paginationData.totalCount.toLocaleString()} Results`
@@ -810,7 +816,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                                 )}
                                 <span className="hidden">{nhtsaRatings.length}</span>
                             </div>
-                        </div>
+                        </div> */}
                     </div>
 
                     {/* Filter and Sort Buttons - Bottom on mobile, right side on lg+ */}
@@ -824,59 +830,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                             Filters
                         </button>
 
-                        {/* Sort Dropdown */}
-                        <div className="relative w-full sm:w-auto">
-                            <button
-                                onClick={() => setFilterDropdownOpen(!filterDropdownOpen)}
-                                className="flex items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-3 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition w-full text-sm sm:text-base"
-                            >
-                                <span>Sort: {selectedSort}</span>
-                                <ChevronDownIcon className={`h-5 w-5 sm:h-4 sm:w-4 transition-transform flex-shrink-0`} />
-                            </button>
-
-                            {/* Dropdown Menu */}
-                            {filterDropdownOpen && (
-                                <div className="absolute right-0 mt-2 w-full sm:w-96 bg-white border border-gray-200 rounded-lg shadow-lg z-10 max-h-[calc(100vh-200px)] overflow-y-auto">
-                                    <div className="sticky top-0 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between rounded-t-lg">
-                                        <h3 className="text-base sm:text-sm font-semibold text-gray-900">Sort Options</h3>
-                                        <button
-                                            onClick={() => setFilterDropdownOpen(false)}
-                                            className="text-gray-500 hover:text-gray-700 focus:outline-none"
-                                        >
-                                            <XMarkIcon className="h-5 w-5 sm:h-4 sm:w-4" />
-                                        </button>
-                                    </div>
-
-                                    {[
-                                        'Best match',
-                                        'Lowest price',
-                                        'Highest price',
-                                        'Lowest mileage',
-                                        'Highest mileage',
-                                        'Newest year',
-                                        'Oldest year',
-                                    ].map((option) => (
-                                        <label
-                                            key={option}
-                                            className="flex items-center justify-between w-full px-4 py-4 sm:py-3 text-base sm:text-sm hover:bg-gray-50 transition cursor-pointer border-b border-gray-100 last:border-b-0"
-                                        >
-                                            <span className="text-gray-700">{option}</span>
-                                            <input
-                                                type="radio"
-                                                name="sort-option"
-                                                value={option}
-                                                checked={selectedSort === option}
-                                                onChange={() => {
-                                                    setSelectedSort(option);
-                                                    setFilterDropdownOpen(false);
-                                                }}
-                                                className="w-5 h-5 sm:w-4 sm:h-4 accent-[#7800B0] cursor-pointer"
-                                            />
-                                        </label>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
+                        
                     </div>
                 </div>
 
@@ -944,9 +898,9 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                                         className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
                                     >
                                         <option>All Makes</option>
-                                        {availableMakes.map((m) => (
-                                            <option key={m} value={m}>
-                                                {m}
+                                        {availableMakesOptions.map((m) => (
+                                            <option key={m.label} value={m.label}>
+                                                {m.label}
                                             </option>
                                         ))}
                                     </select>
@@ -987,7 +941,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                                 onChange={setYearRange}
                                 onApply={() => closeFilterPanel()}
                             />
-                            <Make value={makes} onChange={setMakes} conditions={conditions} onApply={() => closeFilterPanel()} />
+                            <Make value={makes} onChange={setMakes} conditions={conditions} availableOptions={availableMakesOptions} onApply={() => closeFilterPanel()} />
                             <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} conditions={conditions} onApply={() => closeFilterPanel()} />
                             <Engine value={engines} onChange={setEngines} conditions={conditions} onApply={() => closeFilterPanel()} />
                         </div>

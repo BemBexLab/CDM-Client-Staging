@@ -6,7 +6,7 @@ import Footer from '@/components/Footer';
 
 export default function ClientLayoutWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isAdminPanel = pathname?.startsWith('/AdminPanel') || pathname?.startsWith('/DealerPortal') || pathname?.startsWith('/MyProfile'); // Check if it's AdminPanel
+  const isAdminPanel = pathname?.startsWith('/AdminPanel') || pathname?.startsWith('/DealerPortal') || pathname?.startsWith('/MyProfile') || pathname?.startsWith('/BrokerPortal'); // Check if it's AdminPanel or portal routes
 
   return (
     <>
