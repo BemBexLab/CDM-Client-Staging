@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { MapPinIcon, XMarkIcon, MagnifyingGlassIcon } from "@heroicons/react/24/solid";
+import Image from "next/image";
 import CarCardGrid from "@/app/LeaseDeals/components/CarCards/CarCardsLease"; // <-- lease-specific card grid
 
 import LocationFilter from "@/app/AllCars/components/ExtendableSideBar/LocationFilter";
@@ -714,81 +715,22 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
     return (
         <div className="max-w-7xl min-[1550px]:max-w-[1600px] mx-auto flex flex-col md:flex-row min-h-screen items-start bg-white mt-6 lg:mt-14">
-            {/* Sidebar - Hidden on mobile and tablet, visible on lg and above */}
-            <div className="hidden lg:flex w-80 bg-white p-6 shadow-sm rounded-xl sticky top-24 self-start max-h-[calc(100vh-7rem)] overflow-auto flex-col">
-                {/* Make Dropdown */}
-                <div className="mb-4">
-                    <label className="block text-sm font-medium text-black mb-2">
-                        Make
-                    </label>
-                    <div className="relative">
-                        <select
-                            value={selectedMake}
-                            onChange={(e) => {
-                                const v = e.target.value;
-                                setSelectedMake(v);
-                            }}
-                            className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
-                        >
-                            <option>All Makes</option>
-                            {availableMakesOptions.map((m) => (
-                                <option key={m.label} value={m.label}>
-                                    {m.label}
-                                </option>
-                            ))}
-                        </select>
-                        <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                    </div>
-                </div>
-                {/* Model Dropdown */}
-                <div className="mb-4">
-                    <label className="block text-sm font-medium text-black mb-2">
-                        Model
-                    </label>
-                    <div className="relative">
-                        <select
-                            value={selectedModel}
-                            onChange={(e) => {
-                                const v = e.target.value;
-                                setSelectedModel(v);
-                            }}
-                            className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
-                        >
-                            <option>All Models</option>
-                            {availableModels.map((m) => (
-                                <option key={m} value={m}>
-                                    {m}
-                                </option>
-                            ))}
-                        </select>
-                        <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                    </div>
-                </div>
-                {/* Search Button */}
-                <button onClick={handleSearch} className="w-full bg-[#7800B0] text-white py-3 rounded-3xl font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors mb-6">
-                    Search
-                </button>
-                {/* Expandable Sections */}
-                <div className="space-y-4">
-                    {/* <LocationFilter initialZip={appliedZip ?? undefined} initialRadius={appliedRadius ?? undefined} onApply={handleLocationApply} onCancel={handleLocationCancel} /> */}
-                    <PriceAndPayment value={priceRange} onChange={setPriceRange} />
-                    {/* <Mileage value={mileageRange} onChange={setMileageRange} /> */}
-                    <Years
-                        minYear={yearRange.min}
-                        maxYear={yearRange.max}
-                        onChange={setYearRange}
-                    />
-                    <Make value={makes} onChange={setMakes} conditions={conditions} availableOptions={availableMakesOptions} />
-                    {/* <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} conditions={conditions} />
-                    <Engine value={engines} onChange={setEngines} conditions={conditions} /> */}
-                </div>
-            </div>
+            {/* Sidebar removed — replaced by slide-in filter panel toggled via button */}
 
             {/* Main Content */}
             <div className="flex-1 p-2 md:p-6 w-full">
                 {/* Header */}
                 <div ref={headingRef} className="flex flex-col lg:flex-row items-start lg:items-center justify-between mb-4 md:mb-6 gap-4 lg:gap-2">
-                    <div className="order-first lg:order-none">
+                    <div className="order-first lg:order-none flex items-center gap-4">
+                        {/* Demo-style filter button on the left */}
+                        <div className="mb-0">
+                            <button onClick={() => openFilterPanel()} className="flex items-center gap-2 text-[#7800B0] font-semibold text-xl">
+                                <div className="relative w-7 h-7">
+                                    <Image src="/PreNegociatedDeals/mage_filter-fill.png" alt="Filter" fill className="object-contain" />
+                                </div>
+                                Filter
+                            </button>
+                        </div>
                         <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-1 md:mb-2">
                             Lease listings
                         </h1>
@@ -821,16 +763,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
                     {/* Filter and Sort Buttons - Bottom on mobile, right side on lg+ */}
                     <div className="flex flex-col sm:flex-row items-stretch gap-2 mt-4 lg:mt-0 order-last lg:order-none w-full sm:w-auto">
-                        {/* Mobile Filter Button - Only visible on screens smaller than lg */}
-                        <button
-                            onClick={() => openFilterPanel()}
-                            className="lg:hidden w-full sm:w-auto px-3 py-2 sm:px-4 sm:py-3 bg-[#7800B0] text-white rounded-lg font-medium hover:bg-purple-700 transition text-sm sm:text-base flex items-center justify-center gap-2"
-                        >
-                            <MagnifyingGlassIcon className="h-5 w-5" />
-                            Filters
-                        </button>
-
-                        
+                        {/* Filter button moved to left (demo-style). Keep this area for sort controls if needed. */}
                     </div>
                 </div>
 
@@ -857,8 +790,56 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
             {/* Mobile Filter Panel - Slides up from bottom on mobile and tablet screens */}
             {filterPanelVisible && (
-                <div className="fixed inset-0 z-40 lg:hidden">
-                    <style>{`
+                <>
+                    {/* Desktop slide-in panel (left) - shown on lg+ */}
+                    <div className={`hidden lg:block fixed inset-0 z-40`}>
+                        <div className={`absolute inset-0 bg-black/40 ${isFilterPanelClosing ? 'opacity-0' : 'opacity-100'}`} onClick={() => closeFilterPanel()} />
+                        <style>{`
+                                        @keyframes slideInFromLeft { from { transform: translateX(-100%); opacity: 0 } to { transform: translateX(0); opacity: 1 } }
+                                        @keyframes slideOutToLeft { from { transform: translateX(0); opacity: 1 } to { transform: translateX(-100%); opacity: 0 } }
+                                        .desktop-slide-in { animation: slideInFromLeft ${FILTER_PANEL_ANIM_MS}ms cubic-bezier(.22,.99,.36,1) both; }
+                                        .desktop-slide-out { animation: slideOutToLeft ${FILTER_PANEL_ANIM_MS}ms cubic-bezier(.22,.99,.36,1) both; }
+                                    `}</style>
+                        <div className={`fixed left-0 top-0 bottom-0 w-80 bg-white shadow-2xl z-50 ${isFilterPanelClosing ? 'desktop-slide-out' : 'desktop-slide-in'}`}>
+                            <div className="p-6 overflow-y-auto max-h-screen">
+                                <div className="flex items-center justify-between mb-4">
+                                    <h2 className="text-lg font-bold text-gray-900">Filters</h2>
+                                    <button onClick={() => closeFilterPanel()} className="text-gray-500 hover:text-gray-700 focus:outline-none"><XMarkIcon className="h-6 w-6" /></button>
+                                </div>
+                                <div className="mb-4">
+                                    <label className="block text-sm font-medium text-black mb-2">Make</label>
+                                    <div className="relative">
+                                        <select value={selectedMake} onChange={(e) => setSelectedMake(e.target.value)} className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500">
+                                            <option>All Makes</option>
+                                            {availableMakesOptions.map((m) => (<option key={m.label} value={m.label}>{m.label}</option>))}
+                                        </select>
+                                        <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                                    </div>
+                                </div>
+                                <div className="mb-4">
+                                    <label className="block text-sm font-medium text-black mb-2">Model</label>
+                                    <div className="relative">
+                                        <select value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)} className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500">
+                                            <option>All Models</option>
+                                            {availableModels.map((m) => (<option key={m} value={m}>{m}</option>))}
+                                        </select>
+                                        <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                                    </div>
+                                </div>
+                                <button onClick={() => { handleSearch(); closeFilterPanel(); }} className="w-full bg-[#7800B0] text-white py-3 rounded-3xl font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors mb-6">Search</button>
+                                <div className="space-y-4">
+                                    <PriceAndPayment value={priceRange} onChange={setPriceRange} onApply={() => closeFilterPanel()} />
+                                    <Years minYear={yearRange.min} maxYear={yearRange.max} onChange={setYearRange} onApply={() => closeFilterPanel()} />
+                                    <Make value={makes} onChange={setMakes} conditions={conditions} availableOptions={availableMakesOptions} onApply={() => closeFilterPanel()} />
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Mobile panel (existing) */}
+                    <div className="fixed inset-0 z-40 lg:hidden">
+                        <style>{`
             .mobile-filter-backdrop { background-color: rgba(255,255,255,0.06); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
             @keyframes slideUpFromBottom { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
             @keyframes slideDownToBottom { from { transform: translateY(0); opacity: 1; } to { transform: translateY(100%); opacity: 0; } }
@@ -867,107 +848,108 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
             .mobile-filter-backdrop { transition: opacity ${FILTER_PANEL_ANIM_MS}ms ease; }
           `}</style>
 
-                    <div
-                        className={`absolute inset-0 mobile-filter-backdrop ${isFilterPanelClosing ? 'opacity-0' : 'opacity-100'}`}
-                        onClick={() => closeFilterPanel()}
-                    />
+                        <div
+                            className={`absolute inset-0 mobile-filter-backdrop ${isFilterPanelClosing ? 'opacity-0' : 'opacity-100'}`}
+                            onClick={() => closeFilterPanel()}
+                        />
 
-                    <div className={`absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl max-h-[90vh] overflow-y-auto shadow-2xl z-50 ${isFilterPanelClosing ? 'mobile-filter-slide-down' : 'mobile-filter-slide-up'}`}>
-                        <div className="sticky top-0 bg-white border-b border-gray-200 px-4 py-4 flex items-center justify-between rounded-t-3xl">
-                            <h2 className="text-lg font-bold text-gray-900">Filters</h2>
-                            <button
-                                onClick={() => closeFilterPanel()}
-                                className="text-gray-500 hover:text-gray-700 focus:outline-none"
-                            >
-                                <XMarkIcon className="h-6 w-6" />
-                            </button>
-                        </div>
-
-                        <div className="p-4 space-y-4 pb-20">
-                            <div>
-                                <label className="block text-sm font-medium text-black mb-2">
-                                    Make
-                                </label>
-                                <div className="relative">
-                                    <select
-                                        value={selectedMake}
-                                        onChange={(e) => {
-                                            const v = e.target.value;
-                                            setSelectedMake(v);
-                                        }}
-                                        className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
-                                    >
-                                        <option>All Makes</option>
-                                        {availableMakesOptions.map((m) => (
-                                            <option key={m.label} value={m.label}>
-                                                {m.label}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                                </div>
+                        <div className={`absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl max-h-[90vh] overflow-y-auto shadow-2xl z-50 ${isFilterPanelClosing ? 'mobile-filter-slide-down' : 'mobile-filter-slide-up'}`}>
+                            <div className="sticky top-0 bg-white border-b border-gray-200 px-4 py-4 flex items-center justify-between rounded-t-3xl">
+                                <h2 className="text-lg font-bold text-gray-900">Filters</h2>
+                                <button
+                                    onClick={() => closeFilterPanel()}
+                                    className="text-gray-500 hover:text-gray-700 focus:outline-none"
+                                >
+                                    <XMarkIcon className="h-6 w-6" />
+                                </button>
                             </div>
 
-                            <div>
-                                <label className="block text-sm font-medium text-black mb-2">
-                                    Model
-                                </label>
-                                <div className="relative">
-                                    <select
-                                        value={selectedModel}
-                                        onChange={(e) => {
-                                            const v = e.target.value;
-                                            setSelectedModel(v);
-                                        }}
-                                        className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
-                                    >
-                                        <option>All Models</option>
-                                        {availableModels.map((m) => (
-                                            <option key={m} value={m}>
-                                                {m}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                            <div className="p-4 space-y-4 pb-20">
+                                <div>
+                                    <label className="block text-sm font-medium text-black mb-2">
+                                        Make
+                                    </label>
+                                    <div className="relative">
+                                        <select
+                                            value={selectedMake}
+                                            onChange={(e) => {
+                                                const v = e.target.value;
+                                                setSelectedMake(v);
+                                            }}
+                                            className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                        >
+                                            <option>All Makes</option>
+                                            {availableMakesOptions.map((m) => (
+                                                <option key={m.label} value={m.label}>
+                                                    {m.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                                    </div>
                                 </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-black mb-2">
+                                        Model
+                                    </label>
+                                    <div className="relative">
+                                        <select
+                                            value={selectedModel}
+                                            onChange={(e) => {
+                                                const v = e.target.value;
+                                                setSelectedModel(v);
+                                            }}
+                                            className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                        >
+                                            <option>All Models</option>
+                                            {availableModels.map((m) => (
+                                                <option key={m} value={m}>
+                                                    {m}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                                    </div>
+                                </div>
+
+                                {/* <LocationFilter initialZip={appliedZip ?? undefined} initialRadius={appliedRadius ?? undefined} onApply={(zip, radius) => { handleLocationApply(zip, radius); closeFilterPanel(); }} onCancel={handleLocationCancel} /> */}
+                                <PriceAndPayment value={priceRange} onChange={setPriceRange} onApply={() => closeFilterPanel()} />
+                                {/* <Mileage value={mileageRange} onChange={setMileageRange} onApply={() => closeFilterPanel()} /> */}
+                                <Years
+                                    minYear={yearRange.min}
+                                    maxYear={yearRange.max}
+                                    onChange={setYearRange}
+                                    onApply={() => closeFilterPanel()}
+                                />
+                                <Make value={makes} onChange={setMakes} conditions={conditions} availableOptions={availableMakesOptions} onApply={() => closeFilterPanel()} />
+                                {/* <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} conditions={conditions} onApply={() => closeFilterPanel()} />
+                                <Engine value={engines} onChange={setEngines} conditions={conditions} onApply={() => closeFilterPanel()} /> */}
                             </div>
 
-                            <LocationFilter initialZip={appliedZip ?? undefined} initialRadius={appliedRadius ?? undefined} onApply={(zip, radius) => { handleLocationApply(zip, radius); closeFilterPanel(); }} onCancel={handleLocationCancel} />
-                            <PriceAndPayment value={priceRange} onChange={setPriceRange} onApply={() => closeFilterPanel()} />
-                            <Mileage value={mileageRange} onChange={setMileageRange} onApply={() => closeFilterPanel()} />
-                            <Years
-                                minYear={yearRange.min}
-                                maxYear={yearRange.max}
-                                onChange={setYearRange}
-                                onApply={() => closeFilterPanel()}
-                            />
-                            <Make value={makes} onChange={setMakes} conditions={conditions} availableOptions={availableMakesOptions} onApply={() => closeFilterPanel()} />
-                            <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} conditions={conditions} onApply={() => closeFilterPanel()} />
-                            <Engine value={engines} onChange={setEngines} conditions={conditions} onApply={() => closeFilterPanel()} />
-                        </div>
-
-                        <div className="sticky bottom-0 bg-white border-t border-gray-200 px-4 py-4 flex gap-2 z-50 relative">
-                            <button
-                                type="button"
-                                onClick={() => closeFilterPanel()}
-                                className="flex-1 px-4 py-3 border-2 border-[#7800B0] text-[#7800B0] rounded-3xl font-medium hover:bg-gray-100 transition pointer-events-auto"
-                            >
-                                Close
-                            </button>
-                            <button
-                                type="button"
-                                onMouseDown={(e) => {
-                                    e.preventDefault();
-                                    handleSearch();
-                                    closeFilterPanel();
-                                }}
-                                className="flex-1 px-4 py-3 bg-[#7800B0] text-white rounded-3xl font-medium hover:bg-purple-700 transition pointer-events-auto"
-                            >
-                                Apply Filters
-                            </button>
+                            <div className="sticky bottom-0 bg-white border-t border-gray-200 px-4 py-4 flex gap-2 z-50 relative">
+                                <button
+                                    type="button"
+                                    onClick={() => closeFilterPanel()}
+                                    className="flex-1 px-4 py-3 border-2 border-[#7800B0] text-[#7800B0] rounded-3xl font-medium hover:bg-gray-100 transition pointer-events-auto"
+                                >
+                                    Close
+                                </button>
+                                <button
+                                    type="button"
+                                    onMouseDown={(e) => {
+                                        e.preventDefault();
+                                        handleSearch();
+                                        closeFilterPanel();
+                                    }}
+                                    className="flex-1 px-4 py-3 bg-[#7800B0] text-white rounded-3xl font-medium hover:bg-purple-700 transition pointer-events-auto"
+                                >
+                                    Apply Filters
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
+                </>
             )}
         </div>
     );
