@@ -122,9 +122,9 @@ const Header = () => {
               </button>
 
               {notifOpen && (
-                <div className="origin-top-right absolute right-0 mt-10 w-80 bg-white border border-gray-200 rounded shadow-lg z-50">
+                <div className="origin-top-right absolute right-0 mt-5 w-80 bg-white border border-gray-200 rounded shadow-lg z-50">
                   <div className="p-3 border-b flex items-center justify-between">
-                    <span className="font-medium">Notifications</span>
+                    <span className="font-medium text-black">Notifications</span>
                     <button className="text-sm text-gray-500 hover:underline" onClick={clearAll}>Clear</button>
                   </div>
                   <div className="max-h-64 overflow-y-auto">

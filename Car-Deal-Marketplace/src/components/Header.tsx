@@ -488,8 +488,8 @@ export default function Header() {
       className={`w-full border-b border-gray-200 bg-[#EFE3F5] z-30 sticky top-0 left-0 transition-all duration-300 ${showHeader || menuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         }`}
     >
-      <div className="container max-w-[1500px] mx-auto px-4 lg:px-20 py-4 flex justify-start lg:justify-between items-center lg:gap-10 relative z-30">
-        <div className="flex-shrink-0 mr-6 z-30">
+      <div className="container max-w-[1500px] mx-auto px-3 sm:px-4 md:px-6 lg:px-6 xl:px-12 2xl:px-20 py-3 lg:py-4 flex justify-start lg:justify-between items-center lg:gap-6 xl:gap-10 relative z-30">
+        <div className="flex-shrink-0 mr-3 lg:mr-4 xl:mr-6 z-30">
           <Link href="/">
             <Image
               src="/logo/cdn-logo.png"
@@ -497,14 +497,14 @@ export default function Header() {
               width={260}
               height={70}
               priority
-              className="cursor-pointer w-[180px] h-[50px] lg:w-[180px] lg:h-[60px] 2xl:w-[260px] 2xl:h-[70px]"
+              className="cursor-pointer w-[160px] h-[45px] md:w-[170px] md:h-[47px] lg:w-[180px] lg:h-[50px] xl:w-[200px] xl:h-[55px] 2xl:w-[260px] 2xl:h-[70px]"
             />
           </Link>
         </div>
 
         {/* Desktop Navigation */}
-        <div className="hidden lg:flex items-center justify-center gap-0 2xl:gap-10 flex-1">
-          <ul className="flex items-center gap-6 text-[#282828] text-[12px] xl:text-[16px] font-normal font-helvetica-now">
+        <div className="hidden lg:flex items-center justify-center gap-1 md:gap-2 lg:gap-2 xl:gap-4 2xl:gap-10 flex-1">
+          <ul className="flex items-center gap-3 md:gap-4 lg:gap-4 xl:gap-5 text-[#282828] text-[11px] md:text-[12px] lg:text-[11.5px] xl:text-[13px] 2xl:text-[16px] font-normal font-helvetica-now">
             {/* Buy Dropdown (clickable label navigates to /AllCars) */}
             <li className="relative group cursor-pointer z-30">
               <div className="flex items-center gap-1">
@@ -515,10 +515,10 @@ export default function Header() {
                   <RiArrowDropDownLine size={30} />
                 </span>
               </div>
-              <ul className="absolute left-0 top-full mt-2 w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200">
+              <ul className="absolute left-0 top-full mt-2 w-44 lg:w-48 2xl:w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200">
                 {navLinks.buy.map((link, idx) => (
                   <Link href={link.href} key={idx}>
-                    <li className="px-4 py-2 hover:bg-[#EFE3F5] cursor-pointer">
+                    <li className="px-3 py-2 hover:bg-[#EFE3F5] cursor-pointer text-[10px] lg:text-[11px] 2xl:text-[13px]">
                       {link.name}
                     </li>
                   </Link>
@@ -529,11 +529,11 @@ export default function Header() {
             {/* Sell Dropdown */}
             <li className="relative group cursor-pointer z-30">
               <span className="hover:text-[#7800B0] transition flex items-center">Sell <RiArrowDropDownLine size={30} /></span>
-              <ul className="absolute left-0 top-full mt-2 w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200">
+              <ul className="absolute left-0 top-full mt-2 w-44 lg:w-48 2xl:w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200">
                 {navLinks.sell.map((link, idx) => (
                   // Wrap the entire <li> with <Link>
                   <Link href={link.href} key={idx}>
-                    <li className="px-4 py-2 hover:bg-[#EFE3F5] cursor-pointer">
+                    <li className="px-3 py-2 hover:bg-[#EFE3F5] cursor-pointer text-[10px] lg:text-[11px] 2xl:text-[13px]">
                       {link.name}
                     </li>
                   </Link>
@@ -557,10 +557,10 @@ export default function Header() {
                         <div className="hover:text-[#7800B0] transition font-medium">Services</div>
                         <span className="text-[#282828]"><RiArrowDropDownLine size={30} /></span>
                       </div>
-                      <ul className="absolute left-0 top-full mt-2 w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200">
+                      <ul className="absolute left-0 top-full mt-2 w-44 lg:w-48 2xl:w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200">
                         {navLinks.services.map((s, sIdx) => (
                           <Link href={s.href} key={sIdx}>
-                            <li className="px-4 py-2 hover:bg-[#EFE3F5] rounded-xl cursor-pointer">{s.name}</li>
+                            <li className="px-3 py-2 hover:bg-[#EFE3F5] rounded-xl cursor-pointer text-[10px] lg:text-[11px] 2xl:text-[13px]">{s.name}</li>
                           </Link>
                         ))}
                       </ul>
@@ -599,7 +599,7 @@ export default function Header() {
         </div>
 
         {/* Desktop right-side icons & auth (logo left, links center, this right) */}
-        <div className="hidden lg:flex items-center gap-4 ml-6 z-30">
+        <div className="hidden lg:flex items-center gap-2 lg:gap-2 xl:gap-3 2xl:gap-4 ml-3 lg:ml-4 xl:ml-6 z-30">
           <div className="relative" ref={notifRef}
             onMouseEnter={async () => {
               if (notifCloseTimeoutRef.current) {
@@ -627,7 +627,7 @@ export default function Header() {
               }}
               className="relative focus:outline-none"
             >
-              <div className="w-6 h-6 xl:w-8 xl:h-8 relative cursor-pointer transition-all duration-200 hover:scale-120">
+              <div className="w-6 h-6 lg:w-7 lg:h-7 xl:w-8 xl:h-8 relative cursor-pointer transition-all duration-200 hover:scale-120">
                 <Image
                   src="/icons/Bell.svg"
                   alt="Notifications"
@@ -698,7 +698,7 @@ export default function Header() {
             }}
           >
             <div
-              className="w-6 h-6 xl:w-8 xl:h-8 relative cursor-pointer transition-all duration-200 hover:scale-120"
+              className="w-6 h-6 lg:w-7 lg:h-7 xl:w-8 xl:h-8 relative cursor-pointer transition-all duration-200 hover:scale-120"
               onClick={handleHeartClick}
               role="button"
               aria-label="Favorites"
@@ -758,14 +758,14 @@ export default function Header() {
 
           {/* Auth Button or Profile Icon */}
           {isLoading ? (
-            <div className="ml-6 flex items-center justify-center w-10 h-10 xl:w-12 xl:h-12">
+            <div className="ml-6 flex items-center justify-center w-10 h-10 lg:w-11 lg:h-11 xl:w-12 xl:h-12">
               <div className="w-6 h-6 border-2 border-[#7800B0] border-t-transparent rounded-full animate-spin"></div>
             </div>
           ) : isAuthenticated && currentUser ? (
             <div className="ml-6 relative" ref={profileMenuRef}>
               <button
                 onClick={() => setShowProfileMenu(!showProfileMenu)}
-                className="flex items-center justify-center w-10 h-10 xl:w-12 xl:h-12 rounded-full border-2 border-[#7800B0] bg-[#7800B0] text-white hover:bg-[#EFE3F5] hover:text-[#7800B0] transition-colors duration-300 overflow-hidden"
+                className="flex items-center justify-center w-10 h-10 lg:w-11 lg:h-11 xl:w-12 xl:h-12 rounded-full border-2 border-[#7800B0] bg-[#7800B0] text-white hover:bg-[#EFE3F5] hover:text-[#7800B0] transition-colors duration-300 overflow-hidden"
               >
                 {currentUser.image ? (
                   <Image
@@ -818,7 +818,7 @@ export default function Header() {
             </div>
           ) : (
             <Link href="/Auth/login" passHref>
-              <button className="ml-6 flex items-center px-2 xl:px-6 py-2 rounded-full border border-[#7800B0] bg-[#7800B0] text-white text-[12px] xl:text-[16px] font-medium hover:bg-[#EFE3F5] hover:border-[#7800B0] hover:text-[#7800B0] transition-colors duration-300">
+              <button className="ml-2 lg:ml-2 xl:ml-4 flex items-center px-2 md:px-2 lg:px-2 xl:px-4 2xl:px-6 py-1.5 lg:py-2 rounded-full border border-[#7800B0] bg-[#7800B0] text-white text-[9px] md:text-[10px] lg:text-[10.5px] xl:text-[12px] 2xl:text-[16px] font-medium hover:bg-[#EFE3F5] hover:border-[#7800B0] hover:text-[#7800B0] transition-colors duration-300 whitespace-nowrap">
                 Sign In / Register
               </button>
             </Link>

@@ -971,43 +971,52 @@ function DealerListingTable({
                       {listing.condition || "Used"}
                     </span>
                   </td>
-                  {/* Status Toggle - NEW */}
-                  <td className="py-4 px-4">
-                    <div className="relative">
-                      <select
-                        value={
-                          listing.status === "Active"
-                            ? "Active"
-                            : listing.status === "Sold"
-                              ? "Sold"
-                              : "Archive"
-                        }
-                        onChange={async (e) => {
-                          const selected = e.target.value;
-                          try {
-                            if (selected === "Active") {
-                              await activateListing(listing.id);
-                            } else if (selected === "Sold") {
-                              await markListingAsSold(listing.id); // ✅ new function
-                            } else {
-                              await archiveListing(listing.id);
-                            }
-                            await onReload();
-                          } catch (err: any) {
-                            alert("Failed to update status: " + (err.message || "Unknown error"));
-                          }
-                        }}
-                        className="w-full appearance-none bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
-                      >
-                        <option value="Active">Active</option>
-                        <option value="Archive">Archive</option>
-                        <option value="Sold">Sold</option>
-                      </select>
-                      <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                        <ChevronDown className="w-4 h-4 text-slate-400" />
-                      </div>
-                    </div>
-                  </td>
+                  {/* Status Toggle - Responsive */}
+<td className="py-3 px-2 sm:px-4 min-w-[120px]">
+  <div className="relative w-full">
+    <select
+      value={
+        listing.status === "Active"
+          ? "Active"
+          : listing.status === "Sold"
+            ? "Sold"
+            : "Archive"
+      }
+      onChange={async (e) => {
+        const selected = e.target.value;
+        try {
+          if (selected === "Active") {
+            await activateListing(listing.id);
+          } else if (selected === "Sold") {
+            await markListingAsSold(listing.id);
+          } else {
+            await archiveListing(listing.id);
+          }
+          await onReload();
+        } catch (err: any) {
+          alert("Failed to update status: " + (err.message || "Unknown error"));
+        }
+      }}
+      className="
+        w-full appearance-none 
+        bg-white border border-slate-300 rounded-lg 
+        px-3 py-2 pr-8 
+        text-sm text-slate-700 
+        focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500
+        min-h-[40px] sm:min-h-[44px]
+        touch-manipulation
+        truncate
+      "
+    >
+      <option value="Active">Active</option>
+      <option value="Archive">Archive</option>
+      <option value="Sold">Sold</option>
+    </select>
+    <div className="absolute inset-y-0 right-0 flex items-center pr-2 sm:pr-3 pointer-events-none">
+      <ChevronDown className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 flex-shrink-0" />
+    </div>
+  </div>
+</td>
                   <td className="py-4 px-4">
                     <div className="flex items-center justify-end gap-2">
                       <button
