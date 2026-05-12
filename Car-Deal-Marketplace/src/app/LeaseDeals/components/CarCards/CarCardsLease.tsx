@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
 import { FaHeart, FaPhone } from "react-icons/fa";
+import { IoMdInformationCircleOutline } from "react-icons/io";
 import { fetchLeaseListingsPaginated, fetchMyFavorites, createFavorite, removeFavoriteByListing } from "@/lib/api";
 import { supabase } from '@/lib/supabaseClient';
 import { useRouter } from 'next/navigation';
@@ -11,7 +12,7 @@ import LeadForm from "@/app/AllCars/components/CarCards/LeadForm";
 import { CarCardGridSkeleton } from "@/app/AllCars/components/CarCards/CarCardSkeleton";
 
 interface VehicleImage { id: string; imageUrl: string; sortOrder: number }
-interface CarListing { id: any; dealerId?: string; year?: number; make?: string; model?: string; trim?: string; price?: number; monthlyPayment?: number; images?: (string | VehicleImage)[]; photos?: (string | VehicleImage)[]; locationCity?: string | null; locationState?: string | null; locationCountry?: string | null }
+interface CarListing { id: any; dealerId?: string; year?: number; make?: string; model?: string; trim?: string; price?: number; monthlyPayment?: number; images?: (string | VehicleImage)[]; photos?: (string | VehicleImage)[]; locationCity?: string | null; locationState?: string | null; locationCountry?: string | null; dealsAvailable?: any; description?: string; dueAtSigning?: number; leaseTermMonths?: number; mileagePerYear?: number }
 
 type Props = any
 
@@ -39,8 +40,13 @@ export default function CarCardGridLease({
     const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
     const [showPopup, setShowPopup] = useState(false);
     const [selectedListingId, setSelectedListingId] = useState<any>(null);
+    const [showLeadForm, setShowLeadForm] = useState(false);
+    const [modalImageIndex, setModalImageIndex] = useState(0);
+    const modalRef = useRef<HTMLDivElement | null>(null);
     const router = useRouter();
     const { user } = useAuth();
+    const FAKE_DEALER_DISPLAY = '(833) 726-1126';
+    const FAKE_DEALER_TEL = '8337261126';
 
     // simple image resolver
     const resolveImage = (c: CarListing) => {
@@ -112,6 +118,28 @@ export default function CarCardGridLease({
         } catch (err) { setFavoriteIds(prev => { const c = new Set(prev); if (isFav) c.add(id); else c.delete(id); return c }); }
     };
 
+    // close modal helper and escape handler
+    const closeModal = () => { setShowPopup(false); setSelectedListingId(null); setShowLeadForm(false); };
+
+    useEffect(() => {
+        if (!showPopup) {
+            document.body.style.overflow = '';
+            return;
+        }
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeModal(); };
+        document.addEventListener('keydown', onKey);
+        document.body.style.overflow = 'hidden';
+        return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
+    }, [showPopup]);
+
+    // reset modal image and focus when opening
+    useEffect(() => {
+        if (showPopup) {
+            setModalImageIndex(0);
+            setTimeout(() => { modalRef.current?.focus?.(); }, 50);
+        }
+    }, [showPopup, selectedListingId]);
+
     if (loading) return <CarCardGridSkeleton count={12} />;
     if (error) return <div className="p-6 text-red-500">{error}</div>;
     if (!carListings || carListings.length === 0) return <div className="p-6 text-gray-500">No listings available.</div>;
@@ -123,9 +151,56 @@ export default function CarCardGridLease({
         availabilityMap[key] = (availabilityMap[key] || 0) + 1;
     });
 
+    const truncateTitle = (c: CarListing) => {
+        const title = `${c.year ? `${c.year} ` : ''}${c.make || ''} ${c.model || ''}`.trim();
+        const MAX = 28;
+        if (!title) return '';
+        return title.length <= MAX ? title : title.slice(0, MAX - 3) + '...';
+    };
+
+    const formatLocation = (c: CarListing) => {
+        const parts: string[] = [];
+        if (c.locationCity) parts.push(c.locationCity);
+        if (c.locationState) parts.push(c.locationState);
+        if (c.locationCountry) parts.push(c.locationCountry);
+        if (parts.length) return parts.join(', ');
+        return 'Unknown location';
+    };
+
+    const selectedListing = showPopup ? carListings.find((c) => String(c.id) === String(selectedListingId)) : null;
+
+    const galleryImages = selectedListing ? ((selectedListing.images ?? selectedListing.photos ?? []) as any[])
+        .map(img => typeof img === 'string' ? img : (img as any).imageUrl || (img as any).url)
+        .filter(Boolean) : [];
+
+    const selectedAvailability = selectedListing ? (() => {
+        const raw = (selectedListing as any).dealsAvailable ?? (selectedListing as any).deals_available ?? (selectedListing as any).availability?.count ?? (selectedListing as any).availableCount;
+        if (raw !== undefined && raw !== null) {
+            const parsed = typeof raw === 'string' ? parseInt(String(raw).replace(/[^0-9]/g, ''), 10) : Number(raw);
+            if (Number.isFinite(parsed) && !Number.isNaN(parsed)) return parsed;
+        }
+        const key = `${(selectedListing.make || '').toString().toLowerCase()}|${(selectedListing.model || '').toString().toLowerCase()}|${(selectedListing.trim || '').toString().toLowerCase()}`;
+        return availabilityMap[key] ?? 0;
+    })() : 0;
+
     return (
-        <div className="max-w-[1300px] mx-auto p-4 m-10">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="w-full flex flex-col items-start">
+            <style>{`
+                .car-card-image { aspect-ratio: 16/10; width: 100%; }
+                @media (max-width: 1279px) { .car-card-image { aspect-ratio: 5/3; } }
+                .car-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+                @media (min-width: 640px) { .car-grid { grid-template-columns: repeat(2, minmax(260px, 1fr)); } }
+                @media (min-width: 1280px) { .car-grid { grid-template-columns: repeat(3, minmax(260px, 1fr)); } }
+                @media (min-width: 1550px) { .car-grid { grid-template-columns: repeat(4, minmax(260px, 1fr)); } }
+
+                /* Modal gallery/thumb styles */
+                .lease-modal-thumb { flex: 0 0 auto; }
+                @media (max-width: 640px) {
+                    .lease-modal { border-top-left-radius: 1rem; border-top-right-radius: 1rem; border-bottom-left-radius: 0; border-bottom-right-radius: 0; width: 100vw; max-width: 100vw; margin: 0; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+                }
+            `}</style>
+
+            <div className="grid gap-6 w-full items-stretch car-grid">
                 {carListings.map((car) => {
                     const image = resolveImage(car);
                     // Prefer DB `deals_available` (mapped to `dealsAvailable`) when present.
@@ -136,41 +211,64 @@ export default function CarCardGridLease({
                         explicitCount = Number.isFinite(parsed) && !Number.isNaN(parsed) ? parsed : undefined;
                     }
                     const key = `${(car.make || '').toString().toLowerCase()}|${(car.model || '').toString().toLowerCase()}|${(car.trim || '').toString().toLowerCase()}`;
-                    const availCount = explicitCount ?? availabilityMap[key] ?? 1;
+                    const availCount = explicitCount ?? availabilityMap[key] ?? 0;
+
+                    const FAKE_DEALER_DISPLAY = '(833) 726-1126';
+                    const FAKE_DEALER_TEL = '8337261126';
+                    const displayPhone = FAKE_DEALER_DISPLAY;
+
                     return (
-                        <div
-                            key={car.id}
-                            className="rounded-xl border border-[#EEEEEE] overflow-hidden shadow-md hover:shadow-lg cursor-pointer transition-all"
-                            onClick={() => router.push(`/LeaseDeals/${car.id}`)}
-                            role="link"
-                            tabIndex={0}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                    router.push(`/LeaseDeals/${car.id}`);
-                                }
-                            }}
-                        >
-                            <div className="p-3 pb-0">
-                                <span className="inline-flex items-center text-md font-semibold text-[#7800B0]">{availCount} Available</span>
-                            </div>
-                            <div className="px-3 pb-3">
-                                <div className="aspect-[4/3] relative">
-                                    <Image src={image} alt={`${car.make} ${car.model}`} fill className="object-contain" />
-                                    {/* <button onClick={(e) => toggleFavorite(car.id, e)} className="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md">
-                                        <FaHeart className={`${favoriteIds.has(String(car.id)) ? 'text-red-500' : 'text-gray-400'}`} />
-                                    </button> */}
+                        <div key={car.id} className="group cursor-pointer w-full" role="link" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') { setSelectedListingId(car.id); setShowPopup(true); } }}>
+                            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col h-full">
+                                <div className="relative mt-0 px-2 w-full car-card-image">
+                                    <Image src={image} alt={`${car.make} ${car.model}`} fill className="object-cover" />
+                                    <div className="absolute left-3 top-3 bg-white/90 text-xs text-gray-600 px-3 py-1 rounded-full flex items-center gap-1">
+                                        {availCount > 0 ? `${availCount} Available` : 'No deals available'}
+                                    </div>
                                 </div>
-                            </div>
-                            <div className="px-3">
-                                <h3 className="font-semibold text-md text-[#282828] mb-1 leading-tight text-center">{car.year ? `${car.year} ` : ''}{car.make} {car.model}</h3>
-                                <p className="text-xs text-[#282828] text-center">{car.trim || ''}</p>
-                                <div className="bg-black w-full h-[0.5px] my-4" />
-                                <div className="space-y-1 text-center mb-2">
-                                    <p className="font-semibold text-md text-[#282828]">From {car.price ? ('$' + new Intl.NumberFormat('en-US').format(car.price)) : (car.monthlyPayment ? ('$' + new Intl.NumberFormat('en-US').format(Math.round(car.monthlyPayment))) : '')} per month</p>
+
+                                <div className="p-4 flex flex-col grow justify-between">
+                                    <div>
+                                        <h3 className="font-bold text-gray-900 mb-2 text-base">{truncateTitle(car)}</h3>
+
+                                        <div className="flex items-start justify-between">
+                                            <div className="text-sm text-gray-700 mt-0.5">
+                                                {car.trim && <div className="text-md text-gray-800 mb-1">{car.trim.length > 24 ? car.trim.slice(0, 22) + '...' : car.trim}</div>}
+                                                <div className="font-bold">{car.mileage ? new Intl.NumberFormat('en-US').format(car.mileage) + ' mi' : ''}</div>
+                                                {car.leaseTermMonths !== undefined && car.leaseTermMonths !== null && (
+                                                    <div className="text-xs text-gray-500 mt-1">Term: {car.leaseTermMonths} months</div>
+                                                )}
+                                            </div>
+
+                                            <div className="text-right">
+                                                <div className="text-xl font-bold text-[#7800B0]">{car.monthlyPayment ? ('$' + new Intl.NumberFormat('en-US').format(Math.round(car.monthlyPayment))) : (car.price ? ('$' + new Intl.NumberFormat('en-US').format(car.price)) : '')}</div>
+                                                <button type="button" onClick={(e) => { e.stopPropagation(); setSelectedListingId(car.id); setShowPopup(true); }} className="text-xs text-gray-500 flex items-center hover:text-[#7800B0] hover:underline cursor-pointer" aria-label="View details">
+                                                    <IoMdInformationCircleOutline size={13} className="mr-1" />Details
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="mt-4 flex w-full">
+                                        <button
+                                            type="button"
+                                            onClick={(e) => { e.stopPropagation(); setSelectedListingId(car.id); setShowPopup(true); }}
+                                            className="w-full bg-[#7800B0] text-white py-2 px-2 rounded-full text-xs font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors"
+                                        >
+                                            Check Availability
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="px-4 py-3 bg-[#F7EBFF] rounded-b-2xl flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2 text-sm text-gray-700">
+                                        <FaPhone className="text-gray-500 h-4 w-4" />
+                                        <a href={`tel:${FAKE_DEALER_TEL}`} onClick={(e) => e.stopPropagation()} className="font-medium text-gray-800 hover:underline">{displayPhone}</a>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    )
+                    );
                 })}
             </div>
 
@@ -181,6 +279,72 @@ export default function CarCardGridLease({
                     </button>
                 ))}
             </div>
+
+            {showPopup && selectedListing && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center">
+                    <div className="fixed inset-0 bg-black/50" onClick={closeModal} />
+                    <div
+                        ref={modalRef}
+                        tabIndex={-1}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby={`lease-modal-title-${selectedListing.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="lease-modal relative bg-white rounded-lg shadow-lg max-w-5xl w-full max-h-[90vh] overflow-auto p-4 sm:p-6 mx-2 sm:mx-4 transform transition-all duration-200"
+                    >
+                        <div className="flex items-start justify-between mb-4">
+                            <div className="flex flex-col">
+                                <h3 id={`lease-modal-title-${selectedListing.id}`} className="text-lg sm:text-xl font-semibold text-gray-900">{selectedListing.year ? `${selectedListing.year} ` : ''}{selectedListing.make} {selectedListing.model}{selectedListing.trim ? ` - ${selectedListing.trim}` : ''}</h3>
+                                
+                            </div>
+                            <div className="flex items-center gap-3">
+                                
+                                <button onClick={closeModal} aria-label="Close" className="text-gray-600 hover:text-gray-900 text-2xl">&times;</button>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div>
+                                <div className="w-full h-64 sm:h-96 bg-gray-50 relative rounded-lg overflow-hidden border border-gray-100 shadow-sm">
+                                    <Image src={galleryImages[modalImageIndex] ?? resolveImage(selectedListing)} alt={`${selectedListing.make} ${selectedListing.model}`} fill className="object-contain" />
+                                </div>
+                            </div>
+
+                            <div>
+                                <div className="flex items-start justify-between gap-4">
+                                    <div>
+                                        <div className="text-2xl font-extrabold text-[#7800B0]">{selectedListing.monthlyPayment ? ('$' + new Intl.NumberFormat('en-US').format(Math.round(selectedListing.monthlyPayment))) : (selectedListing.price ? ('$' + new Intl.NumberFormat('en-US').format(selectedListing.price)) : '')}</div>
+                                        <div className="text-sm text-gray-600 mt-1">per month</div>
+                                    </div>
+                                </div>
+
+                                <div className="mt-4 grid grid-cols-2 gap-3 text-sm text-gray-700">
+                                    <div>
+                                        <div className="text-gray-500">Due at signing</div>
+                                        <div className="font-medium">{selectedListing.dueAtSigning ? ('$' + new Intl.NumberFormat('en-US').format(selectedListing.dueAtSigning)) : '-'}</div>
+                                    </div>
+                                    <div>
+                                        <div className="text-gray-500">Lease term</div>
+                                        <div className="font-medium">{selectedListing.leaseTermMonths ?? '-'} months</div>
+                                    </div>
+                                    <div>
+                                        <div className="text-gray-500">Mileage/year</div>
+                                        <div className="font-medium">{selectedListing.mileagePerYear ?? '-'}</div>
+                                    </div>
+                                    <div>
+                                        <div className="text-gray-500">Availability</div>
+                                        <div className="font-medium">{selectedAvailability}</div>
+                                    </div>
+                                </div>
+
+                                <div className="mt-4">
+                                    {showLeadForm && <LeadForm listingId={String(selectedListing.id)} dealerId={selectedListing.dealerId} onClose={() => setShowLeadForm(false)} />}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
