@@ -31,6 +31,7 @@ model Dealer {
   notifications    Notification[]
   listings         Listing[]
   leaseListings    LeaseListing[]
+  leaseLeads       LeaseLead[]
 
   @@map("dealers")
 }
@@ -53,6 +54,7 @@ model Broker {
   leads            Lead[]
   favorites        Favorite[]
   leaseListings    LeaseListing[]
+  leaseLeads       LeaseLead[]
 
   @@map("brokers")
 }
@@ -287,12 +289,39 @@ model LeaseListing {
   description       String?
   photos            String[] @default([])
   disclaimer        String?  @default("Taxes and shipping not included") @map("disclaimer")
+  // Status: Pending -> requires admin approval to become Active
+  status            ListingStatus @default(Pending)
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt         DateTime @updatedAt @map("updated_at")
   broker            Broker?  @relation(fields: [brokerId], references: [id], onDelete: Cascade)
   dealer            Dealer?   @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+  leaseLeads        LeaseLead[]
 
+  @@index([status])
   @@map("lease_listings")
+}
+
+model LeaseLead {
+  id              String          @id @default(uuid())
+  leaseListingId  String          @map("lease_listing_id")
+  dealerId        String?         @map("dealer_id")
+  brokerId        String?         @map("broker_id")
+  email           String
+  phone           String?
+  name            String?
+  address         String?         @map("address")
+  message         String?
+  status          LeaseLeadStatus @default(New)
+  createdAt       DateTime        @default(now()) @map("created_at")
+
+  leaseListing    LeaseListing    @relation(fields: [leaseListingId], references: [id], onDelete: Cascade)
+  dealer          Dealer?         @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+  broker          Broker?         @relation(fields: [brokerId], references: [id], onDelete: Cascade)
+
+  @@index([dealerId])
+  @@index([brokerId])
+  @@index([leaseListingId])
+  @@map("lease_leads")
 }
 
 enum Role {
@@ -302,9 +331,18 @@ enum Role {
 }
 
 enum ListingStatus {
+  Pending
   Active
   Archived
   Sold
+}
+
+enum LeaseLeadStatus {
+  New
+  Contacted
+  Paid
+  Open
+  Closed
 }
 
 enum InviteStatus {

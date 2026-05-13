@@ -71,7 +71,9 @@ export default function CarCardGridLease({
                 if (priceRange && priceRange[0] !== undefined) filters.minMonthlyPayment = priceRange[0];
                 if (priceRange && priceRange[1] !== undefined) filters.maxMonthlyPayment = priceRange[1];
 
-                const resp = await fetchLeaseListingsPaginated(currentPage, 12, Object.keys(filters).length > 0 ? filters : undefined);
+                // Ensure we only show Active lease listings (backend supports `status` query param)
+                filters.status = 'Active';
+                const resp = await fetchLeaseListingsPaginated(currentPage, 12, filters);
                 const data = resp?.data || [];
                 const meta = resp?.meta || {};
                 if (cancelled) return;
@@ -118,11 +120,11 @@ export default function CarCardGridLease({
         } catch (err) { setFavoriteIds(prev => { const c = new Set(prev); if (isFav) c.add(id); else c.delete(id); return c }); }
     };
 
-    // close modal helper and escape handler
+    // close modal helper and escape handler (closes details modal and lead form)
     const closeModal = () => { setShowPopup(false); setSelectedListingId(null); setShowLeadForm(false); };
 
     useEffect(() => {
-        if (!showPopup) {
+        if (!showPopup && !showLeadForm) {
             document.body.style.overflow = '';
             return;
         }
@@ -130,15 +132,15 @@ export default function CarCardGridLease({
         document.addEventListener('keydown', onKey);
         document.body.style.overflow = 'hidden';
         return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
-    }, [showPopup]);
+    }, [showPopup, showLeadForm]);
 
-    // reset modal image and focus when opening
+    // reset modal image and focus when opening either modal
     useEffect(() => {
-        if (showPopup) {
+        if (showPopup || showLeadForm) {
             setModalImageIndex(0);
             setTimeout(() => { modalRef.current?.focus?.(); }, 50);
         }
-    }, [showPopup, selectedListingId]);
+    }, [showPopup, showLeadForm, selectedListingId]);
 
     if (loading) return <CarCardGridSkeleton count={12} />;
     if (error) return <div className="p-6 text-red-500">{error}</div>;
@@ -167,7 +169,7 @@ export default function CarCardGridLease({
         return 'Unknown location';
     };
 
-    const selectedListing = showPopup ? carListings.find((c) => String(c.id) === String(selectedListingId)) : null;
+    const selectedListing = carListings.find((c) => String(c.id) === String(selectedListingId)) ?? null;
 
     const galleryImages = selectedListing ? ((selectedListing.images ?? selectedListing.photos ?? []) as any[])
         .map(img => typeof img === 'string' ? img : (img as any).imageUrl || (img as any).url)
@@ -249,13 +251,21 @@ export default function CarCardGridLease({
                                         </div>
                                     </div>
 
-                                    <div className="mt-4 flex w-full">
+                                    <div className="mt-4 flex w-full gap-2">
                                         <button
                                             type="button"
                                             onClick={(e) => { e.stopPropagation(); setSelectedListingId(car.id); setShowPopup(true); }}
                                             className="w-full bg-[#7800B0] text-white py-2 px-2 rounded-full text-xs font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors"
                                         >
-                                            Check Availability
+                                            Buy Now
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={(e) => { e.stopPropagation(); setSelectedListingId(car.id); setShowPopup(false); setShowLeadForm(true); }}
+                                            className="w-full bg-black text-white py-2 px-2 rounded-full text-xs font-medium hover:bg-white hover:text-[#7800B0] border-2 border-black transition-colors"
+                                        >
+                                            Get More Information
                                         </button>
                                     </div>
                                 </div>
@@ -295,10 +305,10 @@ export default function CarCardGridLease({
                         <div className="flex items-start justify-between mb-4">
                             <div className="flex flex-col">
                                 <h3 id={`lease-modal-title-${selectedListing.id}`} className="text-lg sm:text-xl font-semibold text-gray-900">{selectedListing.year ? `${selectedListing.year} ` : ''}{selectedListing.make} {selectedListing.model}{selectedListing.trim ? ` - ${selectedListing.trim}` : ''}</h3>
-                                
+
                             </div>
                             <div className="flex items-center gap-3">
-                                
+
                                 <button onClick={closeModal} aria-label="Close" className="text-gray-600 hover:text-gray-900 text-2xl">&times;</button>
                             </div>
                         </div>
@@ -338,12 +348,15 @@ export default function CarCardGridLease({
                                 </div>
 
                                 <div className="mt-4">
-                                    {showLeadForm && <LeadForm listingId={String(selectedListing.id)} dealerId={selectedListing.dealerId} onClose={() => setShowLeadForm(false)} />}
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
+            )}
+
+            {showLeadForm && selectedListing && (
+                <LeadForm listingId={String(selectedListing.id)} dealerId={selectedListing.dealerId} onClose={() => setShowLeadForm(false)} />
             )}
         </div>
     );

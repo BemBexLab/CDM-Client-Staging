@@ -145,6 +145,7 @@ export class LeaseListingService {
             if (filters.dealerId) where.dealerId = filters.dealerId;
             if (filters.makes && filters.makes.length > 0) where.make = { in: filters.makes };
             if (filters.models && filters.models.length > 0) where.model = { in: filters.models };
+            if (filters.status) where.status = filters.status;
             if (filters.minYear !== undefined || filters.maxYear !== undefined) {
                 where.year = {};
                 if (filters.minYear !== undefined) where.year.gte = Number(filters.minYear);
@@ -160,7 +161,10 @@ export class LeaseListingService {
         const [listings, total] = await Promise.all([
             this.prisma.leaseListing.findMany({
                 where,
-                include: { dealer: { select: { id: true, name: true, email: true, phone: true } } },
+                include: {
+                    dealer: { select: { id: true, name: true, email: true, phone: true } },
+                    broker: { select: { id: true, name: true, email: true, phone: true } },
+                },
                 orderBy: { createdAt: 'desc' },
                 skip: 0,
                 take: 10000,

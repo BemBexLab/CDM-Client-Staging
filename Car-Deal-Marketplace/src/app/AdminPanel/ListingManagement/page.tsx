@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { uploadToSupabase } from "@/lib/uploadToSupabase";
-  import {
+import {
   submitListing,
   // fetchMyListings,
   deleteListing,
@@ -779,7 +779,7 @@ function DealerListingTable({
     <div className="overflow-x-auto">
       <table className="w-full">
         <thead>
-            <tr className="border-b border-slate-200">
+          <tr className="border-b border-slate-200">
             <th className="text-left py-3 px-4 font-semibold text-slate-900">Vehicle</th>
             <th className="text-left py-3 px-4 font-semibold text-slate-900">Dealer</th>
             <th className="text-left py-3 px-4 font-semibold text-slate-900">Price</th>

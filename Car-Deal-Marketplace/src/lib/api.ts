@@ -401,6 +401,7 @@ export async function fetchLeaseListingsPaginated(
     minMonthlyPayment?: number;
     maxMonthlyPayment?: number;
     dealerId?: string;
+    status?: string;
   }
 ) {
   const params = new URLSearchParams();
@@ -415,6 +416,7 @@ export async function fetchLeaseListingsPaginated(
     if (filters.minMonthlyPayment !== undefined) params.set('minMonthlyPayment', String(filters.minMonthlyPayment));
     if (filters.maxMonthlyPayment !== undefined) params.set('maxMonthlyPayment', String(filters.maxMonthlyPayment));
     if (filters.dealerId) params.set('dealerId', filters.dealerId);
+    if (filters.status) params.set('status', filters.status);
   }
 
   const res = await fetch(`${API_URL}/lease-listing?${params.toString()}`, {
@@ -640,6 +642,18 @@ export async function createLead(data: { email: string; phone?: string; name?: s
   return await res.json();
 }
 
+// Create Lease Lead (public)
+export async function createLeaseLead(data: { email: string; phone?: string; name?: string; listingId: string; dealerId?: string; address?: string; message?: string }) {
+  const res = await fetch(`${API_URL}/leads/lease-submit`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
 // GET DEALER LEADS (token-based, protected route)
 export async function fetchDealerLeads() {
   const headers = await getAuthHeaders();
@@ -750,6 +764,61 @@ export async function getAdminUsers() {
   const headers = await getAuthHeaders();
   const res = await fetch(`${API_URL}/admin/users`, {
     method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ADMIN: Get all lease leads
+export async function getAdminLeaseLeads() {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/admin/lease-leads`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ADMIN: Update lease lead status
+export async function adminUpdateLeaseLeadStatus(id: string, status: string) {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/admin/lease-leads/${id}/status`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify({ status }),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ADMIN: Push lease lead to broker/dealer via SMTP (server-side Next API)
+export async function pushLeaseLead(lead: any) {
+  const res = await fetch('/api/push-lease-lead', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lead }),
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `Failed to push lease lead (${res.status})`);
+  }
+
+  return res.json();
+}
+
+// ADMIN: Delete lease lead
+export async function deleteLeaseLead(id: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/leads/lease/${id}`, {
+    method: 'DELETE',
     credentials: 'include',
     headers,
   });
@@ -931,13 +1000,45 @@ export async function getAdminUsersCount() {
 // ADMIN: Get all listings (admin-only)
 export async function getAdminListings() {
   const headers = await getAuthHeaders();
-  const res = await fetch(`${API_URL}/admin/listings`, {
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/admin/listings`, {
     method: 'GET',
     credentials: 'include',
     headers,
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
+}
+
+// ADMIN: Get all lease listings (admin-only)
+export async function getAdminLeaseListings() {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/admin/lease-listings`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ADMIN: Update lease listing status (approve/archive)
+export async function adminUpdateLeaseListingStatus(id: string, status: string) {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/admin/lease-listings/${id}/status`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify({ status }),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function approveLeaseListing(id: string) {
+  return adminUpdateLeaseListingStatus(id, 'Active');
 }
 
 // ADMIN: Get all leads (admin-only)

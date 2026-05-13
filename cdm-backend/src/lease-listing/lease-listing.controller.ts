@@ -94,6 +94,7 @@ export class LeaseListingController {
         @Query('dealerId') dealerId?: string,
         @Query('makes') makes?: string,
         @Query('models') models?: string,
+        @Query('status') status?: string,
         @Query('minYear') minYear?: string,
         @Query('maxYear') maxYear?: string,
         @Query('minMonthlyPayment') minMonthlyPayment?: string,
@@ -106,6 +107,9 @@ export class LeaseListingController {
         if (dealerId) filters.dealerId = dealerId;
         if (makes) filters.makes = makes.split(',').map(s => s.trim()).filter(Boolean);
         if (models) filters.models = models.split(',').map(s => s.trim()).filter(Boolean);
+        // Default public listing results to only Active listings unless a status is explicitly provided
+        if (status) filters.status = status;
+        else filters.status = 'Active';
         if (minYear) filters.minYear = parseInt(minYear, 10);
         if (maxYear) filters.maxYear = parseInt(maxYear, 10);
         if (minMonthlyPayment) filters.minMonthlyPayment = parseFloat(minMonthlyPayment);

@@ -2,6 +2,7 @@ import { Injectable, BadRequestException, InternalServerErrorException, NotFound
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateLeadDto } from './dto/create-lead.dto';
+import { CreateLeaseLeadDto } from './dto/create-lease-lead.dto';
 
 @Injectable()
 export class LeadsService {
@@ -65,6 +66,127 @@ export class LeadsService {
       console.error('Failed to create lead:', error?.message ?? error);
       if (error instanceof BadRequestException) throw error;
       throw new InternalServerErrorException('Unable to create lead');
+    }
+  }
+
+  // Create a lease-specific lead (for lease listings)
+  async createLeaseLead(createLeaseLeadDto: CreateLeaseLeadDto) {
+    const { listingId, dealerId, email } = createLeaseLeadDto;
+
+    if (!listingId) throw new BadRequestException('listingId is required');
+    if (!email) throw new BadRequestException('email is required');
+
+    try {
+      // Ensure lease listing exists
+      const leaseListing = await this.prisma.leaseListing.findUnique({ where: { id: listingId } });
+      if (!leaseListing) throw new BadRequestException('Lease listing not found');
+
+      const dealerToUse = leaseListing.dealerId || createLeaseLeadDto.dealerId || null;
+      const brokerToUse = leaseListing.brokerId || null;
+
+      const lead = await this.prisma.leaseLead.create({
+        data: {
+          leaseListingId: listingId,
+          dealerId: dealerToUse,
+          brokerId: brokerToUse,
+          email: createLeaseLeadDto.email,
+          phone: createLeaseLeadDto.phone || null,
+          name: createLeaseLeadDto.name || null,
+          address: createLeaseLeadDto.address || null,
+          message: createLeaseLeadDto.message || null,
+        },
+      });
+
+      // Notify dealer and admin
+      try {
+        if (dealerToUse) {
+          await this.notifications.createNotification({
+            recipientId: dealerToUse,
+            type: 'lease.lead.create',
+            message: `New lead for your lease listing: ${leaseListing.make} ${leaseListing.model}`,
+            data: { leadId: lead.id, leaseListingId: leaseListing.id },
+            actorId: lead.id,
+          });
+        }
+
+        await this.notifications.createNotification({
+          recipientRole: 'ADMIN',
+          type: 'lease.lead.create',
+          message: `New lease lead for listing ${leaseListing.id}`,
+          data: { leadId: lead.id, leaseListingId: leaseListing.id, dealerId: dealerToUse },
+          actorId: lead.id,
+        });
+      } catch (e) {
+        console.warn('Failed to create lease lead notifications', e);
+      }
+
+      return lead;
+    } catch (error: any) {
+      console.error('Failed to create lease lead:', error?.message ?? error);
+      if (error instanceof BadRequestException) throw error;
+      throw new InternalServerErrorException('Unable to create lease lead');
+    }
+  }
+
+  // Get all lease leads (admin)
+  async getAllLeaseLeads() {
+    try {
+      return await this.prisma.leaseLead.findMany({
+        include: {
+          dealer: { select: { id: true, name: true, email: true, profilePicture: true } },
+          broker: { select: { id: true, name: true, email: true } },
+          leaseListing: { select: { id: true, make: true, model: true, year: true, monthlyPayment: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+    } catch (error) {
+      console.error('Failed to retrieve lease leads:', error);
+      throw new InternalServerErrorException('Unable to retrieve lease leads');
+    }
+  }
+
+  // Get lease leads for a dealer
+  async getLeaseLeadsForDealer(dealerId: string) {
+    try {
+      return await this.prisma.leaseLead.findMany({ where: { dealerId }, orderBy: { createdAt: 'desc' } });
+    } catch (error) {
+      console.error('Failed to retrieve lease leads for dealer:', error);
+      throw new InternalServerErrorException('Unable to retrieve lease leads for dealer');
+    }
+  }
+
+  // Delete a lease lead by id. Allowed for ADMIN or the dealer who owns the lead.
+  async deleteLeaseLead(leadId: string, requesterId: string) {
+    try {
+      const lead = await this.prisma.leaseLead.findUnique({ where: { id: leadId } });
+      if (!lead) throw new NotFoundException('Lease lead not found');
+
+      const requester = await this.prisma.dealer.findUnique({ where: { id: requesterId } });
+      const isAdmin = requester?.role === 'ADMIN';
+
+      if (!isAdmin && lead.dealerId !== requesterId) {
+        throw new ForbiddenException('Not authorized to delete this lease lead');
+      }
+
+      await this.prisma.leaseLead.delete({ where: { id: leadId } });
+      return { ok: true };
+    } catch (error: any) {
+      if (error instanceof NotFoundException || error instanceof ForbiddenException) throw error;
+      console.error('Failed to delete lease lead:', error?.message ?? error);
+      throw new InternalServerErrorException('Unable to delete lease lead');
+    }
+  }
+
+  // Update lease lead status
+  async updateLeaseLeadStatus(leadId: string, status: string) {
+    const allowed = ['New', 'Contacted', 'Paid', 'Open', 'Closed'];
+    if (!allowed.includes(status)) throw new BadRequestException('Invalid status');
+    try {
+      const updated = await this.prisma.leaseLead.update({ where: { id: leadId }, data: { status } as any });
+      return updated;
+    } catch (error) {
+      console.error('Failed to update lease lead status:', error);
+      throw new InternalServerErrorException('Unable to update lease lead status');
     }
   }
 

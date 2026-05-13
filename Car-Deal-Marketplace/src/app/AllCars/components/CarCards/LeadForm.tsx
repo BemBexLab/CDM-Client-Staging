@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { createLead, fetchLeaseListingById } from "@/lib/api"; // import your API function for creating leads
+import { createLeaseLead, fetchLeaseListingById } from "@/lib/api"; // use lease-specific lead creation
 
 interface ListingData {
   id?: string;
@@ -50,8 +50,9 @@ const LeadForm = ({ listingId, dealerId, sellerEmail, onClose }: { listingId: st
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      if (dealerId) {
-        await createLead({ email: email.trim(), phone, name, listingId, dealerId, postCode: postcode, message });
+      if (dealerId || listingId) {
+        // Use lease-specific lead endpoint; pass address as postcode for compatibility
+        await createLeaseLead({ email: email.trim(), phone, name, listingId, dealerId, address: postcode, message });
       }
 
       // trigger email send (non-blocking) — include both keys to be compatible with different endpoints

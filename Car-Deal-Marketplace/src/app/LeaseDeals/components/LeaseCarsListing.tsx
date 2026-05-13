@@ -724,7 +724,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                     <div className="order-first lg:order-none flex items-center gap-4">
                         {/* Demo-style filter button on the left */}
                         <div className="mb-0">
-                            <button onClick={() => openFilterPanel()} className="flex items-center gap-2 text-[#7800B0] font-semibold text-xl">
+                            <button onClick={() => openFilterPanel()} className="flex items-center gap-2 text-[#7800B0] font-semibold text-xl cursor-pointer">
                                 <div className="relative w-7 h-7">
                                     <Image src="/PreNegociatedDeals/mage_filter-fill.png" alt="Filter" fill className="object-contain" />
                                 </div>
@@ -793,14 +793,14 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                 <>
                     {/* Desktop slide-in panel (left) - shown on lg+ */}
                     <div className={`hidden lg:block fixed inset-0 z-40`}>
-                        <div className={`absolute inset-0 bg-black/40 ${isFilterPanelClosing ? 'opacity-0' : 'opacity-100'}`} onClick={() => closeFilterPanel()} />
+                        <div className={`absolute inset-0 bg-black/40 cursor-pointer ${isFilterPanelClosing ? 'opacity-0' : 'opacity-100'}`} onClick={() => closeFilterPanel()} />
                         <style>{`
                                         @keyframes slideInFromLeft { from { transform: translateX(-100%); opacity: 0 } to { transform: translateX(0); opacity: 1 } }
                                         @keyframes slideOutToLeft { from { transform: translateX(0); opacity: 1 } to { transform: translateX(-100%); opacity: 0 } }
                                         .desktop-slide-in { animation: slideInFromLeft ${FILTER_PANEL_ANIM_MS}ms cubic-bezier(.22,.99,.36,1) both; }
                                         .desktop-slide-out { animation: slideOutToLeft ${FILTER_PANEL_ANIM_MS}ms cubic-bezier(.22,.99,.36,1) both; }
                                     `}</style>
-                        <div className={`fixed left-0 top-0 bottom-0 w-80 bg-white shadow-2xl z-50 ${isFilterPanelClosing ? 'desktop-slide-out' : 'desktop-slide-in'}`}>
+                        <div className={`fixed left-0 top-0 bottom-0 w-80 bg-white shadow-2xl z-50 cursor-pointer ${isFilterPanelClosing ? 'desktop-slide-out' : 'desktop-slide-in'}`}>
                             <div className="p-6 overflow-y-auto max-h-screen">
                                 <div className="flex items-center justify-between mb-4">
                                     <h2 className="text-lg font-bold text-gray-900">Filters</h2>
@@ -849,11 +849,11 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
           `}</style>
 
                         <div
-                            className={`absolute inset-0 mobile-filter-backdrop ${isFilterPanelClosing ? 'opacity-0' : 'opacity-100'}`}
+                            className={`absolute inset-0 mobile-filter-backdrop cursor-pointer ${isFilterPanelClosing ? 'opacity-0' : 'opacity-100'}`}
                             onClick={() => closeFilterPanel()}
                         />
 
-                        <div className={`absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl max-h-[90vh] overflow-y-auto shadow-2xl z-50 ${isFilterPanelClosing ? 'mobile-filter-slide-down' : 'mobile-filter-slide-up'}`}>
+                        <div className={`absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl max-h-[90vh] overflow-y-auto shadow-2xl z-50 cursor-pointer ${isFilterPanelClosing ? 'mobile-filter-slide-down' : 'mobile-filter-slide-up'}`}>
                             <div className="sticky top-0 bg-white border-b border-gray-200 px-4 py-4 flex items-center justify-between rounded-t-3xl">
                                 <h2 className="text-lg font-bold text-gray-900">Filters</h2>
                                 <button

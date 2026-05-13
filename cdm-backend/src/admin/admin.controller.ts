@@ -6,6 +6,7 @@ import { DealerService } from '../dealer/dealer.service';
 import { BrokerService } from '../broker/broker.service';
 import { UsersService } from '../users/users.service';
 import { ListingService } from '../listing/listing.service';
+import { LeaseListingService } from '../lease-listing/lease-listing.service';
 import { LeadsService } from '../leads/leads.service';
 
 @Controller('admin')
@@ -16,6 +17,7 @@ export class AdminController {
     private readonly dealerService: DealerService,
     private readonly brokerService: BrokerService,
     private readonly listingService: ListingService,
+    private readonly leaseListingService: LeaseListingService,
     private readonly leadsService: LeadsService,
     private readonly usersService: UsersService,
   ) { }
@@ -87,6 +89,22 @@ export class AdminController {
     return listings;
   }
 
+  // GET /admin/lease-listings -> admin view of all lease listings
+  @Get('lease-listings')
+  async getLeaseListings() {
+    const res = await this.leaseListingService.findAll(1, 10000);
+    return res;
+  }
+
+  // PATCH /admin/lease-listings/:id/status -> update lease listing status (e.g., approve)
+  @Patch('lease-listings/:id/status')
+  async updateLeaseListingStatus(@Param('id') id: string, @Body() body: { status: string }) {
+    const allowed = ['Pending', 'Active', 'Archived', 'Sold'];
+    if (!body || !body.status || !allowed.includes(body.status)) throw new BadRequestException('Invalid status');
+    const updated = await this.leaseListingService.update(id, { status: body.status } as any);
+    return updated;
+  }
+
   // GET /admin/listings/:id -> listing detail (includes dealer relation)
   @Get('listings/:id')
   async getListing(@Param('id') id: string) {
@@ -109,6 +127,35 @@ export class AdminController {
       dealer: l.dealer,
       listing: l.listing,
     }));
+  }
+
+  // GET /admin/lease-leads -> return all lease leads with dealer and leaseListing info (admin-only)
+  @Get('lease-leads')
+  async getLeaseLeads() {
+    const leads = await this.leadsService.getAllLeaseLeads();
+    return leads.map((l: any) => ({
+      id: l.id,
+      name: l.name,
+      email: l.email,
+      phone: l.phone,
+      leaseListingId: l.leaseListingId,
+      dealerId: l.dealerId,
+      brokerId: l.brokerId,
+      status: l.status,
+      createdAt: l.createdAt,
+      dealer: l.dealer,
+      broker: l.broker,
+      leaseListing: l.leaseListing,
+    }));
+  }
+
+  // PATCH /admin/lease-leads/:id/status -> update lease lead status
+  @Patch('lease-leads/:id/status')
+  async updateLeaseLeadStatus(@Param('id') id: string, @Body() body: { status: string }) {
+    const allowed = ['New', 'Contacted', 'Paid', 'Open', 'Closed'];
+    if (!body || !body.status || !allowed.includes(body.status)) throw new BadRequestException('Invalid status');
+    const updated = await this.leadsService.updateLeaseLeadStatus(id, body.status);
+    return updated;
   }
 
   // PATCH /admin/users/:id/role -> change role and migrate record between tables as needed

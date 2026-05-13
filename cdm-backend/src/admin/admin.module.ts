@@ -7,9 +7,10 @@ import { LeadsModule } from '../leads/leads.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { BrokerModule } from '../broker/broker.module';
 import { UsersModule } from '../users/users.module';
+import { LeaseListingModule } from '../lease-listing/lease-listing.module';
 
 @Module({
-  imports: [PrismaModule, DealerModule, ListingModule, LeadsModule, NotificationsModule, UsersModule, BrokerModule],
+  imports: [PrismaModule, DealerModule, ListingModule, LeadsModule, NotificationsModule, UsersModule, BrokerModule, LeaseListingModule],
   controllers: [AdminController],
   providers: [],
 })
