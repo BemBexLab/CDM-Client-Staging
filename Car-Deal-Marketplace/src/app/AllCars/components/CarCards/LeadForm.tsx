@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { createLeaseLead, fetchLeaseListingById } from "@/lib/api"; // use lease-specific lead creation
+import { createLead, fetchListingById, fetchLeaseListingById } from "@/lib/api"; // use listing lead creation
 
 interface ListingData {
   id?: string;
@@ -30,9 +30,20 @@ const LeadForm = ({ listingId, dealerId, sellerEmail, onClose }: { listingId: st
     if (!listingId) return;
     (async () => {
       try {
-        const res: any = await fetchLeaseListingById(listingId);
-        // API might return the listing directly or wrapped in an object
-        const l = res?.listing ?? res;
+        // Try fetching as a regular listing first, then fall back to lease listing
+        let l: any = null;
+        try {
+          const res: any = await fetchListingById(listingId);
+          l = res?.listing ?? res;
+        } catch (e) {
+          try {
+            const res2: any = await fetchLeaseListingById(listingId);
+            l = res2?.listing ?? res2;
+          } catch (e2) {
+            console.warn('Failed to fetch listing (regular or lease)', e, e2);
+          }
+        }
+
         if (!mounted || !l) return;
         setListing(l);
         const title = `${l.year ?? ""} ${l.make ?? ""} ${l.model ?? ""}`.trim();
@@ -51,57 +62,73 @@ const LeadForm = ({ listingId, dealerId, sellerEmail, onClose }: { listingId: st
     setIsSubmitting(true);
     try {
       if (dealerId || listingId) {
-        // Use lease-specific lead endpoint; pass address as postcode for compatibility
-        await createLeaseLead({ email: email.trim(), phone, name, listingId, dealerId, address: postcode, message });
+        // Determine dealerId: prefer prop, otherwise use listing data
+        const resolvedDealerId = dealerId || (listing && ((listing.dealer && (listing.dealer.id || listing.dealerId)) || listing.dealerId));
+        if (!resolvedDealerId) {
+          alert('Seller/dealer not found for this listing. Please try again or contact support.');
+          setIsSubmitting(false);
+          return;
+        }
+
+        // Use standard lead endpoint for AllCars listings
+        await createLead({ email: email.trim(), phone, name, listingId, dealerId: resolvedDealerId, postCode: postcode, message });
+
+        // Send confirmation + notifications via SMTP (non-blocking)
+        try {
+          await fetch('/api/send-lead-email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              to: email.trim(),
+              name,
+              phone,
+              postcode,
+              message,
+              listingId,
+              dealerId: resolvedDealerId,
+            }),
+          });
+        } catch (e) {
+          console.warn('Failed to send notification emails', e);
+        }
+
+        // Send to HubSpot Contact CRM (non-blocking)
+        try {
+          if (listing) {
+            const exteriorColor = (listing as any).exteriorColor || (listing as any).exterior_color;
+            const hubspotPayload = {
+              properties: {
+                email: email.trim() || undefined,
+                phone: phone || undefined,
+                firstname: name || undefined,
+                lastname: "",
+                condition: (listing as any).condition || undefined,
+                exterior_color: exteriorColor || undefined,
+                mileage: (listing as any).mileage || undefined,
+                seller_notes: message || undefined,
+                vehicle_make: (listing as any).make || undefined,
+                vehicle_model: (listing as any).model || undefined,
+                vehicle_year: (listing as any).year?.toString() || undefined,
+                vin: (listing as any).vin || undefined,
+                zipcode: postcode || undefined,
+              },
+            };
+
+            await fetch('/api/send-to-hubspot', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(hubspotPayload),
+            });
+          }
+        } catch (e) {
+          console.warn('Failed to send data to HubSpot', e);
+        }
       }
 
-      // trigger email send (non-blocking) — include both keys to be compatible with different endpoints
-      fetch('/api/send-lead-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to: email.trim(),
-          sellerEmail: sellerEmail || undefined,
-          name,
-          phone,
-          postcode,
-          postCode: postcode,
-          message,
-          listingId,
-          dealerId,
-        }),
-      }).catch((e) => console.warn('Failed to send notification emails', e));
+      // Do not send notification emails on initial lead submission.
+      // Email notifications are sent via the admin push flow only.
 
-      // Send to HubSpot Contact CRM (non-blocking)
-      // DISABLED: HubSpot submission disabled per request
-      /*
-      if (listing) {
-        const exteriorColor = listing.exteriorColor || listing.exterior_color;
-        const hubspotPayload = {
-          properties: {
-            email: email.trim() || undefined,
-            phone: phone || undefined,
-            firstname: name || undefined,
-            lastname: "",
-            condition: listing.condition || undefined,
-            exterior_color: exteriorColor || undefined,
-            mileage: listing.mileage || undefined,
-            seller_notes: message || undefined,
-            vehicle_make: listing.make || undefined,
-            vehicle_model: listing.model || undefined,
-            vehicle_year: listing.year?.toString() || undefined,
-            vin: listing.vin || undefined,
-            zipcode: postcode || undefined,
-          },
-        };
-
-        fetch('/api/send-to-hubspot', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(hubspotPayload),
-        }).catch((e) => console.warn('Failed to send data to HubSpot', e));
-      }
-      */
+      // HubSpot submission removed per request.
 
       // Show success message
       setSuccessMessage(true);

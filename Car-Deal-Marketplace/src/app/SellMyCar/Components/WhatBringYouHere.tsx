@@ -317,36 +317,7 @@ const CarIntentSelector = () => {
                 console.warn('Failed to send notification emails', e);
             }
 
-            // Send to HubSpot Contact CRM (non-blocking)
-            try {
-                const hubspotPayload = {
-                    properties: {
-                        email: email || undefined,
-                        phone: phone || undefined,
-                        firstname: firstName || undefined,
-                        lastname: lastName || undefined,
-                        condition: carCondition || undefined,
-                        // Step 1 intent as the contact title (e.g. "Sell my car")
-                        title: options.find(o => o.id === selectedOption)?.label || undefined,
-                        exterior_color: exteriorColor || undefined,
-                        mileage: mileage ? parseInt(mileage) : undefined,
-                        vehicle_make: carData.make || undefined,
-                        vehicle_model: carData.model || undefined,
-                        vehicle_year: carData.year ? String(carData.year) : undefined,
-                        vin: carData.vin || undefined,
-                        zipcode: zipCode || undefined,
-                        seller_notes: generateSellerNote() || undefined,
-                    },
-                };
-
-                await fetch('/api/send-to-hubspot', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(hubspotPayload),
-                });
-            } catch (e) {
-                console.warn('Failed to send data to HubSpot', e);
-            }
+            // HubSpot submission removed per request.
 
             // Navigate to success step (Step 6)
             setShowSummary(false);

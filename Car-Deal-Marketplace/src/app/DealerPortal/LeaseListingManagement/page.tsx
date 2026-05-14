@@ -206,6 +206,11 @@ function LeaseForm({
                 disclaimer: formData.disclaimer || null,
             };
 
+            // When creating a new lease listing from the dealer portal, ensure its status is Active by default
+            if (!isEdit) {
+                payload.status = 'Active';
+            }
+
             if (isEdit && initialListing?.id) {
                 await updateLeaseListing(String(initialListing.id), payload);
                 alert("Lease listing updated");

@@ -198,7 +198,13 @@ export default function CarCardGridLease({
                 /* Modal gallery/thumb styles */
                 .lease-modal-thumb { flex: 0 0 auto; }
                 @media (max-width: 640px) {
-                    .lease-modal { border-top-left-radius: 1rem; border-top-right-radius: 1rem; border-bottom-left-radius: 0; border-bottom-right-radius: 0; width: 100vw; max-width: 100vw; margin: 0; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+                    .lease-modal {
+                        border-radius: 1rem;
+                        width: calc(100% - 32px);
+                        max-width: calc(100% - 32px);
+                        margin: 0 16px;
+                        padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+                    }
                 }
             `}</style>
 
@@ -220,7 +226,10 @@ export default function CarCardGridLease({
                     const displayPhone = FAKE_DEALER_DISPLAY;
 
                     return (
-                        <div key={car.id} className="group cursor-pointer w-full" role="link" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') { setSelectedListingId(car.id); setShowPopup(true); } }}>
+                        <div key={car.id} className="group cursor-pointer w-full" role="link" tabIndex={0}
+                            onClick={() => { setSelectedListingId(car.id); setShowPopup(true); }}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { setSelectedListingId(car.id); setShowPopup(true); } }}
+                        >
                             <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col h-full">
                                 <div className="relative mt-0 px-2 w-full car-card-image">
                                     <Image src={image} alt={`${car.make} ${car.model}`} fill className="object-cover" />
@@ -254,7 +263,13 @@ export default function CarCardGridLease({
                                     <div className="mt-4 flex w-full gap-2">
                                         <button
                                             type="button"
-                                            onClick={(e) => { e.stopPropagation(); setSelectedListingId(car.id); setShowPopup(true); }}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                try {
+                                                    sessionStorage.setItem('checkoutListing', JSON.stringify(car));
+                                                } catch (err) { }
+                                                router.push('/LeaseDeals/Checkout');
+                                            }}
                                             className="w-full bg-[#7800B0] text-white py-2 px-2 rounded-full text-xs font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors"
                                         >
                                             Buy Now
@@ -324,26 +339,52 @@ export default function CarCardGridLease({
                                 <div className="flex items-start justify-between gap-4">
                                     <div>
                                         <div className="text-2xl font-extrabold text-[#7800B0]">{selectedListing.monthlyPayment ? ('$' + new Intl.NumberFormat('en-US').format(Math.round(selectedListing.monthlyPayment))) : (selectedListing.price ? ('$' + new Intl.NumberFormat('en-US').format(selectedListing.price)) : '')}</div>
-                                        <div className="text-sm text-gray-600 mt-1">per month</div>
+                                        <div className="text-sm text-gray-800 mt-1">per month</div>
                                     </div>
                                 </div>
 
-                                <div className="mt-4 grid grid-cols-2 gap-3 text-sm text-gray-700">
+                                <div className="mt-3 text-sm text-gray-700">
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <div className="text-gray-600">Make</div>
+                                            <div className="font-medium text-black">{selectedListing.make ?? '-'}</div>
+                                        </div>
+                                        <div>
+                                            <div className="text-gray-600">Model</div>
+                                            <div className="font-medium text-black">{selectedListing.model ?? '-'}</div>
+                                        </div>
+                                        <div>
+                                            <div className="text-gray-600">Year</div>
+                                            <div className="font-medium text-black">{selectedListing.year ?? '-'}</div>
+                                        </div>
+                                        <div>
+                                            <div className="text-gray-600">Trim</div>
+                                            <div className="font-medium text-black">{selectedListing.trim ?? '-'}</div>
+                                        </div>
+                                    </div>
+
+                                    <div className="mt-3">
+                                        <div className="text-gray-600">Description</div>
+                                        <div className="font-medium text-black whitespace-pre-wrap">{selectedListing.description ?? '-'}</div>
+                                    </div>
+                                </div>
+
+                                <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:text-md text-gray-700">
                                     <div>
-                                        <div className="text-gray-500">Due at signing</div>
-                                        <div className="font-medium">{selectedListing.dueAtSigning ? ('$' + new Intl.NumberFormat('en-US').format(selectedListing.dueAtSigning)) : '-'}</div>
+                                        <div className="text-gray-600">Due at signing</div>
+                                        <div className="font-medium text-black">{selectedListing.dueAtSigning ? ('$' + new Intl.NumberFormat('en-US').format(selectedListing.dueAtSigning)) : '-'}</div>
                                     </div>
                                     <div>
-                                        <div className="text-gray-500">Lease term</div>
-                                        <div className="font-medium">{selectedListing.leaseTermMonths ?? '-'} months</div>
+                                        <div className="text-gray-600">Lease term</div>
+                                        <div className="font-medium text-black">{selectedListing.leaseTermMonths ?? '-'} months</div>
                                     </div>
                                     <div>
-                                        <div className="text-gray-500">Mileage/year</div>
-                                        <div className="font-medium">{selectedListing.mileagePerYear ?? '-'}</div>
+                                        <div className="text-gray-600">Mileage/year</div>
+                                        <div className="font-medium text-black">{selectedListing.mileagePerYear ?? '-'}</div>
                                     </div>
                                     <div>
-                                        <div className="text-gray-500">Availability</div>
-                                        <div className="font-medium">{selectedAvailability}</div>
+                                        <div className="text-gray-600">Availability</div>
+                                        <div className="font-medium text-black">{selectedAvailability}</div>
                                     </div>
                                 </div>
 

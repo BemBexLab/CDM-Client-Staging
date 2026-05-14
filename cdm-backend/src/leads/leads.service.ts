@@ -133,8 +133,8 @@ export class LeadsService {
     try {
       return await this.prisma.leaseLead.findMany({
         include: {
-          dealer: { select: { id: true, name: true, email: true, profilePicture: true } },
-          broker: { select: { id: true, name: true, email: true } },
+          dealer: { select: { id: true, name: true, email: true, leadEmail: true, profilePicture: true } },
+          broker: { select: { id: true, name: true, email: true, leadEmail: true } },
           leaseListing: { select: { id: true, make: true, model: true, year: true, monthlyPayment: true } },
         },
         orderBy: { createdAt: 'desc' },
@@ -182,6 +182,35 @@ export class LeadsService {
     const allowed = ['New', 'Contacted', 'Paid', 'Open', 'Closed'];
     if (!allowed.includes(status)) throw new BadRequestException('Invalid status');
     try {
+      // Load existing lead to check current status and leaseListingId
+      const existingLead = await this.prisma.leaseLead.findUnique({ where: { id: leadId } });
+      if (!existingLead) throw new NotFoundException('Lease lead not found');
+
+      // If transitioning to Closed from a non-Closed state, decrement dealsAvailable on the lease listing
+      if (status === 'Closed' && existingLead.status !== 'Closed') {
+        const leaseListingId = existingLead.leaseListingId;
+        if (leaseListingId) {
+          const leaseListing = await this.prisma.leaseListing.findUnique({ where: { id: leaseListingId } });
+          if (leaseListing) {
+            // Parse current dealsAvailable (stored as string in schema) to int
+            let current = 0;
+            if (typeof (leaseListing as any).dealsAvailable === 'string' && (leaseListing as any).dealsAvailable !== '') {
+              current = parseInt((leaseListing as any).dealsAvailable, 10);
+              if (isNaN(current)) current = 0;
+            }
+            const newVal = Math.max(0, current - 1);
+
+            // Update both lead status and listing availability in a transaction
+            const [updatedLead] = await this.prisma.$transaction([
+              this.prisma.leaseLead.update({ where: { id: leadId }, data: { status } as any }),
+              this.prisma.leaseListing.update({ where: { id: leaseListingId }, data: { dealsAvailable: String(newVal) } as any }),
+            ]);
+            return updatedLead;
+          }
+        }
+      }
+
+      // Fallback: just update the lead status
       const updated = await this.prisma.leaseLead.update({ where: { id: leadId }, data: { status } as any });
       return updated;
     } catch (error) {

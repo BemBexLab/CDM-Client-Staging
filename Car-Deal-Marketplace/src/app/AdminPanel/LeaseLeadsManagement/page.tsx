@@ -187,55 +187,57 @@ export default function LeaseLeadsManagement() {
                     ) : (
                         <div>
                             <div className="hidden md:block overflow-x-auto min-w-0">
-                                <table className="w-full table-fixed">
-                                    <thead className="bg-[#EFF4FA]">
-                                        <tr>
-                                            <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Name</th>
-                                            <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Email</th>
-                                            <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Phone</th>
-                                            <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Lease Listing</th>
-                                            <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Dealer</th>
-                                            <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Date</th>
-                                            <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Status</th>
-                                            <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Actions</th>
-                                        </tr>
-                                    </thead>
-
-                                    <tbody className="bg-[#F8F8F8] divide-y divide-gray-200">
-                                        {filteredLeads.map((lead) => (
-                                            <tr key={lead.id} className="hover:bg-gray-50">
-                                                <td className="px-4 py-2 align-top text-sm text-gray-900 break-words max-w-[12rem]">{lead.name}</td>
-                                                <td className="px-4 py-2 align-top text-sm text-gray-500 break-words max-w-[14rem]">{lead.email}</td>
-                                                <td className="px-4 py-2 align-top text-sm text-gray-500 break-words max-w-[8rem]">{lead.phone}</td>
-                                                <td className="px-4 py-2 align-top text-sm text-gray-500 break-words max-w-[16rem]">{lead.leaseListing ? `${lead.leaseListing.year ?? ''} ${lead.leaseListing.make ?? ''} ${lead.leaseListing.model ?? ''}` : '—'}</td>
-                                                <td className="px-4 py-2 align-top text-sm text-gray-500 break-words max-w-[12rem]">{lead.dealer?.name ?? lead.dealerId ?? '—'}</td>
-                                                <td className="px-4 py-2 align-top text-sm text-gray-500 w-36">{(() => { const { date, time } = formatDateParts(lead.createdAt); return <div className="flex flex-col"><span className="text-sm text-gray-900">{date}</span><span className="text-xs text-gray-500 mt-1">{time}</span></div>; })()}</td>
-                                                <td className="px-4 py-2 align-top text-sm text-gray-500">
-                                                    <select value={lead.status || 'New'} onChange={(e) => handleStatusChange(lead.id, e.target.value)} className="p-2 border rounded">
-                                                        <option>New</option>
-                                                        <option>Contacted</option>
-                                                        <option>Paid</option>
-                                                        <option>Open</option>
-                                                        <option>Closed</option>
-                                                    </select>
-                                                </td>
-                                                <td className="px-4 py-2 align-top text-sm text-gray-500">
-                                                    <div className="flex items-center space-x-2">
-                                                        <button onClick={() => setSelectedLead(lead)} className="p-1" title="View details"><MdInfo className="w-6 h-6 text-[#444444] hover:text-[#7800B0]" /></button>
-                                                        <button onClick={() => handlePush(lead)} disabled={pushingIds.includes(lead.id)} className={`px-3 py-1 text-xs rounded bg-[#7800B0] text-white hover:bg-white border-2 border-[#7800B0] hover:text-[#7800B0] ${pushingIds.includes(lead.id) ? 'opacity-50 cursor-not-allowed' : ''}`}>{pushingIds.includes(lead.id) ? 'Pushing…' : 'Push'}</button>
-                                                        <button onClick={() => handleDelete(lead.id)} disabled={deletingIds.includes(lead.id)} className={`p-1 ${deletingIds.includes(lead.id) ? 'opacity-50 cursor-not-allowed' : ''}`}><RiDeleteBin6Fill className="w-6 h-6 text-[#444444] hover:text-red-600" /></button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-
-                                        {filteredLeads.length === 0 && (
+                                <div className="rounded-lg overflow-hidden">
+                                    <table className="w-full table-auto">
+                                        <thead className="bg-[#EFF4FA]">
                                             <tr>
-                                                <td colSpan={8} className="px-4 py-2 text-center text-sm text-gray-500">No lease leads found.</td>
+                                                <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Name</th>
+                                                <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Email</th>
+                                                <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Phone</th>
+                                                <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Lease Listing</th>
+                                                <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Dealer/Broker</th>
+                                                <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Date</th>
+                                                <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Status</th>
+                                                <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Actions</th>
                                             </tr>
-                                        )}
-                                    </tbody>
-                                </table>
+                                        </thead>
+
+                                        <tbody className="bg-[#F8F8F8] divide-y divide-gray-200">
+                                            {filteredLeads.map((lead) => (
+                                                <tr key={lead.id} className="hover:bg-gray-50">
+                                                    <td className="px-4 py-2 align-top text-sm text-gray-900 break-words max-w-[12rem] whitespace-normal">{lead.name}</td>
+                                                    <td className="px-4 py-2 align-top text-sm text-gray-500 break-words max-w-[14rem] whitespace-normal">{lead.email}</td>
+                                                    <td className="px-4 py-2 align-top text-sm text-gray-500 break-words max-w-[8rem] whitespace-normal">{lead.phone}</td>
+                                                    <td className="px-4 py-2 align-top text-sm text-gray-500 break-words max-w-[16rem] whitespace-normal">{lead.leaseListing ? `${lead.leaseListing.year ?? ''} ${lead.leaseListing.make ?? ''} ${lead.leaseListing.model ?? ''}` : '—'}</td>
+                                                    <td className="px-4 py-2 align-top text-sm text-gray-500 break-words max-w-[12rem] whitespace-normal">{lead.dealer?.name ?? lead.broker?.name ?? lead.dealerId ?? lead.brokerId ?? '—'}</td>
+                                                    <td className="px-4 py-2 align-top text-sm text-gray-500 w-36 whitespace-normal">{(() => { const { date, time } = formatDateParts(lead.createdAt); return <div className="flex flex-col"><span className="text-sm text-gray-900">{date}</span><span className="text-xs text-gray-500 mt-1">{time}</span></div>; })()}</td>
+                                                    <td className="px-4 py-2 align-top text-sm text-gray-500">
+                                                        <select value={lead.status || 'New'} onChange={(e) => handleStatusChange(lead.id, e.target.value)} className="p-2 border rounded">
+                                                            <option>New</option>
+                                                            <option>Contacted</option>
+                                                            <option>Paid</option>
+                                                            <option>Open</option>
+                                                            <option>Closed</option>
+                                                        </select>
+                                                    </td>
+                                                    <td className="px-4 py-2 align-top text-sm text-gray-500">
+                                                        <div className="flex items-center space-x-2">
+                                                            <button onClick={() => setSelectedLead(lead)} className="p-1" title="View details"><MdInfo className="w-6 h-6 text-[#444444] hover:text-[#7800B0]" /></button>
+                                                            <button onClick={() => handlePush(lead)} disabled={pushingIds.includes(lead.id)} className={`px-3 py-1 text-xs rounded bg-[#7800B0] text-white hover:bg-white border-2 border-[#7800B0] hover:text-[#7800B0] ${pushingIds.includes(lead.id) ? 'opacity-50 cursor-not-allowed' : ''}`}>{pushingIds.includes(lead.id) ? 'Pushing…' : 'Push'}</button>
+                                                            <button onClick={() => handleDelete(lead.id)} disabled={deletingIds.includes(lead.id)} className={`p-1 ${deletingIds.includes(lead.id) ? 'opacity-50 cursor-not-allowed' : ''}`}><RiDeleteBin6Fill className="w-6 h-6 text-[#444444] hover:text-red-600" /></button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ))}
+
+                                            {filteredLeads.length === 0 && (
+                                                <tr>
+                                                    <td colSpan={8} className="px-4 py-2 text-center text-sm text-gray-500">No lease leads found.</td>
+                                                </tr>
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
 
                             <div className="block md:hidden space-y-3">
@@ -249,7 +251,7 @@ export default function LeaseLeadsManagement() {
                                             </div>
                                             <div className="text-right text-xs text-gray-500">
                                                 {(() => { const { date, time } = formatDateParts(lead.createdAt); return (<div><div className="text-sm text-gray-900">{date}</div><div className="text-xs text-gray-500">{time}</div></div>); })()}
-                                                <div className="mt-2 text-sm text-gray-700">{lead.dealer?.name ?? lead.dealerId ?? '—'}</div>
+                                                <div className="mt-2 text-sm text-gray-700">{lead.dealer?.name ?? lead.broker?.name ?? lead.dealerId ?? lead.brokerId ?? '—'}</div>
                                                 <div className="mt-2">
                                                     <div className="flex items-center justify-end space-x-3">
                                                         <button onClick={() => setSelectedLead(lead)} className="text-xs text-[#444444] hover:text-[#7800B0]">View</button>
@@ -283,7 +285,7 @@ export default function LeaseLeadsManagement() {
                             <div><div className="text-xs text-[#8F9BB3]">Email</div><div className="font-semibold text-gray-900">{selectedLead.email}</div></div>
                             <div><div className="text-xs text-[#8F9BB3]">Phone</div><div className="font-semibold text-gray-900">{selectedLead.phone ?? '—'}</div></div>
                             <div><div className="text-xs text-[#8F9BB3]">Address</div><div className="font-semibold text-gray-900">{selectedLead.address ?? '—'}</div></div>
-                            <div><div className="text-xs text-[#8F9BB3]">Dealer</div><div className="font-semibold text-gray-900">{selectedLead.dealer?.name ?? selectedLead.dealerId ?? '—'}</div></div>
+                            <div><div className="text-xs text-[#8F9BB3]">Dealer</div><div className="font-semibold text-gray-900">{selectedLead.dealer?.name ?? selectedLead.broker?.name ?? selectedLead.dealerId ?? selectedLead.brokerId ?? '—'}</div></div>
                             <div><div className="text-xs text-[#8F9BB3]">Lease Listing</div><div className="font-semibold text-gray-900">{selectedLead.leaseListing ? `${selectedLead.leaseListing.year ?? ''} ${selectedLead.leaseListing.make ?? ''} ${selectedLead.leaseListing.model ?? ''}` : '—'}</div></div>
                             <div><div className="text-xs text-[#8F9BB3]">Message</div><div className="font-semibold text-gray-900">{selectedLead.message ?? '—'}</div></div>
                             <div><div className="text-xs text-[#8F9BB3]">Status</div><div className="font-semibold text-gray-900">{selectedLead.status}</div></div>

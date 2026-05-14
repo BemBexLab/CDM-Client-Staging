@@ -8,17 +8,29 @@ export async function POST(req: Request) {
 
         if (!lead) return NextResponse.json({ ok: false, error: 'Missing lead payload' }, { status: 400 });
 
-        // Try to determine recipients from the listing -> broker/dealer relationships
+        // Determine recipients prioritizing configured leadEmail (dealer/broker profile)
         const listing = lead.leaseListing || lead.listing || null;
 
-        const recipients: string[] = [];
-        if (listing?.broker?.email) recipients.push(listing.broker.email);
-        if (listing?.dealer?.email) recipients.push(listing.dealer.email);
+        const recipientSet = new Set<string>();
 
-        // Fallback to direct lead associations
+        // Prefer top-level dealer/broker profile leadEmail (admin list should include these)
+        if (lead.dealer?.leadEmail) recipientSet.add(lead.dealer.leadEmail);
+        else if (lead.dealer?.email) recipientSet.add(lead.dealer.email);
+
+        if (lead.broker?.leadEmail) recipientSet.add(lead.broker.leadEmail);
+        else if (lead.broker?.email) recipientSet.add(lead.broker.email);
+
+        // Also consider nested listing relations if present
+        if (listing?.dealer?.leadEmail) recipientSet.add(listing.dealer.leadEmail);
+        else if (listing?.dealer?.email) recipientSet.add(listing.dealer.email);
+
+        if (listing?.broker?.leadEmail) recipientSet.add(listing.broker.leadEmail);
+        else if (listing?.broker?.email) recipientSet.add(listing.broker.email);
+
+        const recipients = Array.from(recipientSet).filter(Boolean);
+
         if (recipients.length === 0) {
-            if (lead.broker?.email) recipients.push(lead.broker.email);
-            if (lead.dealer?.email) recipients.push(lead.dealer.email);
+            return NextResponse.json({ ok: false, error: 'No recipient email found for this lead/listing' }, { status: 400 });
         }
 
         if (recipients.length === 0) {

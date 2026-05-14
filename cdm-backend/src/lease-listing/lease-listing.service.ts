@@ -25,6 +25,8 @@ export class LeaseListingService {
                     description: dto.description,
                     photos: dto.photos || [],
                     disclaimer: dto.disclaimer,
+                    // Dealer-created listings should be active immediately (no admin approval required)
+                    status: 'Active',
                 },
             });
 
