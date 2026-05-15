@@ -731,9 +731,6 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                                 Filter
                             </button>
                         </div>
-                        <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-1 md:mb-2">
-                            Lease listings
-                        </h1>
                         {/* <div className="flex flex-wrap items-center gap-2 text-gray-600 text-sm md:text-base">
                             <span>
                                 {paginationData ? (
@@ -816,7 +813,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                                         <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                                     </div>
                                 </div>
-                                <div className="mb-4">
+                                {/* <div className="mb-4">
                                     <label className="block text-sm font-medium text-black mb-2">Model</label>
                                     <div className="relative">
                                         <select value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)} className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500">
@@ -825,12 +822,11 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                                         </select>
                                         <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                                     </div>
-                                </div>
+                                </div> */}
                                 <button onClick={() => { handleSearch(); closeFilterPanel(); }} className="w-full bg-[#7800B0] text-white py-3 rounded-3xl font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors mb-6">Search</button>
                                 <div className="space-y-4">
-                                    <PriceAndPayment value={priceRange} onChange={setPriceRange} onApply={() => closeFilterPanel()} />
-                                    <Years minYear={yearRange.min} maxYear={yearRange.max} onChange={setYearRange} onApply={() => closeFilterPanel()} />
-                                    <Make value={makes} onChange={setMakes} conditions={conditions} availableOptions={availableMakesOptions} onApply={() => closeFilterPanel()} />
+                                    <PriceAndPayment value={priceRange} onChange={setPriceRange} onApply={() => closeFilterPanel()} title="Monthly Payment" />
+                                    {/* <Make value={makes} onChange={setMakes} conditions={conditions} availableOptions={availableMakesOptions} onApply={() => closeFilterPanel()} /> */}
                                 </div>
 
                             </div>
@@ -889,39 +885,17 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                                     </div>
                                 </div>
 
-                                <div>
-                                    <label className="block text-sm font-medium text-black mb-2">
-                                        Model
-                                    </label>
-                                    <div className="relative">
-                                        <select
-                                            value={selectedModel}
-                                            onChange={(e) => {
-                                                const v = e.target.value;
-                                                setSelectedModel(v);
-                                            }}
-                                            className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
-                                        >
-                                            <option>All Models</option>
-                                            {availableModels.map((m) => (
-                                                <option key={m} value={m}>
-                                                    {m}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                                    </div>
-                                </div>
+                                
 
                                 {/* <LocationFilter initialZip={appliedZip ?? undefined} initialRadius={appliedRadius ?? undefined} onApply={(zip, radius) => { handleLocationApply(zip, radius); closeFilterPanel(); }} onCancel={handleLocationCancel} /> */}
-                                <PriceAndPayment value={priceRange} onChange={setPriceRange} onApply={() => closeFilterPanel()} />
+                                <PriceAndPayment value={priceRange} onChange={setPriceRange} onApply={() => closeFilterPanel()} title="Monthly Payment" />
                                 {/* <Mileage value={mileageRange} onChange={setMileageRange} onApply={() => closeFilterPanel()} /> */}
-                                <Years
+                                {/* <Years
                                     minYear={yearRange.min}
                                     maxYear={yearRange.max}
                                     onChange={setYearRange}
                                     onApply={() => closeFilterPanel()}
-                                />
+                                /> */}
                                 <Make value={makes} onChange={setMakes} conditions={conditions} availableOptions={availableMakesOptions} onApply={() => closeFilterPanel()} />
                                 {/* <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} conditions={conditions} onApply={() => closeFilterPanel()} />
                                 <Engine value={engines} onChange={setEngines} conditions={conditions} onApply={() => closeFilterPanel()} /> */}

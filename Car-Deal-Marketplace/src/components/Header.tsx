@@ -30,10 +30,10 @@ const navLinks = {
     // { name: "Finance", href: "/Finance" },
     // { name: "Vehicle Description", href: "/CarDealArchive" },
     // { name: "PNL Deals", href: "/PNL" },
-    { name: "About Us", href: "/AboutUs" },
+    // { name: "About Us", href: "/AboutUs" },
     // { name: "Demo Vehicles", href: "/DemoCars" },
     { name: "Lease Deals", href: "/LeaseDeals" },
-    { name: "Contact Us", href: "/contact-us" },
+    // { name: "Contact Us", href: "/contact-us" },
   ],
   services: [
     // { name: "All Cars", href: "/AllCars" },
@@ -504,7 +504,7 @@ export default function Header() {
 
         {/* Desktop Navigation */}
         <div className="hidden lg:flex items-center justify-center gap-1 md:gap-2 lg:gap-2 xl:gap-4 2xl:gap-10 flex-1">
-          <ul className="flex items-center gap-3 md:gap-4 lg:gap-4 xl:gap-5 text-[#282828] text-[11px] md:text-[12px] lg:text-[11.5px] xl:text-[13px] 2xl:text-[16px] font-normal font-helvetica-now">
+          <ul className="flex items-center gap-3 md:gap-4 lg:gap-4 xl:gap-5 text-[#282828] text-[12px] md:text-[14px] lg:text-[18px] xl:text-[18px] 2xl:text-[24px] font-normal font-helvetica-now">
             {/* Buy Dropdown (clickable label navigates to /AllCars) */}
             <li className="relative group cursor-pointer z-30">
               <div className="flex items-center gap-1">
@@ -518,7 +518,7 @@ export default function Header() {
               <ul className="absolute left-0 top-full mt-2 w-44 lg:w-48 2xl:w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200">
                 {navLinks.buy.map((link, idx) => (
                   <Link href={link.href} key={idx}>
-                    <li className="px-3 py-2 hover:bg-[#EFE3F5] cursor-pointer text-[10px] lg:text-[11px] 2xl:text-[13px]">
+                    <li className="px-3 py-2 hover:bg-[#EFE3F5] cursor-pointer text-[11px] lg:text-[12px] 2xl:text-[14px]">
                       {link.name}
                     </li>
                   </Link>
@@ -533,7 +533,7 @@ export default function Header() {
                 {navLinks.sell.map((link, idx) => (
                   // Wrap the entire <li> with <Link>
                   <Link href={link.href} key={idx}>
-                    <li className="px-3 py-2 hover:bg-[#EFE3F5] cursor-pointer text-[10px] lg:text-[11px] 2xl:text-[13px]">
+                    <li className="px-3 py-2 hover:bg-[#EFE3F5] cursor-pointer text-[11px] lg:text-[12px] 2xl:text-[14px]">
                       {link.name}
                     </li>
                   </Link>
@@ -542,39 +542,27 @@ export default function Header() {
 
             </li>
 
-            {/* Non-dropdown Links (insert Services after About Us) */}
-            {navLinks.otherLinks.map((link, idx) => {
-              // When we encounter "About Us" insert the Services dropdown immediately after it
-              if (link.name === 'About Us') {
-                return (
-                  <Fragment key={`${idx}-aboutus-services`}>
-                    <li className="cursor-pointer hover:text-[#7800B0] transition">
-                      <Link href={link.href}>{link.name}</Link>
-                    </li>
+            {/* Non-dropdown Links */}
+            {navLinks.otherLinks.map((link, idx) => (
+              <li key={idx} className="cursor-pointer hover:text-[#7800B0] transition">
+                <Link href={link.href}>{link.name}</Link>
+              </li>
+            ))}
 
-                    <li className="relative group cursor-pointer z-30">
-                      <div className="flex items-center gap-1">
-                        <div className="hover:text-[#7800B0] transition font-medium">Services</div>
-                        <span className="text-[#282828]"><RiArrowDropDownLine size={30} /></span>
-                      </div>
-                      <ul className="absolute left-0 top-full mt-2 w-44 lg:w-48 2xl:w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200">
-                        {navLinks.services.map((s, sIdx) => (
-                          <Link href={s.href} key={sIdx}>
-                            <li className="px-3 py-2 hover:bg-[#EFE3F5] rounded-xl cursor-pointer text-[10px] lg:text-[11px] 2xl:text-[13px]">{s.name}</li>
-                          </Link>
-                        ))}
-                      </ul>
-                    </li>
-                  </Fragment>
-                );
-              }
-
-              return (
-                <li key={idx} className="cursor-pointer hover:text-[#7800B0] transition">
-                  <Link href={link.href}>{link.name}</Link>
-                </li>
-              );
-            })}
+            {/* Services Dropdown */}
+            <li className="relative group cursor-pointer z-30">
+              <div className="flex items-center gap-1">
+                <div className="hover:text-[#7800B0] transition font-medium">Services</div>
+                <span className="text-[#282828]"><RiArrowDropDownLine size={30} /></span>
+              </div>
+              <ul className="absolute left-0 top-full mt-2 w-44 lg:w-48 2xl:w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200">
+                {navLinks.services.map((s, sIdx) => (
+                  <Link href={s.href} key={sIdx}>
+                    <li className="px-3 py-2 hover:bg-[#EFE3F5] rounded-xl cursor-pointer text-[11px] lg:text-[12px] 2xl:text-[14px]">{s.name}</li>
+                  </Link>
+                ))}
+              </ul>
+            </li>
 
 
 
@@ -903,40 +891,29 @@ export default function Header() {
                 </details>
               </li>
             ))}
-            {/* Non-dropdown Links (insert Services after Demo Vehicles for mobile) */}
-            {navLinks.otherLinks.map((link, idx) => {
-              if (link.name === 'About Us') {
-                return (
-                  <>
-                    <li key={`${idx}-link`} className="cursor-pointer hover:text-[#7800B0] transition">
-                      <Link href={link.href} onClick={closeMenu}>{link.name}</Link>
-                    </li>
+            {/* Non-dropdown Links */}
+            {navLinks.otherLinks.map((link, idx) => (
+              <li key={idx} className="cursor-pointer hover:text-[#7800B0] transition">
+                <Link href={link.href} onClick={closeMenu}>{link.name}</Link>
+              </li>
+            ))}
 
-                    <li key={`${idx}-services`}>
-                      <details>
-                        <summary className="hover:text-[#7800B0] cursor-pointer flex items-center justify-between">
-                          <span>Services</span>
-                          <RiArrowDropDownLine className="ml-1 text-4xl dropdown-icon" />
-                        </summary>
-                        <ul className="ml-4 mt-2">
-                          {navLinks.services.map((s, sIdx) => (
-                            <li key={sIdx} className="py-1 hover:text-[#7800B0] cursor-pointer">
-                              <Link href={s.href} onClick={closeMenu}>{s.name}</Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </details>
+            {/* Services Dropdown - Mobile */}
+            <li>
+              <details>
+                <summary className="hover:text-[#7800B0] cursor-pointer flex items-center justify-between">
+                  <span>Services</span>
+                  <RiArrowDropDownLine className="ml-1 text-4xl dropdown-icon" />
+                </summary>
+                <ul className="ml-4 mt-2">
+                  {navLinks.services.map((s, sIdx) => (
+                    <li key={sIdx} className="py-1 hover:text-[#7800B0] cursor-pointer">
+                      <Link href={s.href} onClick={closeMenu}>{s.name}</Link>
                     </li>
-                  </>
-                );
-              }
-
-              return (
-                <li key={idx} className="cursor-pointer hover:text-[#7800B0] transition">
-                  <Link href={link.href} onClick={closeMenu}>{link.name}</Link>
-                </li>
-              );
-            })}
+                  ))}
+                </ul>
+              </details>
+            </li>
 
 
           </ul>

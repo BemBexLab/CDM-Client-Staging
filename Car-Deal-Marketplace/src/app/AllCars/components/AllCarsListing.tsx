@@ -789,7 +789,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
         {/* Expandable Sections */}
         <div className="space-y-4">
           <LocationFilter initialZip={appliedZip ?? undefined} initialRadius={appliedRadius ?? undefined} onApply={handleLocationApply} onCancel={handleLocationCancel} />
-          <PriceAndPayment value={priceRange} onChange={setPriceRange} />
+          <PriceAndPayment value={priceRange} onChange={setPriceRange} title="Price" />
           <Mileage value={mileageRange} onChange={setMileageRange} />
           <Years
             minYear={yearRange.min}
@@ -1013,7 +1013,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
               {/* Expandable Filter Sections */}
               <LocationFilter initialZip={appliedZip ?? undefined} initialRadius={appliedRadius ?? undefined} onApply={(zip, radius) => { handleLocationApply(zip, radius); closeFilterPanel(); }} onCancel={handleLocationCancel} />
-              <PriceAndPayment value={priceRange} onChange={setPriceRange} onApply={() => closeFilterPanel()} />
+              <PriceAndPayment value={priceRange} onChange={setPriceRange} onApply={() => closeFilterPanel()} title="Price" />
               <Mileage value={mileageRange} onChange={setMileageRange} onApply={() => closeFilterPanel()} />
               <Years
                 minYear={yearRange.min}

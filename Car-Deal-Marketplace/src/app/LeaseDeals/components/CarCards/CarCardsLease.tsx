@@ -43,6 +43,8 @@ export default function CarCardGridLease({
     const [showLeadForm, setShowLeadForm] = useState(false);
     const [modalImageIndex, setModalImageIndex] = useState(0);
     const modalRef = useRef<HTMLDivElement | null>(null);
+    const [touchStartX, setTouchStartX] = useState<number | null>(null);
+    const [touchEndX, setTouchEndX] = useState<number | null>(null);
     const router = useRouter();
     const { user } = useAuth();
     const FAKE_DEALER_DISPLAY = '(833) 726-1126';
@@ -142,6 +144,27 @@ export default function CarCardGridLease({
         }
     }, [showPopup, showLeadForm, selectedListingId]);
 
+    const prevImage = () => {
+        if (!galleryImages || galleryImages.length === 0) return;
+        setModalImageIndex((i) => (i <= 0 ? galleryImages.length - 1 : i - 1));
+    };
+
+    const nextImage = () => {
+        if (!galleryImages || galleryImages.length === 0) return;
+        setModalImageIndex((i) => (i >= galleryImages.length - 1 ? 0 : i + 1));
+    };
+
+    const handleTouchStart = (e: React.TouchEvent) => { setTouchEndX(null); setTouchStartX(e.targetTouches[0].clientX); };
+    const handleTouchMove = (e: React.TouchEvent) => { setTouchEndX(e.targetTouches[0].clientX); };
+    const handleTouchEnd = () => {
+        if (touchStartX === null || touchEndX === null) return;
+        const delta = touchStartX - touchEndX;
+        const THRESHOLD = 40;
+        if (delta > THRESHOLD) nextImage();
+        else if (delta < -THRESHOLD) prevImage();
+        setTouchStartX(null); setTouchEndX(null);
+    };
+
     if (loading) return <CarCardGridSkeleton count={12} />;
     if (error) return <div className="p-6 text-red-500">{error}</div>;
     if (!carListings || carListings.length === 0) return <div className="p-6 text-gray-500">No listings available.</div>;
@@ -233,9 +256,9 @@ export default function CarCardGridLease({
                             <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden group-hover:shadow-lg flex flex-col h-full">
                                 <div className="relative mt-0 px-2 w-full car-card-image">
                                     <Image src={image} alt={`${car.make} ${car.model}`} fill className="object-cover" />
-                                    <div className="absolute left-3 top-3 bg-white/90 text-xs text-gray-600 px-3 py-1 rounded-full flex items-center gap-1">
+                                    {/* <div className="absolute left-3 top-3 bg-white/90 text-xs text-gray-600 px-3 py-1 rounded-full flex items-center gap-1">
                                         {availCount > 0 ? `${availCount} Available` : 'No deals available'}
-                                    </div>
+                                    </div> */}
                                 </div>
 
                                 <div className="p-4 flex flex-col grow justify-between">
@@ -272,7 +295,7 @@ export default function CarCardGridLease({
                                             }}
                                             className="w-full cursor-pointer bg-[#7800B0] text-white py-2 px-2 rounded-full text-xs font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors"
                                         >
-                                            Buy Now
+                                            Reserve Now
                                         </button>
 
                                         <button
@@ -286,9 +309,9 @@ export default function CarCardGridLease({
                                 </div>
 
                                 <div className="px-4 py-3 bg-[#F7EBFF] rounded-b-2xl flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2 text-sm text-gray-700">
-                                        <FaPhone className="text-gray-500 h-4 w-4" />
-                                        <a href={`tel:${FAKE_DEALER_TEL}`} onClick={(e) => e.stopPropagation()} className="font-medium text-gray-800 hover:underline">{displayPhone}</a>
+                                    <div className="flex items-center gap-2 text-sm text-[#7800B0] border border-[#7800B0]  p-2 rounded-full mx-auto">
+                                        <FaPhone className=" h-4 w-4" />
+                                        <a href={`tel:${FAKE_DEALER_TEL}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:underline">Click here to call a representative</a>
                                     </div>
                                 </div>
                             </div>
@@ -328,18 +351,46 @@ export default function CarCardGridLease({
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start sm:items-center">
                             <div>
-                                <div className="w-full h-64 sm:h-96 bg-gray-50 relative rounded-lg overflow-hidden border border-gray-100 shadow-sm">
+                                <div
+                                    className="w-full h-64 sm:h-96 bg-gray-50 relative rounded-lg overflow-hidden border border-gray-100 shadow-sm"
+                                    onTouchStart={handleTouchStart}
+                                    onTouchMove={handleTouchMove}
+                                    onTouchEnd={handleTouchEnd}
+                                >
                                     <Image src={galleryImages[modalImageIndex] ?? resolveImage(selectedListing)} alt={`${selectedListing.make} ${selectedListing.model}`} fill className="object-contain" />
+
+                                    {galleryImages && galleryImages.length > 1 && (
+                                        <>
+                                            <button aria-label="Previous" onClick={prevImage} className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/90 p-2 rounded-full text-[#7800B0] shadow-md hover:bg-white">
+                                                ‹
+                                            </button>
+                                            <button aria-label="Next" onClick={nextImage} className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/90 p-2 rounded-full text-[#7800B0] shadow-md hover:bg-white">
+                                                ›
+                                            </button>
+                                        </>
+                                    )}
                                 </div>
+
+                                {galleryImages && galleryImages.length > 1 && (
+                                    <div className="mt-2 flex gap-2 overflow-x-auto">
+                                        {galleryImages.map((g: string, idx: number) => (
+                                            <button key={String(g) + idx} onClick={() => setModalImageIndex(idx)} className={`lease-modal-thumb rounded-md overflow-hidden border ${modalImageIndex === idx ? 'ring-2 ring-[#7800B0]' : 'border-gray-200'}`}>
+                                                <img src={g} alt={`thumb-${idx}`} className="w-20 h-12 object-cover" />
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
 
                             <div>
                                 <div className="flex items-start justify-between gap-4">
                                     <div>
-                                        <div className="text-2xl font-extrabold text-[#7800B0]">{selectedListing.monthlyPayment ? ('$' + new Intl.NumberFormat('en-US').format(Math.round(selectedListing.monthlyPayment))) : (selectedListing.price ? ('$' + new Intl.NumberFormat('en-US').format(selectedListing.price)) : '')}</div>
-                                        <div className="text-sm text-gray-800 mt-1">per month</div>
+                                        <div className="text-2xl font-extrabold text-[#7800B0] flex items-baseline gap-2">
+                                            <span>{selectedListing.monthlyPayment ? ('$' + new Intl.NumberFormat('en-US').format(Math.round(selectedListing.monthlyPayment))) : (selectedListing.price ? ('$' + new Intl.NumberFormat('en-US').format(selectedListing.price)) : '')}</span>
+                                            <span className="text-sm font-medium text-gray-800">/month</span>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -347,44 +398,44 @@ export default function CarCardGridLease({
                                     <div className="grid grid-cols-2 gap-3">
                                         <div>
                                             <div className="text-gray-600">Make</div>
-                                            <div className="font-medium text-black">{selectedListing.make ?? '-'}</div>
+                                            <div className="font-semibold text-black">{selectedListing.make ?? '-'}</div>
                                         </div>
                                         <div>
                                             <div className="text-gray-600">Model</div>
-                                            <div className="font-medium text-black">{selectedListing.model ?? '-'}</div>
+                                            <div className="font-semibold text-black">{selectedListing.model ?? '-'}</div>
                                         </div>
                                         <div>
                                             <div className="text-gray-600">Year</div>
-                                            <div className="font-medium text-black">{selectedListing.year ?? '-'}</div>
+                                            <div className="font-semibold text-black">{selectedListing.year ?? '-'}</div>
                                         </div>
                                         <div>
                                             <div className="text-gray-600">Trim</div>
-                                            <div className="font-medium text-black">{selectedListing.trim ?? '-'}</div>
+                                            <div className="font-semibold text-black">{selectedListing.trim ?? '-'}</div>
                                         </div>
                                     </div>
 
                                     <div className="mt-3">
                                         <div className="text-gray-600">Description</div>
-                                        <div className="font-medium text-black whitespace-pre-wrap">{selectedListing.description ?? '-'}</div>
+                                        <div className="font-semibold text-black whitespace-pre-wrap">{selectedListing.description ?? '-'}</div>
                                     </div>
                                 </div>
 
                                 <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:text-md text-gray-700">
                                     <div>
                                         <div className="text-gray-600">Due at signing</div>
-                                        <div className="font-medium text-black">{selectedListing.dueAtSigning ? ('$' + new Intl.NumberFormat('en-US').format(selectedListing.dueAtSigning)) : '-'}</div>
+                                        <div className="font-semibold text-black">{selectedListing.dueAtSigning ? ('$' + new Intl.NumberFormat('en-US').format(selectedListing.dueAtSigning)) : '-'}</div>
                                     </div>
                                     <div>
                                         <div className="text-gray-600">Lease term</div>
-                                        <div className="font-medium text-black">{selectedListing.leaseTermMonths ?? '-'} months</div>
+                                        <div className="font-semibold text-black">{selectedListing.leaseTermMonths ?? '-'} months</div>
                                     </div>
                                     <div>
                                         <div className="text-gray-600">Mileage/year</div>
-                                        <div className="font-medium text-black">{selectedListing.mileagePerYear ?? '-'}</div>
+                                        <div className="font-semibold text-black">{selectedListing.mileagePerYear ?? '-'}</div>
                                     </div>
                                     <div>
                                         <div className="text-gray-600">Availability</div>
-                                        <div className="font-medium text-black">{selectedAvailability}</div>
+                                        <div className="font-semibold text-black">{selectedAvailability}</div>
                                     </div>
                                 </div>
 

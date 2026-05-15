@@ -15,9 +15,10 @@ type Props = {
   value?: [number, number]
   onChange?: (r: [number, number]) => void
   onApply?: () => void
+  title?: string
 }
 
-export default function PriceAndPayment({ value, onChange, onApply }: Props) {
+export default function PriceAndPayment({ value, onChange, onApply, title = "Price & payment" }: Props) {
   const [open, setOpen] = useState(false)
   const [range, setRange] = useState<[number, number]>(value ?? [MIN, MAX])
   const [minInput, setMinInput] = useState<string>("")
@@ -134,7 +135,7 @@ export default function PriceAndPayment({ value, onChange, onApply }: Props) {
         onClick={() => setOpen(o => !o)}
         className="flex items-center justify-between w-full text-left"
       >
-        <span className="font-medium text-black">Price & payment</span>
+        <span className="font-medium text-black">{title}</span>
         <ChevronDownIcon
           className={`h-5 w-5 text-black transition-transform duration-200 ${open ? "rotate-180" : ""}`}
         />
