@@ -270,7 +270,7 @@ export default function CarCardGridLease({
                                                 } catch (err) { }
                                                 router.push('/LeaseDeals/Checkout');
                                             }}
-                                            className="w-full bg-[#7800B0] text-white py-2 px-2 rounded-full text-xs font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors"
+                                            className="w-full cursor-pointer bg-[#7800B0] text-white py-2 px-2 rounded-full text-xs font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors"
                                         >
                                             Buy Now
                                         </button>
@@ -278,7 +278,7 @@ export default function CarCardGridLease({
                                         <button
                                             type="button"
                                             onClick={(e) => { e.stopPropagation(); setSelectedListingId(car.id); setShowPopup(false); setShowLeadForm(true); }}
-                                            className="w-full bg-transparent text-[#7800B0] py-2 px-2 rounded-full text-xs font-medium hover:bg-[#7800B0] hover:text-white border-2 border-[#7800B0] transition-colors"
+                                            className="w-full cursor-pointer bg-transparent text-[#7800B0] py-2 px-2 rounded-full text-xs font-medium hover:bg-[#7800B0] hover:text-white border-2 border-[#7800B0] transition-colors"
                                         >
                                             Get More Information
                                         </button>
