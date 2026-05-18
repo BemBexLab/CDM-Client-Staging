@@ -10,8 +10,10 @@ export class NotificationsUserController {
 
     @Get()
     async getMyNotifications(@CurrentUser() user: any) {
+        console.log('[UserNotifications:GET] user.id=', user?.id, 'user.role=', user?.role);
         const notifs = await this.notificationsService.getNotificationsForDealer(user.id, user.role);
-        console.log(`GET /notifications for user=${user.id} -> ${Array.isArray(notifs) ? notifs.length : 0} items`);
+        console.log('[UserNotifications:GET] Queried for user:', user?.id, 'with role:', user?.role, '-> found', notifs?.length || 0, 'notifications');
+        console.log('[UserNotifications:GET] Returning:', JSON.stringify(notifs || [], null, 2).substring(0, 500));
         return notifs;
     }
 

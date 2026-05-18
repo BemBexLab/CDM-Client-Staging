@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateLeaseListingDto } from './dto/create-lease-listing.dto';
@@ -30,8 +30,11 @@ export class LeaseListingService {
                 },
             });
 
+            console.log('[LeaseListingService:create] Created lease listing:', { id: created.id, dealerId: created.dealerId, make: created.make });
+
             // Notify seller and admins
             try {
+                console.log('[LeaseListingService:create] Creating notification for seller:', created.dealerId);
                 await this.notifications.createNotification({
                     recipientId: created.dealerId,
                     type: 'lease.create',
@@ -39,11 +42,13 @@ export class LeaseListingService {
                     data: { leaseId: created.id },
                     actorId: created.dealerId,
                 });
+                console.log('[LeaseListingService:create] Seller notification created successfully');
             } catch (e) {
                 console.warn('Failed to create seller notification for lease listing', e);
             }
 
             try {
+                console.log('[LeaseListingService:create] Creating admin notification');
                 await this.notifications.createNotification({
                     recipientRole: 'ADMIN',
                     type: 'lease.create',
@@ -51,6 +56,7 @@ export class LeaseListingService {
                     data: { leaseId: created.id, dealerId: created.dealerId },
                     actorId: created.dealerId,
                 });
+                console.log('[LeaseListingService:create] Admin notification created successfully');
             } catch (e) {
                 console.warn('Failed to create admin notification for lease listing', e);
             }
@@ -64,6 +70,23 @@ export class LeaseListingService {
 
     async createForBroker(brokerId: string, dto: CreateLeaseListingDto) {
         try {
+            // Enforce the per-broker listing limit stored on the broker row
+            try {
+                const broker = await this.prisma.broker.findUnique({
+                    where: { id: brokerId },
+                    select: { brokerListingLimit: true },
+                });
+                const limit = broker?.brokerListingLimit ?? 5;
+                if (limit !== undefined && limit !== null) {
+                    const current = await this.prisma.leaseListing.count({ where: { brokerId } });
+                    if (current >= limit) {
+                        throw new BadRequestException(`Broker has reached the maximum lease listing limit of ${limit}`);
+                    }
+                }
+            } catch (e) {
+                // ignore config errors and proceed (fail-open), unless it's our BadRequestException
+                if (e instanceof BadRequestException) throw e;
+            }
             const created = await this.prisma.leaseListing.create({
                 // Cast to any because generated Prisma types may require dealerId in some
                 // client builds; creating for broker should only set brokerId.
@@ -87,11 +110,14 @@ export class LeaseListingService {
 
             // Notify broker and admins
             try {
+                // Brokers are stored in a separate table; notifications.recipientId references Dealer table.
+                // Store broker-specific notifications using recipientRole = SELLER and include brokerId in data so
+                // broker clients (which query with role BROKER mapped to SELLER) will receive them.
                 await this.notifications.createNotification({
-                    recipientId: created.brokerId,
+                    recipientRole: 'SELLER',
                     type: 'lease.create',
                     message: `Your lease listing was created: ${created.make} ${created.model}`,
-                    data: { leaseId: created.id },
+                    data: { leaseId: created.id, brokerId: created.brokerId },
                     actorId: created.brokerId,
                 });
             } catch (e) {
@@ -113,6 +139,7 @@ export class LeaseListingService {
             return created;
         } catch (error) {
             console.error('LeaseListingService.createForBroker error:', error);
+            if (error instanceof BadRequestException) throw error;
             throw new InternalServerErrorException('Failed to create lease listing for broker');
         }
     }
@@ -131,7 +158,76 @@ export class LeaseListingService {
 
     async update(id: string, dto: UpdateLeaseListingDto) {
         const data = Object.fromEntries(Object.entries(dto).filter(([, v]) => v !== undefined));
-        return this.prisma.leaseListing.update({ where: { id }, data });
+
+        // Load existing listing to detect status changes and owner info
+        const existing = await this.prisma.leaseListing.findUnique({ where: { id }, include: { dealer: true, broker: true } });
+        const prevStatus = existing?.status;
+
+        const updated = await this.prisma.leaseListing.update({ where: { id }, data, include: { dealer: true, broker: true } });
+
+        // Notify owner (dealer or broker) about the update
+        try {
+            if (updated.dealerId) {
+                await this.notifications.createNotification({
+                    recipientId: updated.dealerId,
+                    type: 'lease.update',
+                    message: `Your lease listing was updated: ${updated.year} ${updated.make} ${updated.model}`,
+                    data: { leaseId: updated.id },
+                    actorId: updated.dealerId,
+                });
+            } else if (updated.brokerId) {
+                // Brokers are stored separately; use recipientRole = SELLER and include brokerId in data
+                await this.notifications.createNotification({
+                    recipientRole: 'SELLER',
+                    type: 'lease.update',
+                    message: `Your lease listing was updated: ${updated.year} ${updated.make} ${updated.model}`,
+                    data: { leaseId: updated.id, brokerId: updated.brokerId },
+                    actorId: updated.brokerId,
+                });
+            }
+        } catch (e) {
+            console.warn('Failed to create owner lease update notification', e);
+        }
+
+        // Notify admins about the listing update
+        try {
+            await this.notifications.createNotification({
+                recipientRole: 'ADMIN',
+                type: 'lease.update',
+                message: `Lease listing updated by ${updated.dealer?.name || updated.broker?.name || updated.dealerId || updated.brokerId}: ${updated.year} ${updated.make} ${updated.model}`,
+                data: { leaseId: updated.id, dealerId: updated.dealerId, brokerId: updated.brokerId },
+                actorId: updated.dealerId || updated.brokerId || null,
+            });
+        } catch (e) {
+            console.warn('Failed to create admin lease update notification', e);
+        }
+
+        // If status changed to Active, notify owner of approval
+        if (dto && (dto as any).status && (dto as any).status === 'Active' && prevStatus !== 'Active') {
+            try {
+                if (updated.dealerId) {
+                    await this.notifications.createNotification({
+                        recipientId: updated.dealerId,
+                        type: 'lease.approved',
+                        message: `Your lease listing has been approved and is now active: ${updated.make} ${updated.model}`,
+                        data: { leaseId: updated.id },
+                        actorId: null,
+                    });
+                } else if (updated.brokerId) {
+                    await this.notifications.createNotification({
+                        recipientRole: 'SELLER',
+                        type: 'lease.approved',
+                        message: `Your lease listing has been approved and is now active: ${updated.make} ${updated.model}`,
+                        data: { leaseId: updated.id, brokerId: updated.brokerId },
+                        actorId: null,
+                    });
+                }
+            } catch (e) {
+                console.warn('Failed to create lease approval notification', e);
+            }
+        }
+
+        return updated;
     }
 
     async delete(id: string) {
@@ -215,7 +311,6 @@ export class LeaseListingService {
         });
 
         return {
-            makes: makes.map(m => ({ value: m.make, count: m._count.make })).filter(m => m.value),
             modelsByMake,
         };
     }
@@ -225,9 +320,9 @@ export class LeaseListingService {
         const user = await this.prisma.user.findUnique({ where: { id: buyerId } });
         return user?.dealer_id || null;
     }
-
     async isLinkedBuyer(userId: string, dealerId: string): Promise<boolean> {
         const user = await this.prisma.user.findUnique({ where: { id: userId } });
         return user?.dealer_id === dealerId;
     }
+
 }

@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useRef, Fragment } from "react";
 import Image from "next/image";
-import { Menu, X, User } from "lucide-react";
+import { Menu, X, User, Phone } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { RiArrowDropDownLine } from "react-icons/ri";
 import { useAuth } from "@/components/AuthProvider";
 import { signOut as supabaseSignOut } from "@/lib/auth";
@@ -117,6 +117,17 @@ export default function Header() {
     window.addEventListener("resize", measureHeader);
     return () => window.removeEventListener("resize", measureHeader);
   }, []);
+
+  // current pathname for active nav highlighting
+  const pathname = usePathname ? usePathname() : typeof window !== 'undefined' ? window.location.pathname : '/';
+  const isActive = (href: string) => {
+    if (!href) return false;
+    try {
+      return pathname === href || pathname.startsWith(href + '/') || pathname.startsWith(href);
+    } catch (e) {
+      return false;
+    }
+  };
 
   // Check for backend authentication (custom dealer login)
   useEffect(() => {
@@ -504,21 +515,21 @@ export default function Header() {
 
         {/* Desktop Navigation */}
         <div className="hidden lg:flex items-center justify-center gap-1 md:gap-2 lg:gap-2 xl:gap-4 2xl:gap-10 flex-1">
-          <ul className="flex items-center gap-3 md:gap-4 lg:gap-4 xl:gap-5 text-[#282828] text-[12px] md:text-[14px] lg:text-[18px] xl:text-[18px] 2xl:text-[24px] font-normal font-helvetica-now">
+          <ul className="flex items-center gap-3 md:gap-4 lg:gap-4 xl:gap-5 text-[#282828] text-[12px] md:text-[14px] lg:text-[18px] xl:text-[15px] 2xl:text-[20px] font-normal font-sans">
             {/* Buy Dropdown (clickable label navigates to /AllCars) */}
             <li className="relative group cursor-pointer z-30">
               <div className="flex items-center gap-1">
-                <Link href="/AllCars" className="hover:text-[#7800B0] transition font-medium">
+                <Link href="/AllCars" className={`hover:text-[#7800B0] transition ${isActive('/AllCars') ? 'text-[#7800B0]' : 'text-[#282828]'}`}>
                   Buy
                 </Link>
-                <span className="text-[#282828]">
+                <span className={`${isActive('/AllCars') ? 'text-[#7800B0]' : 'text-[#282828]'}`}>
                   <RiArrowDropDownLine size={30} />
                 </span>
               </div>
               <ul className="absolute left-0 top-full mt-2 w-44 lg:w-48 2xl:w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200">
                 {navLinks.buy.map((link, idx) => (
                   <Link href={link.href} key={idx}>
-                    <li className="px-3 py-2 hover:bg-[#EFE3F5] cursor-pointer text-[11px] lg:text-[12px] 2xl:text-[14px]">
+                    <li className={`px-3 py-2 hover:bg-[#EFE3F5] cursor-pointer text-[11px] lg:text-[12px] 2xl:text-[14px] ${isActive(link.href) ? 'text-[#7800B0] bg-[#F5E8FB]' : ''}`}>
                       {link.name}
                     </li>
                   </Link>
@@ -528,12 +539,12 @@ export default function Header() {
 
             {/* Sell Dropdown */}
             <li className="relative group cursor-pointer z-30">
-              <span className="hover:text-[#7800B0] transition flex items-center">Sell <RiArrowDropDownLine size={30} /></span>
+              <span className={`hover:text-[#7800B0] transition flex items-center ${navLinks.sell.some(l => isActive(l.href)) ? 'text-[#7800B0]' : 'text-[#282828]'}`}>Sell <RiArrowDropDownLine size={30} /></span>
               <ul className="absolute left-0 top-full mt-2 w-44 lg:w-48 2xl:w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200">
                 {navLinks.sell.map((link, idx) => (
                   // Wrap the entire <li> with <Link>
                   <Link href={link.href} key={idx}>
-                    <li className="px-3 py-2 hover:bg-[#EFE3F5] cursor-pointer text-[11px] lg:text-[12px] 2xl:text-[14px]">
+                    <li className={`px-3 py-2 hover:bg-[#EFE3F5] cursor-pointer text-[11px] lg:text-[12px] 2xl:text-[14px] ${isActive(link.href) ? 'text-[#7800B0] bg-[#F5E8FB]' : ''}`}>
                       {link.name}
                     </li>
                   </Link>
@@ -544,21 +555,21 @@ export default function Header() {
 
             {/* Non-dropdown Links */}
             {navLinks.otherLinks.map((link, idx) => (
-              <li key={idx} className="cursor-pointer hover:text-[#7800B0] transition">
-                <Link href={link.href}>{link.name}</Link>
+              <li key={idx} className="cursor-pointer transition">
+                <Link href={link.href} className={`hover:text-[#7800B0] ${isActive(link.href) ? 'text-[#7800B0]' : 'text-[#282828]'}`}>{link.name}</Link>
               </li>
             ))}
 
             {/* Services Dropdown */}
             <li className="relative group cursor-pointer z-30">
               <div className="flex items-center gap-1">
-                <div className="hover:text-[#7800B0] transition font-medium">Services</div>
-                <span className="text-[#282828]"><RiArrowDropDownLine size={30} /></span>
+                <div className={`hover:text-[#7800B0] transition ${navLinks.services.some(s => isActive(s.href)) ? 'text-[#7800B0]' : 'text-[#282828]'}`}>Services</div>
+                <span className={`${navLinks.services.some(s => isActive(s.href)) ? 'text-[#7800B0]' : 'text-[#282828]'}`}><RiArrowDropDownLine size={30} /></span>
               </div>
               <ul className="absolute left-0 top-full mt-2 w-44 lg:w-48 2xl:w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200">
                 {navLinks.services.map((s, sIdx) => (
                   <Link href={s.href} key={sIdx}>
-                    <li className="px-3 py-2 hover:bg-[#EFE3F5] rounded-xl cursor-pointer text-[11px] lg:text-[12px] 2xl:text-[14px]">{s.name}</li>
+                    <li className={`px-3 py-2 hover:bg-[#EFE3F5] rounded-xl cursor-pointer text-[11px] lg:text-[12px] 2xl:text-[14px] ${isActive(s.href) ? 'text-[#7800B0] bg-[#F5E8FB]' : ''}`}>{s.name}</li>
                   </Link>
                 ))}
               </ul>
@@ -811,6 +822,13 @@ export default function Header() {
               </button>
             </Link>
           )}
+
+          {/* Contact Button */}
+          <Link href="/contact-us" passHref>
+            <button className="ml-2 lg:ml-2 xl:ml-4 flex items-center justify-center w-10 h-10 lg:w-11 lg:h-11 xl:w-12 xl:h-12 rounded-full border-2 border-[#7800B0] bg-[#7800B0] text-white hover:bg-transparent hover:text-[#7800B0] transition-colors duration-300">
+              <Phone size={20} className="lg:size-5 xl:size-6" />
+            </button>
+          </Link>
         </div>
 
         {/* Mobile Menu Button */}
@@ -866,12 +884,12 @@ export default function Header() {
             details[open] > ul > li:nth-child(4) { animation-delay: 0.2s; }
             details[open] > ul > li:nth-child(5) { animation-delay: 0.25s; }
           `}</style>
-          <ul className="flex flex-col gap-4 mt-4 text-[#282828] text-[16px] font-normal font-helvetica-now">
+          <ul className="flex flex-col gap-4 mt-4 text-[#282828] text-[16px] font-normal font-sans">
             {['buy', 'sell'].map((section, idx) => (
               <li key={idx}>
                 <details>
                   <summary className="hover:text-[#7800B0] cursor-pointer flex items-center justify-between">
-                    <span>
+                    <span className={`${navLinks[section as keyof typeof navLinks].some((l: any) => isActive(l.href)) ? 'text-[#7800B0]' : 'text-[#282828]'}`}>
                       {section.charAt(0).toUpperCase() + section.slice(1)}
                     </span>
                     <RiArrowDropDownLine className="ml-1 text-4xl dropdown-icon" />
@@ -880,7 +898,7 @@ export default function Header() {
                     {(navLinks[section as keyof typeof navLinks] || []).map((link, idx) => (
                       <li
                         key={idx}
-                        className="py-1 hover:text-[#7800B0] cursor-pointer"
+                        className={`py-1 cursor-pointer ${isActive(link.href) ? 'text-[#7800B0]' : 'hover:text-[#7800B0]'}`}
                       >
                         <Link href={link.href} onClick={closeMenu}>
                           {link.name}
@@ -902,12 +920,12 @@ export default function Header() {
             <li>
               <details>
                 <summary className="hover:text-[#7800B0] cursor-pointer flex items-center justify-between">
-                  <span>Services</span>
+                  <span className={`${navLinks.services.some((s: any) => isActive(s.href)) ? 'text-[#7800B0]' : 'text-[#282828]'}`}>Services</span>
                   <RiArrowDropDownLine className="ml-1 text-4xl dropdown-icon" />
                 </summary>
                 <ul className="ml-4 mt-2">
                   {navLinks.services.map((s, sIdx) => (
-                    <li key={sIdx} className="py-1 hover:text-[#7800B0] cursor-pointer">
+                    <li key={sIdx} className={`py-1 cursor-pointer ${isActive(s.href) ? 'text-[#7800B0]' : 'hover:text-[#7800B0]'}`}>
                       <Link href={s.href} onClick={closeMenu}>{s.name}</Link>
                     </li>
                   ))}
@@ -1040,6 +1058,17 @@ export default function Header() {
               </button>
             </Link>
           )}
+
+          {/* Mobile Contact Button */}
+          <Link href="/contact-us" passHref>
+            <button
+              className="mt-4 w-full flex items-center justify-center px-6 py-2 rounded-full border-2 border-[#7800B0] bg-[#7800B0] text-white text-[16px] font-medium hover:bg-transparent hover:text-[#7800B0] transition"
+              onClick={closeMenu}
+            >
+              <Phone size={20} className="mr-2" />
+              Contact Us
+            </button>
+          </Link>
         </div>
       )}
     </header>

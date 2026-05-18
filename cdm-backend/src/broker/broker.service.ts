@@ -18,6 +18,7 @@ type CreateBrokerInput = {
   zipCode?: string | null;
   role?: string;
   leadEmail?: string | null;
+  brokerListingLimit?: number | null;
 };
 
 @Injectable()
@@ -32,6 +33,10 @@ export class BrokerService {
         password: data.password,
         phone: data.phone,
       };
+
+      if (data.brokerListingLimit !== undefined && data.brokerListingLimit !== null) {
+        createData.brokerListingLimit = data.brokerListingLimit;
+      }
 
       if (data.id) createData.id = data.id;
       if (data.role) {
@@ -96,6 +101,7 @@ export class BrokerService {
             profilePicture: user.profilePicture || null,
             leadEmail: leadEmail || 'leads@cardealmarketplace.com',
             role: 'SELLER',
+            brokerListingLimit: 5,
           },
         });
 
@@ -186,6 +192,7 @@ export class BrokerService {
           ...(dto.address !== undefined ? { adress: dto.address } : {}),
           ...(dto.zip !== undefined ? { zip: dto.zip } : {}),
           ...(dto.leadEmail !== undefined ? { leadEmail: dto.leadEmail } : {}),
+          ...(dto.brokerListingLimit !== undefined ? { brokerListingLimit: dto.brokerListingLimit } : {}),
         },
       });
     } catch (error) {

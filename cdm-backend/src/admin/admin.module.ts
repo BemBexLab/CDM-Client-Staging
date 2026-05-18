@@ -8,10 +8,11 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { BrokerModule } from '../broker/broker.module';
 import { UsersModule } from '../users/users.module';
 import { LeaseListingModule } from '../lease-listing/lease-listing.module';
+import { GlobalLeaseConfigService } from './global-lease-config.service';
 
 @Module({
   imports: [PrismaModule, DealerModule, ListingModule, LeadsModule, NotificationsModule, UsersModule, BrokerModule, LeaseListingModule],
   controllers: [AdminController],
-  providers: [],
+  providers: [GlobalLeaseConfigService],
 })
 export class AdminModule { }

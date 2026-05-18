@@ -1,4 +1,4 @@
-import { Controller, Get, Param, UseGuards, Delete, HttpCode, Patch, Body, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Param, UseGuards, Delete, HttpCode, Patch, Body, BadRequestException, NotFoundException, Req } from '@nestjs/common';
 import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -8,6 +8,7 @@ import { UsersService } from '../users/users.service';
 import { ListingService } from '../listing/listing.service';
 import { LeaseListingService } from '../lease-listing/lease-listing.service';
 import { LeadsService } from '../leads/leads.service';
+import { GlobalLeaseConfigService } from './global-lease-config.service';
 
 @Controller('admin')
 @UseGuards(SupabaseAuthGuard, RolesGuard)
@@ -20,7 +21,37 @@ export class AdminController {
     private readonly leaseListingService: LeaseListingService,
     private readonly leadsService: LeadsService,
     private readonly usersService: UsersService,
+    private readonly globalLeaseConfigService: GlobalLeaseConfigService,
   ) { }
+
+  // GET /admin/lease-config -> global lease settings shared by all lease listings
+  @Get('lease-config')
+  async getLeaseConfig() {
+    return this.globalLeaseConfigService.getConfig();
+  }
+
+  // PATCH /admin/lease-config -> update global lease settings
+  @Patch('lease-config')
+  async updateLeaseConfig(
+    @Body() body: { contactNumber?: string | number; reservePrice?: string | number },
+    @Req() req: any,
+  ) {
+    const contactNumberRaw = body?.contactNumber ?? '';
+    const reservePriceRaw = body?.reservePrice ?? 0;
+
+    const contactNumber = String(contactNumberRaw).replace(/\D/g, '');
+    const reservePrice = Number(reservePriceRaw);
+
+    if (!Number.isFinite(reservePrice) || reservePrice < 0) {
+      throw new BadRequestException('Invalid reservePrice');
+    }
+
+    return this.globalLeaseConfigService.updateConfig({
+      contactNumber,
+      reservePrice,
+      updatedBy: req?.user?.id || null,
+    });
+  }
 
   // GET /admin/users -> list all dealers (optionally filter by role via query in future)
   @Get('users')
@@ -54,6 +85,7 @@ export class AdminController {
       email: u.email,
       phone: u.phone ?? null,
       fakePhone: (u as any).fakePhone ?? null,
+      brokerListingLimit: (u as any).brokerListingLimit ?? (u as any).broker_listing_limit ?? 5,
       role: 'BROKER',
       createdAt: u.createdAt,
     }));
@@ -249,6 +281,13 @@ export class AdminController {
       const updateData: any = {};
       if (body.fakePhone !== undefined) updateData.fakePhone = body.fakePhone;
       if (body.phone !== undefined) updateData.phone = body.phone;
+      if (body.brokerListingLimit !== undefined) {
+        const parsed = parseInt(String(body.brokerListingLimit), 10);
+        if (!Number.isFinite(parsed) || parsed < 0) {
+          throw new BadRequestException('Invalid brokerListingLimit');
+        }
+        updateData.brokerListingLimit = parsed;
+      }
       await this.brokerService.updateProfile(id, updateData);
       return { ok: true };
     }

@@ -13,6 +13,7 @@ export default function UserManagement() {
   const [editingRoleValue, setEditingRoleValue] = useState<string | null>(null);
   const [savingRoleId, setSavingRoleId] = useState<string | null>(null);
   const [editingFakePhoneValue, setEditingFakePhoneValue] = useState<string | null>(null);
+  const [editingBrokerLimitValue, setEditingBrokerLimitValue] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [roleFilter, setRoleFilter] = useState<string>('');
 
@@ -76,6 +77,12 @@ export default function UserManagement() {
     return u && (u.fakePhone ?? u.phone ?? '_');
   }
 
+  function getBrokerLimit(u: any) {
+    const role = (u.role || '').toString().toUpperCase();
+    if (role !== 'BROKER') return '_';
+    return u?.brokerListingLimit ?? u?.broker_listing_limit ?? 5;
+  }
+
   return (
     <div className="flex-1 p-6">
       <div className="flex items-center justify-between gap-5 mb-6">
@@ -133,6 +140,7 @@ export default function UserManagement() {
                 <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Name</th>
                 <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Email</th>
                 <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Tracking Phone</th>
+                <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Broker Limit</th>
                 <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Role</th>
                 <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Joined</th>
                 {/* <th className="px-6 py-3 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Status</th> */}
@@ -172,6 +180,24 @@ export default function UserManagement() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {openRoleMenuId === u.id ? (
+                        ((editingRoleValue ?? (u.role || '').toString().toUpperCase()) === 'BROKER') ? (
+                          <input
+                            className="border rounded p-1 text-sm bg-white w-28"
+                            type="number"
+                            min="0"
+                            value={editingBrokerLimitValue ?? String(u.brokerListingLimit ?? u.broker_listing_limit ?? 5)}
+                            onChange={(e) => setEditingBrokerLimitValue(String(e.target.value || ''))}
+                            placeholder="Limit"
+                          />
+                        ) : (
+                          <span className="text-sm text-gray-500">_</span>
+                        )
+                      ) : (
+                        getBrokerLimit(u)
+                      )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {openRoleMenuId === u.id ? (
                         String(u.role).toUpperCase() === 'ADMIN' ? (
                           <span className="text-sm text-gray-500">ADMIN</span>
                         ) : (
@@ -207,10 +233,45 @@ export default function UserManagement() {
                                 const newRole = editingRoleValue ?? (u.role || '').toString().toUpperCase();
                                 const oldRole = (u.role || '').toString().toUpperCase();
                                 const newFakePhone = editingFakePhoneValue ?? (u.fakePhone ?? u.phone ?? null);
+                                const newBrokerLimitRaw = editingBrokerLimitValue ?? String(u.brokerListingLimit ?? u.broker_listing_limit ?? 5);
+                                const newBrokerLimit = parseInt(newBrokerLimitRaw, 10);
+                                const currentBrokerLimit = Number(u.brokerListingLimit ?? u.broker_listing_limit ?? 5);
 
                                 // If role unchanged: only update fakePhone for sellers/brokers
                                 if (newRole === oldRole) {
-                                  if ((newRole === 'SELLER' || newRole === 'BROKER') && newFakePhone !== (u.fakePhone ?? u.phone ?? null)) {
+                                  if (newRole === 'BROKER') {
+                                    const payload: any = {};
+                                    if (newFakePhone !== (u.fakePhone ?? u.phone ?? null)) payload.fakePhone = newFakePhone || null;
+                                    if (Number.isFinite(newBrokerLimit) && newBrokerLimit >= 0 && newBrokerLimit !== currentBrokerLimit) {
+                                      payload.brokerListingLimit = newBrokerLimit;
+                                    }
+
+                                    if (Object.keys(payload).length === 0) {
+                                      setOpenRoleMenuId(null);
+                                      setEditingRoleValue(null);
+                                      setEditingFakePhoneValue(null);
+                                      setEditingBrokerLimitValue(null);
+                                      return;
+                                    }
+
+                                    setSavingRoleId(u.id);
+                                    try {
+                                      if (!payload.fakePhone) payload.fakePhone = newFakePhone || null;
+                                      if (payload.brokerListingLimit === undefined) payload.brokerListingLimit = Number.isFinite(newBrokerLimit) && newBrokerLimit >= 0 ? newBrokerLimit : currentBrokerLimit;
+                                      await updateAdminUser(u.id, payload);
+                                      await reloadUsers();
+                                      alert('Broker updated');
+                                    } catch (err: any) {
+                                      console.error('Failed to update broker:', err);
+                                      alert('Failed to update broker: ' + (err.message || err));
+                                    } finally {
+                                      setSavingRoleId(null);
+                                      setOpenRoleMenuId(null);
+                                      setEditingRoleValue(null);
+                                      setEditingFakePhoneValue(null);
+                                      setEditingBrokerLimitValue(null);
+                                    }
+                                  } else if ((newRole === 'SELLER') && newFakePhone !== (u.fakePhone ?? u.phone ?? null)) {
                                     setSavingRoleId(u.id);
                                     try {
                                       await updateAdminUser(u.id, { fakePhone: newFakePhone || null });
@@ -224,11 +285,13 @@ export default function UserManagement() {
                                       setOpenRoleMenuId(null);
                                       setEditingRoleValue(null);
                                       setEditingFakePhoneValue(null);
+                                      setEditingBrokerLimitValue(null);
                                     }
                                   } else {
                                     setOpenRoleMenuId(null);
                                     setEditingRoleValue(null);
                                     setEditingFakePhoneValue(null);
+                                    setEditingBrokerLimitValue(null);
                                   }
                                   return;
                                 }
@@ -243,9 +306,17 @@ export default function UserManagement() {
                                   // If promoted to SELLER or BROKER, persist provided fakePhone
                                   if ((newRole === 'SELLER' || newRole === 'BROKER') && newFakePhone) {
                                     try {
-                                      await updateAdminUser(u.id, { fakePhone: newFakePhone || null });
+                                      const payload: any = { fakePhone: newFakePhone || null };
+                                      if (newRole === 'BROKER') payload.brokerListingLimit = Number.isFinite(newBrokerLimit) && newBrokerLimit >= 0 ? newBrokerLimit : 5;
+                                      await updateAdminUser(u.id, payload);
                                     } catch (e) {
                                       console.error('Failed to set fakePhone after role change:', e);
+                                    }
+                                  } else if (newRole === 'BROKER') {
+                                    try {
+                                      await updateAdminUser(u.id, { brokerListingLimit: Number.isFinite(newBrokerLimit) && newBrokerLimit >= 0 ? newBrokerLimit : 5 });
+                                    } catch (e) {
+                                      console.error('Failed to set brokerListingLimit after role change:', e);
                                     }
                                   }
                                   await reloadUsers();
@@ -258,6 +329,7 @@ export default function UserManagement() {
                                   setOpenRoleMenuId(null);
                                   setEditingRoleValue(null);
                                   setEditingFakePhoneValue(null);
+                                  setEditingBrokerLimitValue(null);
                                 }
                               }}
                             >
@@ -271,6 +343,7 @@ export default function UserManagement() {
                                 setOpenRoleMenuId(null);
                                 setEditingRoleValue(null);
                                 setEditingFakePhoneValue(null);
+                                setEditingBrokerLimitValue(null);
                               }}
                             >
                               Cancel
@@ -290,10 +363,12 @@ export default function UserManagement() {
                                 if (opening) {
                                   setEditingRoleValue((u.role || '').toString().toUpperCase());
                                   setEditingFakePhoneValue(u.fakePhone ?? u.phone ?? '');
+                                  setEditingBrokerLimitValue(String(u.brokerListingLimit ?? u.broker_listing_limit ?? 5));
                                   setOpenRoleMenuId(u.id);
                                 } else {
                                   setEditingRoleValue(null);
                                   setEditingFakePhoneValue(null);
+                                  setEditingBrokerLimitValue(null);
                                   setOpenRoleMenuId(null);
                                 }
                               }}

@@ -72,31 +72,31 @@ const LeadForm = ({ listingId, dealerId, sellerEmail, onClose }: { listingId: st
 
         // Detect if this is a lease listing by checking for lease-specific properties
         const isLeaseListing = listing && (
-          (listing as any).leaseTermMonths !== undefined || 
-          (listing as any).dueAtSigning !== undefined || 
+          (listing as any).leaseTermMonths !== undefined ||
+          (listing as any).dueAtSigning !== undefined ||
           (listing as any).mileagePerYear !== undefined
         );
 
         // Use appropriate lead endpoint based on listing type
         if (isLeaseListing) {
-          await createLeaseLead({ 
-            email: email.trim(), 
-            phone, 
-            name, 
-            listingId, 
-            dealerId: resolvedDealerId, 
+          await createLeaseLead({
+            email: email.trim(),
+            phone,
+            name,
+            listingId,
+            dealerId: resolvedDealerId,
             address: postcode,
-            message 
+            message
           });
         } else {
-          await createLead({ 
-            email: email.trim(), 
-            phone, 
-            name, 
-            listingId, 
-            dealerId: resolvedDealerId, 
+          await createLead({
+            email: email.trim(),
+            phone,
+            name,
+            listingId,
+            dealerId: resolvedDealerId,
             postCode: postcode,
-            message 
+            message
           });
         }
 

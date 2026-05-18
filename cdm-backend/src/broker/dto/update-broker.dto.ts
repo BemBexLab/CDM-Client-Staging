@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsEmail } from 'class-validator';
+import { IsOptional, IsString, IsEmail, IsInt, Min } from 'class-validator';
 
 export class UpdateBrokerDto {
   @IsOptional()
@@ -32,4 +32,9 @@ export class UpdateBrokerDto {
   @IsOptional()
   @IsEmail()
   leadEmail?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  brokerListingLimit?: number;
 }

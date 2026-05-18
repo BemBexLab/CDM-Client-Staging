@@ -811,7 +811,44 @@ export async function pushLeaseLead(lead: any) {
     throw new Error(text || `Failed to push lease lead (${res.status})`);
   }
 
-  return res.json();
+  const json = await res.json();
+
+  // Also create a DB notification for the listing owner (dealer or broker)
+  try {
+    const headers = await getAuthHeaders();
+    const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+
+    const payload: any = {
+      type: 'lease.lead.pushed',
+      message: `A lead was pushed to you: ${lead.name ?? lead.email ?? 'New lead'}`,
+      data: { leadId: lead.id, leaseListingId: lead.leaseListing?.id || lead.leaseListingId },
+      actorId: null,
+    };
+
+    if (lead.dealer?.id || lead.dealerId) {
+      payload.recipientId = lead.dealer?.id || lead.dealerId;
+    } else if (lead.broker?.id || lead.brokerId) {
+      payload.recipientRole = 'SELLER';
+      payload.data = { ...(payload.data || {}), brokerId: lead.broker?.id || lead.brokerId };
+    }
+
+    if (payload.recipientId || payload.recipientRole) {
+      const r = await fetch(`${apiUrl}/admin/notifications`, {
+        method: 'POST',
+        credentials: 'include',
+        headers,
+        body: JSON.stringify(payload),
+      });
+      if (!r.ok) {
+        const t = await r.text();
+        console.warn('pushLeaseLead: failed to create DB notification', r.status, t);
+      }
+    }
+  } catch (e) {
+    console.warn('pushLeaseLead: error creating DB notification', e);
+  }
+
+  return json;
 }
 
 // ADMIN: Delete lease lead
@@ -1039,6 +1076,41 @@ export async function adminUpdateLeaseListingStatus(id: string, status: string) 
 
 export async function approveLeaseListing(id: string) {
   return adminUpdateLeaseListingStatus(id, 'Active');
+}
+
+// ADMIN: Get global lease config (admin-only)
+export async function getAdminLeaseConfig() {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/admin/lease-config`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ADMIN: Update global lease config (admin-only)
+export async function updateAdminLeaseConfig(data: { contactNumber: string; reservePrice: number; brokerListingLimit?: number }) {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/admin/lease-config`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// PUBLIC: get global lease config (no auth required)
+export async function getPublicLeaseConfig() {
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/lease-config`, { method: 'GET' });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
 }
 
 // ADMIN: Get all leads (admin-only)

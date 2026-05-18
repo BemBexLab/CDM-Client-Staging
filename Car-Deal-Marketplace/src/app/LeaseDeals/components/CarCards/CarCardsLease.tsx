@@ -4,11 +4,12 @@ import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
 import { FaHeart, FaPhone } from "react-icons/fa";
 import { IoMdInformationCircleOutline } from "react-icons/io";
+import { getPublicLeaseConfig } from '@/lib/api';
 import { fetchLeaseListingsPaginated, fetchMyFavorites, createFavorite, removeFavoriteByListing } from "@/lib/api";
 import { supabase } from '@/lib/supabaseClient';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
-import LeadForm from "@/app/AllCars/components/CarCards/LeadForm";
+import LeadForm from "@/app/LeaseDeals/components/LeadForm";
 import { CarCardGridSkeleton } from "@/app/AllCars/components/CarCards/CarCardSkeleton";
 
 interface VehicleImage { id: string; imageUrl: string; sortOrder: number }
@@ -45,6 +46,7 @@ export default function CarCardGridLease({
     const modalRef = useRef<HTMLDivElement | null>(null);
     const [touchStartX, setTouchStartX] = useState<number | null>(null);
     const [touchEndX, setTouchEndX] = useState<number | null>(null);
+    const [publicTelPhone, setPublicTelPhone] = useState<string | null>(null);
     const router = useRouter();
     const { user } = useAuth();
     const FAKE_DEALER_DISPLAY = '(833) 726-1126';
@@ -110,6 +112,21 @@ export default function CarCardGridLease({
 
     useEffect(() => { (async () => { try { const { data } = await supabase.auth.getSession(); const token = data.session?.access_token; if (!token) return; const favs = await fetchMyFavorites(); setFavoriteIds(new Set(favs.map((f: any) => String(f.listingId)))); } catch (e) { } })(); }, []);
 
+    useEffect(() => {
+        let mounted = true;
+        (async () => {
+            try {
+                const resp = await getPublicLeaseConfig();
+                const raw = resp?.contactNumber ?? resp?.contact_number ?? '';
+                if (!mounted) return;
+                const digits = String(raw || '').replace(/\D/g, '');
+                if (digits) setPublicTelPhone(digits);
+            } catch (err) {
+                // ignore
+            }
+        })();
+        return () => { mounted = false; };
+    }, []);
     const toggleFavorite = async (listingId: any, e?: React.MouseEvent) => {
         e?.stopPropagation();
         const id = String(listingId);
@@ -244,9 +261,7 @@ export default function CarCardGridLease({
                     const key = `${(car.make || '').toString().toLowerCase()}|${(car.model || '').toString().toLowerCase()}|${(car.trim || '').toString().toLowerCase()}`;
                     const availCount = explicitCount ?? availabilityMap[key] ?? 0;
 
-                    const FAKE_DEALER_DISPLAY = '(833) 726-1126';
-                    const FAKE_DEALER_TEL = '8337261126';
-                    const displayPhone = FAKE_DEALER_DISPLAY;
+
 
                     return (
                         <div key={car.id} className="group cursor-pointer w-full" role="link" tabIndex={0}
@@ -311,7 +326,7 @@ export default function CarCardGridLease({
                                 <div className="px-4 py-3 bg-[#F7EBFF] rounded-b-2xl flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2 text-sm text-[#7800B0] border border-[#7800B0]  p-2 rounded-full mx-auto">
                                         <FaPhone className=" h-4 w-4" />
-                                        <a href={`tel:${FAKE_DEALER_TEL}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:underline">Click here to call a representative</a>
+                                        <a href={`tel:${publicTelPhone}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:underline">Click here to call a representative</a>
                                     </div>
                                 </div>
                             </div>

@@ -23,10 +23,19 @@ const Header = () => {
   const loadNotifications = async () => {
     try {
       const data = await getMyNotifications();
-      if (process.env.NODE_ENV !== 'production') console.log('DealerPortal Header: loadNotifications ->', data);
-      setNotifications(Array.isArray(data) ? data : []);
-    } catch (err) {
-      if (process.env.NODE_ENV !== 'production') console.warn('Failed to load dealer notifications', err);
+      console.log('🔔 DealerPortal: loadNotifications response:', { data, type: typeof data, isArray: Array.isArray(data) });
+      let notifArray = [];
+      if (Array.isArray(data)) {
+        notifArray = data;
+      } else if (data && typeof data === 'object' && Array.isArray(data.data)) {
+        notifArray = data.data;
+      } else if (data && typeof data === 'object') {
+        console.warn('⚠️ Unexpected data format:', data);
+        notifArray = [];
+      }
+      setNotifications(notifArray);
+    } catch (err: any) {
+      console.error('❌ Failed to load dealer notifications:', { error: err?.message || err, status: err?.status });
     }
   };
 
@@ -79,8 +88,16 @@ const Header = () => {
     })();
     // load dealer notifications on mount
     loadNotifications();
+
+    // Poll for notifications every 30 seconds
+    const pollInterval = setInterval(() => {
+      console.log('Polling notifications...');
+      loadNotifications();
+    }, 30000);
+
     return () => {
       mounted = false;
+      clearInterval(pollInterval);
     };
   }, []);
 

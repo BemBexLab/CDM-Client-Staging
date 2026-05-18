@@ -97,7 +97,7 @@ export class LeadsService {
         },
       });
 
-      // Notify dealer and admin
+      // Notify dealer/broker and admin
       try {
         if (dealerToUse) {
           await this.notifications.createNotification({
@@ -107,13 +107,22 @@ export class LeadsService {
             data: { leadId: lead.id, leaseListingId: leaseListing.id },
             actorId: lead.id,
           });
+        } else if (brokerToUse) {
+          // Brokers live in a separate table; use recipientRole = SELLER and include brokerId in data
+          await this.notifications.createNotification({
+            recipientRole: 'SELLER',
+            type: 'lease.lead.create',
+            message: `New lead for your lease listing: ${leaseListing.make} ${leaseListing.model}`,
+            data: { leadId: lead.id, leaseListingId: leaseListing.id, brokerId: brokerToUse },
+            actorId: lead.id,
+          });
         }
 
         await this.notifications.createNotification({
           recipientRole: 'ADMIN',
           type: 'lease.lead.create',
           message: `New lease lead for listing ${leaseListing.id}`,
-          data: { leadId: lead.id, leaseListingId: leaseListing.id, dealerId: dealerToUse },
+          data: { leadId: lead.id, leaseListingId: leaseListing.id, dealerId: dealerToUse, brokerId: brokerToUse },
           actorId: lead.id,
         });
       } catch (e) {

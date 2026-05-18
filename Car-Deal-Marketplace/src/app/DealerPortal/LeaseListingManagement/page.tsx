@@ -206,9 +206,9 @@ function LeaseForm({
                 disclaimer: formData.disclaimer || null,
             };
 
-            // When creating a new lease listing from the dealer portal, ensure its status is Active by default
+            // When creating a new lease listing from the dealer portal, ensure its status is Pending by default
             if (!isEdit) {
-                payload.status = 'Active';
+                payload.status = 'Pending';
             }
 
             if (isEdit && initialListing?.id) {

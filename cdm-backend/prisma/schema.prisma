@@ -43,6 +43,7 @@ model Broker {
   password         String            @default("")
   phone            String?
   fakePhone        String?           @default("+1 786 673 9161")
+  brokerListingLimit Int              @default(5) @map("broker_listing_limit")
   description      String?
   adress           String?
   zip              String?
@@ -271,6 +272,16 @@ model Invite {
   dealer    Dealer       @relation(fields: [dealerId], references: [id], onDelete: Cascade)
 
   @@map("invites")
+}
+
+model GlobalLeaseConfig {
+  id                      String   @id @default(uuid())
+  contactNumber           String   @default("") @map("contact_number")
+  reservePrice            Float    @default(0) @map("reserve_price")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+  updatedBy               String?  @map("updated_by") // Admin ID who made the update
+
+  @@map("global_lease_config")
 }
 
 model LeaseListing {

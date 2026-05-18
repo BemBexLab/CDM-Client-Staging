@@ -15,29 +15,50 @@ export class NotificationsService {
         actorId?: string | null;
     }) {
         try {
-            const n = await this.prisma.notification.create({
-                data: {
-                    recipientId: payload.recipientId || null,
-                    recipientRole: (payload.recipientRole as Role) || null,
-                    type: payload.type,
-                    message: payload.message,
-                    data: payload.data || null,
-                    actorId: payload.actorId || null,
-                }
+            console.log('[createNotification] Starting with payload:', {
+                recipientId: payload.recipientId,
+                recipientRole: payload.recipientRole,
+                type: payload.type,
+                message: payload.message,
             });
+
+            const createData: any = {
+                recipientId: payload.recipientId || null,
+                recipientRole: payload.recipientRole || null,
+                type: payload.type,
+                message: payload.message,
+                data: payload.data || null,
+                actorId: payload.actorId || null,
+            };
+
+            console.log('[createNotification] Creating with data:', createData);
+
+            const n = await this.prisma.notification.create({
+                data: createData,
+            });
+
+            console.log('[createNotification] ✓ Successfully created notification:', { id: n.id, type: n.type });
             return n;
-        } catch (err) {
-            console.error('Failed to create notification', err);
-            throw new InternalServerErrorException('Failed to create notification');
+        } catch (err: any) {
+            console.error('[createNotification] ✗ ERROR - Failed to create notification:', {
+                error: err?.message || err,
+                code: err?.code,
+                meta: err?.meta,
+                payload: JSON.stringify(payload),
+            });
+            throw err;
         }
     }
 
     async getAdminNotifications() {
         // Admin notifications are those with recipientRole = 'ADMIN' or recipientId = null and recipientRole = 'ADMIN'
-        return this.prisma.notification.findMany({
+        console.log('[Service:getAdminNotifications] Querying for admin notifications...');
+        const result = await this.prisma.notification.findMany({
             where: { recipientRole: 'ADMIN' },
             orderBy: { createdAt: 'desc' },
         });
+        console.log('[Service:getAdminNotifications] Found', result?.length || 0, 'admin notifications');
+        return result;
     }
 
     async getNotificationsForDealer(dealerId: string, role?: Role | string) {
@@ -62,16 +83,19 @@ export class NotificationsService {
                     { recipientId: dealerId },
                     { recipientRole: targetRole },
                 ];
+                console.log('[Service:getNotificationsForDealer] Query with OR clause - recipientId:', dealerId, 'targetRole:', targetRole);
             } else {
                 // Fallback to recipientId only when role cannot be mapped
                 where.recipientId = dealerId;
+                console.log('[Service:getNotificationsForDealer] Query with recipientId only (no role mapping):', dealerId);
             }
         } else {
             where.recipientId = dealerId;
+            console.log('[Service:getNotificationsForDealer] Query with recipientId only (no role provided):', dealerId);
         }
 
         const res = await this.prisma.notification.findMany({ where, orderBy: { createdAt: 'desc' } });
-        console.log(`NotificationsService.getNotificationsForDealer dealerId=${dealerId} role=${role} -> ${res.length}`);
+        console.log(`[Service:getNotificationsForDealer] dealerId=${dealerId} role=${role} -> ${res?.length || 0} items`);
         return res;
     }
 
