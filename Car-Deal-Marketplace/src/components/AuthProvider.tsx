@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabaseClient';
+import { saveAccount } from '@/lib/savedAccounts';
 import { fetchMyFavorites } from '@/lib/api';
 
 interface AuthContextType {
@@ -38,7 +39,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
             // If we have a logged-in user, load their backend profile (role, flags)
             if (session?.user) {
-                await ensureProfileExistsAndLoad(session.user, session.access_token);
+                                await ensureProfileExistsAndLoad(session.user, session.access_token);
+                                // persist a lightweight saved-account entry for quick switching
+                                try {
+                                    saveAccount({
+                                        id: session.user.id,
+                                        email: session.user.email || '',
+                                        name: session.user.user_metadata?.name || session.user.email?.split('@')[0] || '',
+                                        image: (session.user.user_metadata as any)?.avatar_url || undefined,
+                                        provider: (session as any)?.provider || undefined,
+                                        accessToken: session.access_token || null,
+                                        refreshToken: (session as any)?.refresh_token || null,
+                                    });
+                                } catch (e) { }
             }
         });
 
@@ -50,7 +63,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
             // Ensure profile exists on sign in and load it
             if (event === 'SIGNED_IN' && session?.user) {
-                await ensureProfileExistsAndLoad(session.user, session.access_token);
+                                await ensureProfileExistsAndLoad(session.user, session.access_token);
+                                try {
+                                    saveAccount({
+                                        id: session.user.id,
+                                        email: session.user.email || '',
+                                        name: session.user.user_metadata?.name || session.user.email?.split('@')[0] || '',
+                                        image: (session.user.user_metadata as any)?.avatar_url || undefined,
+                                        provider: (session as any)?.provider || undefined,
+                                        accessToken: session.access_token || null,
+                                        refreshToken: (session as any)?.refresh_token || null,
+                                    });
+                                } catch (e) { }
             }
         });
 

@@ -90,8 +90,21 @@ export async function signInWithGoogle(opts?: { role?: string; is_dealer?: boole
  * Sign out
  */
 export async function signOut() {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    try {
+        // Do a strict local-only logout by clearing Supabase auth keys from localStorage.
+        // Avoid calling supabase.auth.signOut(), because that can revoke refresh tokens we
+        // intentionally keep for one-click remember-login.
+        if (typeof window !== 'undefined') {
+            const keys = Object.keys(window.localStorage);
+            for (const key of keys) {
+                if (key.startsWith('sb-') && key.includes('-auth-token')) {
+                    window.localStorage.removeItem(key);
+                }
+            }
+        }
+    } catch (e) {
+        throw e;
+    }
 }
 
 /**

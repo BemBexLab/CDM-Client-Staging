@@ -728,7 +728,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
 
   return (
-    <div className="max-w-7xl min-[1550px]:max-w-[1600px] mx-auto flex flex-col md:flex-row min-h-screen items-start bg-white mt-6 lg:mt-14">
+    <div className="max-w-7xl min-[1550px]:max-w-[1800px] mx-auto flex flex-col md:flex-row min-h-screen items-start bg-white mt-6 lg:mt-14">
       {/* Sidebar - Hidden on mobile and tablet, visible on lg and above */}
       <div className="hidden lg:flex w-80 bg-white p-6 shadow-sm rounded-xl sticky top-24 self-start max-h-[calc(100vh-7rem)] overflow-auto flex-col">
         {/* Make Dropdown */}

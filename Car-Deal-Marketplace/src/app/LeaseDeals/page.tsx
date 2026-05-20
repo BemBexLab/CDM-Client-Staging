@@ -29,7 +29,7 @@ export default async function LeaseListings({ searchParams }: { searchParams?: R
     return (
         <> <NewCarHero
                 title="Lease Deals"
-                imageSrc="/leasedeals/leasedeal_banner.webp"
+                imageSrc="/leasedeals/leasedeals.webp"
                 imageAlt="Shiny New Car"
             />
             <LeaseCarsListing searchString={searchString} />

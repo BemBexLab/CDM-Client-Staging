@@ -1,9 +1,10 @@
 "use client";
 import type React from "react";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signInWithEmail, signInWithGoogle } from "@/lib/auth";
+import { getSavedAccounts, getSelectedAccount, setSelectedAccount } from '@/lib/savedAccounts';
 import { supabase } from '@/lib/supabaseClient';
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 
@@ -13,6 +14,7 @@ export default function LoginForm() {
   const [error, setError] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const passwordRef = useRef<HTMLInputElement | null>(null);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((p) => ({ ...p, [e.target.name]: e.target.value }));
@@ -29,7 +31,40 @@ export default function LoginForm() {
 
     try {
       setLoading(true);
-      await signInWithEmail(formData.email, formData.password);
+      const data = await signInWithEmail(formData.email, formData.password);
+      try {
+        try {
+          console.log('[remember/store client] signInWithEmail response', JSON.stringify(data));
+        } catch (e) {
+          console.log('[remember/store client] signInWithEmail response (fallback)', data);
+        }
+        const sessionObj = (data as any)?.session;
+        try { console.log('[remember/store client] session info', { keys: sessionObj ? Object.keys(sessionObj) : null, refreshLength: sessionObj?.refresh_token?.length }); } catch (e) { }
+        if (sessionObj?.refresh_token && sessionObj.refresh_token === formData.password) {
+          console.error('remember/store: refresh_token equals entered password — possible bug');
+        }
+      } catch (e) { }
+
+      // store refresh token server-side in httpOnly cookie for one-click restore
+      try {
+        // use the signIn response only (do NOT fall back to getSession immediately)
+        const refresh = (data as any)?.session?.refresh_token;
+        if (!refresh) {
+          console.error('remember store: no refresh_token in signIn response', data);
+        } else {
+          if (typeof refresh === 'string' && refresh.length < 40) {
+            console.warn('remember store: refresh token is short, but storing it anyway for now', { refreshLength: refresh.length, refreshStart: refresh.substring(0, 30) });
+          }
+          console.log('[remember/store client] sending refresh', { refreshLength: refresh.length, refreshStart: refresh.substring(0, 30) });
+          await fetch(`/api/remember/store?email=${encodeURIComponent(formData.email)}`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refreshToken: refresh }),
+          });
+        }
+      } catch (e) { console.warn('remember store failed', e); }
+
 
       // After login, load profile to decide redirect (try dealer first, then broker)
       try {
@@ -93,6 +128,142 @@ export default function LoginForm() {
     }
   };
 
+  // Load saved accounts and selected account for quick chooser
+  const [savedAccounts, setSavedAccounts] = useState<any[]>([]);
+  useEffect(() => {
+    try {
+      const arr = getSavedAccounts();
+      setSavedAccounts(arr);
+      const sel = getSelectedAccount();
+      if (sel) {
+        // clear selected so it doesn't persist after processing
+        setSelectedAccount(null);
+        // if selected account contains a refresh token, attempt restore immediately
+        if (sel.accessToken && sel.refreshToken) {
+          // kick off restore flow
+          (async () => {
+            setLoading(true);
+            try {
+              const { data, error } = await (supabase.auth as any).setSession({ access_token: sel.accessToken, refresh_token: sel.refreshToken });
+              if (error) {
+                console.error('Restore session error:', error);
+                setError('Unable to restore session for that account.');
+                setLoading(false);
+                return;
+              }
+              // redirect using same logic as login
+              const sessionData = await supabase.auth.getSession();
+              const token = sessionData.data.session?.access_token;
+              const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+              if (token) {
+                let resp = await fetch(`${apiUrl}/dealer/profile`, {
+                  method: 'GET',
+                  headers: { 'Authorization': `Bearer ${token}` },
+                });
+                if (resp.ok) {
+                  const profile = await resp.json();
+                  const role = (profile.role || '').toString().toUpperCase();
+                  if (role === 'ADMIN') window.location.href = '/AdminPanel';
+                  else if (role === 'SELLER') window.location.href = '/DealerPortal';
+                  else if (role === 'BUYER') window.location.href = '/MyProfile';
+                  else window.location.href = '/';
+                } else {
+                  resp = await fetch(`${apiUrl}/broker/profile`, {
+                    method: 'GET',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                  });
+                  if (resp.ok) window.location.href = '/BrokerPortal/Profile';
+                  else window.location.href = '/';
+                }
+              } else {
+                window.location.href = '/';
+              }
+            } catch (e) {
+              console.error('Auto-restore error:', e);
+            } finally {
+              setLoading(false);
+            }
+          })();
+        } else if (sel.email) {
+          setFormData((p) => ({ ...p, email: sel.email }));
+          // focus password input so user can quickly enter password and submit
+          setTimeout(() => passwordRef.current?.focus(), 50);
+        }
+      }
+    } catch (e) { }
+  }, []);
+
+  const handleChooseSaved = (a: any) => {
+    // Try server-side restore via secure cookie for this email
+    (async () => {
+      setLoading(true);
+      try {
+        const resp = await fetch(`/api/remember/restore?email=${encodeURIComponent(a.email)}`, { credentials: 'include' });
+        if (resp.ok) {
+          const json = await resp.json();
+          if (json?.session) {
+            // apply session to client
+            const { access_token, refresh_token } = json.session;
+            try {
+              const { data, error } = await (supabase.auth as any).setSession({ access_token, refresh_token });
+              if (error) throw error;
+              try { setSelectedAccount(null); } catch (e) { }
+
+              // Role-based navigation after successful restore
+              try {
+                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+
+                // Try dealer profile first
+                let profileResp = await fetch(`${apiUrl}/dealer/profile`, {
+                  method: 'GET',
+                  headers: { 'Authorization': `Bearer ${access_token}` },
+                });
+
+                if (profileResp.ok) {
+                  const profile = await profileResp.json();
+                  const userRole = (profile.role || '').toString().toUpperCase();
+                  if (userRole === 'ADMIN') {
+                    window.location.href = '/AdminPanel';
+                  } else if (userRole === 'SELLER') {
+                    window.location.href = '/DealerPortal';
+                  } else if (userRole === 'BUYER') {
+                    window.location.href = '/MyProfile';
+                  } else {
+                    window.location.href = '/';
+                  }
+                } else {
+                  // Try broker profile
+                  profileResp = await fetch(`${apiUrl}/broker/profile`, {
+                    method: 'GET',
+                    headers: { 'Authorization': `Bearer ${access_token}` },
+                  });
+                  if (profileResp.ok) {
+                    window.location.href = '/BrokerPortal/Profile';
+                  } else {
+                    window.location.href = '/';
+                  }
+                }
+              } catch (e) {
+                console.error('Login page: role-based redirect error', e);
+                window.location.href = '/';
+              }
+              return;
+            } catch (e) {
+              console.error('Client setSession failed', e);
+            }
+          }
+        }
+      } catch (e) {
+        console.error('Server restore failed', e);
+      } finally {
+        // fallback: prefill email and focus password
+        setFormData((p) => ({ ...p, email: a.email }));
+        setTimeout(() => passwordRef.current?.focus(), 50);
+        setLoading(false);
+      }
+    })();
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-lg shadow-xl p-8">
@@ -101,6 +272,31 @@ export default function LoginForm() {
         {error && (
           <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
             <p className="text-red-600 text-sm">{error}</p>
+          </div>
+        )}
+
+        {savedAccounts.length > 0 && (
+          <div className="mb-4">
+            <div className="text-sm text-gray-600 mb-2">Previously used accounts</div>
+            <div className="flex flex-col gap-2">
+              {savedAccounts.map((a: any) => (
+                <button key={a.email} type="button" onClick={() => handleChooseSaved(a)} className="w-full flex items-center gap-3 p-2 border rounded hover:bg-gray-50 text-left">
+                  <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-100 shrink-0">
+                    {a.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={a.image} alt={a.name || a.email} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-xs text-gray-500">{(a.name || a.email || '').charAt(0).toUpperCase()}</div>
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <div className="text-sm text-gray-800">{a.name || a.email}</div>
+                    <div className="text-xs text-gray-400">{a.email}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+            <div className="mt-2 text-center text-xs text-gray-500">Or use another profile</div>
           </div>
         )}
 

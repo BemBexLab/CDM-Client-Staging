@@ -5,7 +5,7 @@ import { Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation"; // Use hooks for navigation
-import { supabase } from "@/lib/supabaseClient";
+import { signOut as appSignOut } from "@/lib/auth";
 
 const navigationItems = [
   { name: "Dashboard", link: "/AdminPanel" },
@@ -34,7 +34,7 @@ const SideBar = () => {
   // Handle admin logout
   const handleLogout = async () => {
     try {
-      await supabase.auth.signOut();
+      await appSignOut();
     } catch (err) {
       console.error("Logout error:", err);
     } finally {

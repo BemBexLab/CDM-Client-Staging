@@ -2,12 +2,14 @@
 
 import { useState, useEffect, useRef, Fragment } from "react";
 import Image from "next/image";
-import { Menu, X, User, Phone } from "lucide-react";
+import { Menu, X, User, Phone, ArrowRightLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { RiArrowDropDownLine } from "react-icons/ri";
 import { useAuth } from "@/components/AuthProvider";
 import { signOut as supabaseSignOut } from "@/lib/auth";
+import { getSavedAccounts, saveAccount, setSelectedAccount, SavedAccount } from '@/lib/savedAccounts';
+import { supabase } from '@/lib/supabaseClient';
 import { fetchMyFavorites, getMyNotifications, markMyNotificationRead, deleteMyNotification, clearMyNotifications } from '@/lib/api';
 
 const navLinks = {
@@ -83,6 +85,8 @@ export default function Header() {
   const [loadingNotifications, setLoadingNotifications] = useState(false);
   const [notificationsLoaded, setNotificationsLoaded] = useState(false);
   const [dismissedNotificationIds, setDismissedNotificationIds] = useState<Set<string>>(new Set());
+  const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
+  const [showSavedList, setShowSavedList] = useState(false);
 
   const getDismissedKey = (userId?: string) => `dismissedNotifications:${userId || 'anon'}`;
 
@@ -190,6 +194,11 @@ export default function Header() {
 
   // Handle clicking outside profile menu
   useEffect(() => {
+    try {
+      const arr = getSavedAccounts();
+      setSavedAccounts(arr);
+    } catch (e) { }
+
     const handleClickOutside = (event: MouseEvent) => {
       if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
         setShowProfileMenu(false);
@@ -366,6 +375,92 @@ export default function Header() {
 
   const router = useRouter();
 
+  // Save current user to saved accounts list when authenticated
+  useEffect(() => {
+    try {
+      const activeEmail = currentUser?.email;
+      if (!activeEmail) return;
+      saveAccount({
+        id: (sessionUser as any)?.id || (backendUser as any)?.id,
+        email: activeEmail,
+        name: currentUser.name || currentUser.dealerName || undefined,
+        image: currentUser.image || undefined,
+      });
+      const arr = getSavedAccounts();
+      setSavedAccounts(arr);
+    } catch (e) { }
+  }, [sessionUser, backendUser]);
+
+  const handleSwitchToAccount = async (a: SavedAccount) => {
+    try {
+      setShowProfileMenu(false);
+
+      // Try secure one-click restore first (same flow as login page saved-account click).
+      try {
+        const resp = await fetch(`/api/remember/restore?email=${encodeURIComponent(a.email)}`, { credentials: 'include' });
+        if (resp.ok) {
+          const json = await resp.json();
+          if (json?.session) {
+            const { access_token, refresh_token } = json.session;
+            const { error } = await (supabase.auth as any).setSession({ access_token, refresh_token });
+            if (!error) {
+              try { setSelectedAccount(null); } catch (e) { }
+
+              // Role-based navigation after successful restore
+              try {
+                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+
+                // Try dealer profile first
+                let profileResp = await fetch(`${apiUrl}/dealer/profile`, {
+                  method: 'GET',
+                  headers: { 'Authorization': `Bearer ${access_token}` },
+                });
+
+                if (profileResp.ok) {
+                  const profile = await profileResp.json();
+                  const userRole = (profile.role || '').toString().toUpperCase();
+                  if (userRole === 'ADMIN') {
+                    window.location.href = '/AdminPanel';
+                  } else if (userRole === 'SELLER') {
+                    window.location.href = '/DealerPortal';
+                  } else if (userRole === 'BUYER') {
+                    window.location.href = '/MyProfile';
+                  } else {
+                    window.location.href = '/';
+                  }
+                } else {
+                  // Try broker profile
+                  profileResp = await fetch(`${apiUrl}/broker/profile`, {
+                    method: 'GET',
+                    headers: { 'Authorization': `Bearer ${access_token}` },
+                  });
+                  if (profileResp.ok) {
+                    window.location.href = '/BrokerPortal/Profile';
+                  } else {
+                    window.location.href = '/';
+                  }
+                }
+              } catch (e) {
+                console.error('Header switch: role-based redirect error', e);
+                window.location.href = '/';
+              }
+              return;
+            }
+            console.error('Header switch: client setSession failed', error);
+          }
+        }
+      } catch (e) {
+        console.error('Header switch: server restore failed', e);
+      }
+
+      // Fallback: prefill login with selected account.
+      try {
+        setSelectedAccount(a);
+      } catch (e) { }
+      router.push('/Auth/login?switch=1');
+    } catch (e) { console.error(e); }
+  };
+
   const handleHeartClick = () => {
     // If not authenticated, go to login
     if (!isAuthenticated) {
@@ -500,7 +595,7 @@ export default function Header() {
         }`}
     >
       <div className="container max-w-[1500px] mx-auto px-3 sm:px-4 md:px-6 lg:px-6 xl:px-12 2xl:px-20 py-3 lg:py-4 flex justify-start lg:justify-between items-center lg:gap-6 xl:gap-10 relative z-30">
-        <div className="flex-shrink-0 mr-3 lg:mr-4 xl:mr-6 z-30">
+        <div className="shrink-0 mr-3 lg:mr-4 xl:mr-6 z-30">
           <Link href="/">
             <Image
               src="/logo/cdn-logo.png"
@@ -508,7 +603,7 @@ export default function Header() {
               width={260}
               height={70}
               priority
-              className="cursor-pointer w-[160px] h-[45px] md:w-[170px] md:h-[47px] lg:w-[180px] lg:h-[50px] xl:w-[200px] xl:h-[55px] 2xl:w-[260px] 2xl:h-[70px]"
+              className="cursor-pointer w-40 h-[45px] md:w-[170px] md:h-[47px] lg:w-[180px] lg:h-[50px] xl:w-[200px] xl:h-[55px] 2xl:w-[260px] 2xl:h-[70px]"
             />
           </Link>
         </div>
@@ -733,7 +828,7 @@ export default function Header() {
                       return (
                         <Link key={f.id} href={`/AllCars/${f.listing?.id || ''}`}>
                           <div className={`p-3 border-b hover:bg-gray-50 cursor-pointer flex items-center gap-3`} onClick={() => setFavOpen(false)}>
-                            <div className="w-14 h-10 bg-gray-100 rounded overflow-hidden flex-shrink-0">
+                            <div className="w-14 h-10 bg-gray-100 rounded overflow-hidden shrink-0">
                               {f.listing?.images && f.listing.images.length > 0 ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={f.listing.images[0].imageUrl || f.listing.images[0].url} alt="thumb" className="w-full h-full object-cover" />
@@ -782,14 +877,45 @@ export default function Header() {
               {/* Profile Dropdown Menu */}
               {showProfileMenu && (
                 <div className="absolute right-0 top-full mt-2 w-56 bg-white border border-gray-300 shadow-lg rounded-xl z-50">
-                  <div className="px-4 py-3 border-b border-gray-200">
-                    <p className="text-sm font-medium text-gray-900 truncate">
-                      {currentUser.name || currentUser.dealerName}
-                    </p>
-                    <p className="text-xs text-gray-500 truncate">
-                      {currentUser.email}
-                    </p>
+                  <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900 truncate">
+                        {currentUser.name || currentUser.dealerName}
+                      </p>
+                      <p className="text-xs text-gray-500 truncate">
+                        {currentUser.email}
+                      </p>
+                    </div>
+                    {savedAccounts.length > 0 && (
+                      <button
+                        onClick={() => setShowSavedList(s => !s)}
+                        className="ml-2 p-1 hover:bg-[#EFE3F5] rounded transition"
+                        title="Switch profile"
+                      >
+                        <ArrowRightLeft size={18} className="text-[#7800B0]" />
+                      </button>
+                    )}
                   </div>
+                  {showSavedList && savedAccounts.length > 0 && (
+                    <div className="max-h-48 overflow-y-auto border-b border-gray-100">
+                      {savedAccounts.filter(a => a.email !== currentUser.email).map((a) => (
+                        <div key={a.email} className="px-3 py-2 hover:bg-[#EFE3F5] cursor-pointer flex items-center gap-3" onClick={() => handleSwitchToAccount(a)}>
+                          <div className="w-8 h-8 rounded-full overflow-hidden bg-gray-100 shrink-0">
+                            {a.image ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={a.image} alt={a.name || a.email} className="w-full h-full object-cover" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-xs text-gray-500">{(a.name || a.email || '').charAt(0).toUpperCase()}</div>
+                            )}
+                          </div>
+                          <div className="flex-1">
+                            <div className="text-sm text-gray-800 truncate">{a.name || a.email}</div>
+                            <div className="text-xs text-gray-400 truncate">{a.email}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <ul>
                     {(
                       role === 'ADMIN'
@@ -973,7 +1099,7 @@ export default function Header() {
                   return (
                     <Link key={f.id} href={`/CarDealArchive/${f.listing?.id || ''}`} onClick={closeMenu}>
                       <div className="flex items-center gap-3 p-2 border-b last:border-b-0">
-                        <div className="w-14 h-10 bg-gray-100 rounded overflow-hidden flex-shrink-0">
+                        <div className="w-14 h-10 bg-gray-100 rounded overflow-hidden shrink-0">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           {f.listing?.images && f.listing.images.length > 0 ? (
                             // eslint-disable-next-line @next/next/no-img-element
@@ -1022,7 +1148,39 @@ export default function Header() {
                     {currentUser.email}
                   </p>
                 </div>
+                {savedAccounts.length > 0 && (
+                  <button
+                    onClick={() => setShowSavedList(s => !s)}
+                    className="ml-2 p-2 hover:bg-[#EFE3F5] rounded transition"
+                    title="Switch profile"
+                  >
+                    <ArrowRightLeft size={20} className="text-[#7800B0]" />
+                  </button>
+                )}
               </div>
+              {showSavedList && savedAccounts.length > 0 && (
+                <div className="mt-3 max-h-48 overflow-y-auto bg-transparent rounded">
+                  {savedAccounts.filter(a => a.email !== currentUser.email).map((a) => (
+                    <div key={a.email} className="px-3 py-2 hover:bg-[#EFE3F5] cursor-pointer flex items-center gap-3" onClick={() => {
+                      handleSwitchToAccount(a);
+                      closeMenu();
+                    }}>
+                      <div className="w-8 h-8 rounded-full overflow-hidden bg-gray-100 shrink-0">
+                        {a.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={a.image} alt={a.name || a.email} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-xs text-gray-500">{(a.name || a.email || '').charAt(0).toUpperCase()}</div>
+                        )}
+                      </div>
+                      <div className="flex-1">
+                        <div className="text-sm text-gray-800 truncate">{a.name || a.email}</div>
+                        <div className="text-xs text-gray-400 truncate">{a.email}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
               <ul className="space-y-2">
                 {(
                   role === 'ADMIN'
