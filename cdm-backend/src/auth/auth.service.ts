@@ -367,7 +367,7 @@ export class AuthService {
 
     const token = this.jwtService.sign(payload, {
       secret: this.config.get<string>('JWT_SECRET'),
-      expiresIn: this.config.get<string>('JWT_ACCESS_TTL') || '3600s',
+      expiresIn: ttlSeconds,
     });
 
     const cookieName =
