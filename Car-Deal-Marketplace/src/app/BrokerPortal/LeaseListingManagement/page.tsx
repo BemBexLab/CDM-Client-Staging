@@ -176,7 +176,7 @@ function LeaseForm({
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        
+
         // Validate required fields
         if (!formData.year) {
             alert("Year is required");
@@ -198,7 +198,7 @@ function LeaseForm({
             alert("Monthly Payment is required");
             return;
         }
-        
+
         setIsSubmitting(true);
         try {
             let mainUrl = existingMainImageUrl || "";

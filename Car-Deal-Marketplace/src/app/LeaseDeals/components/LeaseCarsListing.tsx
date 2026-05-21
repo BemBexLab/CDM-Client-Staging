@@ -813,7 +813,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                                         <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                                     </div>
                                 </div>
-                                {/* <div className="mb-4">
+                                <div className="mb-4">
                                     <label className="block text-sm font-medium text-black mb-2">Model</label>
                                     <div className="relative">
                                         <select value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)} className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500">
@@ -822,7 +822,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                                         </select>
                                         <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                                     </div>
-                                </div> */}
+                                </div>
                                 <button onClick={() => { handleSearch(); closeFilterPanel(); }} className="w-full bg-[#7800B0] text-white py-3 rounded-3xl font-medium hover:bg-white hover:text-[#7800B0] border-2 border-[#7800B0] transition-colors mb-6">Search</button>
                                 <div className="space-y-4">
                                     <PriceAndPayment value={priceRange} onChange={setPriceRange} onApply={() => closeFilterPanel()} title="Monthly Payment" />
@@ -884,8 +884,26 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                                         <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                                     </div>
                                 </div>
-
-                                
+                                <div>
+                                    <label className="block text-sm font-medium text-black mb-2">
+                                        Model
+                                    </label>
+                                    <div className="relative">
+                                        <select
+                                            value={selectedModel}
+                                            onChange={(e) => setSelectedModel(e.target.value)}
+                                            className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                        >
+                                            <option>All Models</option>
+                                            {availableModels.map((m) => (
+                                                <option key={m} value={m}>
+                                                    {m}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                                    </div>
+                                </div>
 
                                 {/* <LocationFilter initialZip={appliedZip ?? undefined} initialRadius={appliedRadius ?? undefined} onApply={(zip, radius) => { handleLocationApply(zip, radius); closeFilterPanel(); }} onCancel={handleLocationCancel} /> */}
                                 <PriceAndPayment value={priceRange} onChange={setPriceRange} onApply={() => closeFilterPanel()} title="Monthly Payment" />

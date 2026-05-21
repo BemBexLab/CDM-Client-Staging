@@ -2,6 +2,7 @@
 import { Module } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
+import { ForgotPasswordController } from './forgot-password.controller';
 import { JwtModule } from '@nestjs/jwt';
 import { JwtStrategy } from './jwt.strategy';
 import { DealerModule } from '../dealer/dealer.module';
@@ -9,6 +10,8 @@ import { BrokerModule } from '../broker/broker.module';
 import { UsersModule } from '../users/users.module';
 import { PassportModule } from '@nestjs/passport';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { OtpService } from '../common/services/otp.service';
+import { MailerService } from '../common/services/mailer.service';
 
 @Module({
   imports: [
@@ -32,12 +35,14 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
       }),
     }),
   ],
-  controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  controllers: [AuthController, ForgotPasswordController],
+  providers: [AuthService, JwtStrategy, OtpService, MailerService],
   exports: [
     AuthService,
     JwtModule,           // export if other modules need to sign/verify tokens
     PassportModule,
+    OtpService,
+    MailerService,
   ],
 })
 export class AuthModule { }
