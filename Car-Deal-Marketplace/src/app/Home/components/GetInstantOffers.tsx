@@ -13,9 +13,9 @@ const placeholderCar =
   `);
 
 const cars = [
-  { id: "left", alt: "Left car", src: placeholderCar },
-  { id: "center", alt: "Center car", src: placeholderCar },
-  { id: "right", alt: "Right car", src: placeholderCar },
+  { id: "left", alt: "Left car", src: "/Home/GetInstantOffers/image 48.png" },
+  { id: "center", alt: "Center car", src: "/Home/GetInstantOffers/image 47.png" },
+  { id: "right", alt: "Right car", src: "/Home/GetInstantOffers/image 49.png" },
 ];
 
 export default function GetInstantOffers() {
@@ -31,19 +31,21 @@ export default function GetInstantOffers() {
             dealer.
           </p>
 
-          <div className="mt-8 grid grid-cols-1 items-end gap-4 sm:grid-cols-3 sm:gap-5 lg:mt-10 lg:gap-7">
+          <div className="mt-8 flex flex-col items-center gap-1 sm:flex-row sm:items-end sm:justify-center sm:gap-0 lg:mt-10">
             {cars.map((car, index) => (
               <div
                 key={car.id}
                 className={`relative mx-auto w-full ${
                   index === 1
-                    ? "max-w-[320px] lg:max-w-[360px]"
-                    : "max-w-[260px] lg:max-w-[285px]"
+                    ? "z-10 max-w-[520px] sm:w-[520px] lg:max-w-[620px] lg:w-[620px]"
+                    : index === 0
+                      ? "max-w-[410px] sm:mr-[-220px] sm:w-[410px] lg:max-w-[480px] lg:mr-[-285px] lg:w-[480px]"
+                      : "max-w-[410px] sm:ml-[-220px] sm:w-[410px] lg:max-w-[480px] lg:ml-[-285px] lg:w-[480px]"
                 }`}
               >
                 <div
                   className={`relative w-full ${
-                    index === 1 ? "h-[175px] lg:h-[210px]" : "h-[145px] lg:h-[170px]"
+                    index === 1 ? "h-[275px] lg:h-[345px]" : "h-[225px] lg:h-[275px]"
                   }`}
                 >
                   <Image
@@ -51,7 +53,7 @@ export default function GetInstantOffers() {
                     alt={car.alt}
                     fill
                     className="object-contain"
-                    sizes="(min-width: 1024px) 360px, (min-width: 640px) 33vw, 285px"
+                    sizes="(min-width: 1024px) 620px, (min-width: 640px) 520px, 410px"
                   />
                 </div>
               </div>

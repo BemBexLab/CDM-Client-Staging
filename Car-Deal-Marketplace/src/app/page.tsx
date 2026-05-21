@@ -37,8 +37,8 @@ export default function Home() {
       <FAQs />
       {/* <DiscoverByBody /> */}
       <GetInstantOffer />
-      <WhyChoose />
-      <AboutOurCar />
+      {/* <WhyChoose /> */}
+      {/* <AboutOurCar /> */}
       {/* <CarReviewsSection />
     <BuyingGuides /> */}
     </>

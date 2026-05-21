@@ -1,4 +1,5 @@
-import { IsString, IsNumber, IsOptional, IsArray } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsArray, IsEnum } from 'class-validator';
+import { ListingStatus } from '@prisma/client';
 
 export class CreateLeaseListingDto {
     @IsNumber()
@@ -42,6 +43,10 @@ export class CreateLeaseListingDto {
     @IsString()
     @IsOptional()
     disclaimer?: string;
+
+    @IsEnum(ListingStatus)
+    @IsOptional()
+    status?: ListingStatus;
 
     @IsString()
     @IsOptional()

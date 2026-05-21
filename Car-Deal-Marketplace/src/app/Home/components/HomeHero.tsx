@@ -1,22 +1,126 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FaChevronDown } from "react-icons/fa";
-import Button from "../../../components/Button";
 import { fetchAllListings } from "../../../lib/api";
 
-export default function HomeHero() {
-  const [activeTab, setActiveTab] = useState<"Buy" | "Sell/Trades">("Sell/Trades");
+const fieldClassName =
+  "w-full rounded-[24px] border border-white/85 bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(241,233,248,0.82))] px-5 py-3.5 pr-14 text-left text-[1rem] font-medium text-[#2F2B35] shadow-[inset_0_1px_0_rgba(255,255,255,0.98),0_18px_34px_rgba(88,63,117,0.12)] backdrop-blur-xl transition duration-200 placeholder:text-[#8D8793] focus:outline-none";
 
+const inputClassName =
+  "w-full rounded-[24px] border border-white/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.88),rgba(245,240,250,0.72))] px-5 py-3.5 text-[1rem] font-medium text-[#2F2B35] shadow-[inset_0_1px_0_rgba(255,255,255,0.96),0_14px_28px_rgba(88,63,117,0.10)] backdrop-blur-xl transition duration-200 placeholder:text-[#8D8793] focus:border-[#A53BEA] focus:outline-none focus:ring-4 focus:ring-[#B15AF0]/20";
+
+const chevronWrapClassName =
+  "pointer-events-none absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.95),rgba(244,237,249,0.88))] text-[#2F2B35] shadow-[0_10px_22px_rgba(88,63,117,0.12)] backdrop-blur-md";
+
+const US_STATES = [
+  "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA",
+  "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD",
+  "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ",
+  "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC",
+  "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY",
+];
+
+type CustomSelectProps = {
+  value: string;
+  onChange: (value: string) => void;
+  options: string[];
+  placeholder: string;
+  disabled?: boolean;
+  emptyLabel?: string;
+};
+
+function CustomSelect({
+  value,
+  onChange,
+  options,
+  placeholder,
+  disabled = false,
+  emptyLabel = "No options",
+}: CustomSelectProps) {
+  const [open, setOpen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (!wrapperRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, []);
+
+  const displayValue = value || placeholder;
+  const hasOptions = options.length > 0;
+
+  return (
+    <div ref={wrapperRef} className="relative w-full">
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => !disabled && setOpen((prev) => !prev)}
+        className={`${fieldClassName} ${
+          disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+        } ${open ? "border-[#A53BEA] ring-4 ring-[#B15AF0]/20" : ""}`}
+      >
+        <span className={value ? "text-[#2F2B35]" : "text-[#6B6671]"}>
+          {displayValue}
+        </span>
+        <span className={chevronWrapClassName}>
+          <FaChevronDown
+            size={13}
+            className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          />
+        </span>
+      </button>
+
+      {open ? (
+        <div className="absolute left-0 right-0 z-30 mt-3 overflow-hidden rounded-[24px] border border-white/85 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(241,233,248,0.94))] p-2 shadow-[0_24px_48px_rgba(56,25,87,0.22)] ring-1 ring-[#C98AF4]/25 backdrop-blur-2xl">
+          {hasOptions ? (
+            <div className="max-h-60 overflow-y-auto rounded-[18px]">
+              {options.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => {
+                    onChange(option);
+                    setOpen(false);
+                  }}
+                  className={`block w-full rounded-[16px] px-4 py-3 text-left text-sm font-medium transition ${
+                    option === value
+                      ? "bg-gradient-to-r from-[#7E05C0] to-[#970FE2] text-white shadow-[0_10px_22px_rgba(126,5,192,0.28)]"
+                      : "text-[#2F2B35] hover:bg-white/85"
+                  }`}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-[16px] px-4 py-3 text-sm font-medium text-[#6B6671]">
+              {emptyLabel}
+            </div>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export default function HomeHero() {
+  const [activeTab, setActiveTab] = useState<"Buy" | "Sell/Trades">("Buy");
   const [allListings, setAllListings] = useState<any[]>([]);
   const [makes, setMakes] = useState<string[]>([]);
   const [models, setModels] = useState<string[]>([]);
   const [selectedMake, setSelectedMake] = useState<string>("");
   const [selectedModel, setSelectedModel] = useState<string>("");
   const [selectedCondition, setSelectedCondition] = useState<string>("");
-  const [yearInput, setYearInput] = useState<string>("");
   const [sellZip, setSellZip] = useState<string>("");
   const [sellPlateOrVin, setSellPlateOrVin] = useState<string>("");
   const [sellState, setSellState] = useState<string>("");
@@ -24,22 +128,23 @@ export default function HomeHero() {
   const [makesError, setMakesError] = useState<string | null>(null);
   const router = useRouter();
 
-  const handleTabClick = (tab: "Buy" | "Sell/Trades") => {
-    setActiveTab(tab);
-  };
-
   useEffect(() => {
     let mounted = true;
     setLoadingMakes(true);
+
     fetchAllListings()
       .then((res) => {
-        const list = Array.isArray(res) ? res : Array.isArray((res as any)?.data) ? (res as any).data : [];
+        const list = Array.isArray(res)
+          ? res
+          : Array.isArray((res as any)?.data)
+            ? (res as any).data
+            : [];
+
         if (!mounted) return;
         setAllListings(list);
-        const uniqueMakes = Array.from(
-          new Set(list.map((l: any) => l.make).filter(Boolean))
-        ).sort();
-        setMakes(uniqueMakes);
+        setMakes(
+          Array.from(new Set(list.map((l: any) => l.make).filter(Boolean))).sort() as string[]
+        );
         setLoadingMakes(false);
       })
       .catch((e) => {
@@ -53,23 +158,27 @@ export default function HomeHero() {
     };
   }, []);
 
-  // Derive displayed makes based on selected condition (Used/New or all)
   const displayedMakes = useMemo(() => {
-    const allMakes = Array.from(new Set(allListings.map((l: any) => l.make).filter(Boolean))).sort();
+    const allMakes = Array.from(
+      new Set(allListings.map((l: any) => l.make).filter(Boolean))
+    ).sort();
+
     if (!selectedCondition) return allMakes.length ? allMakes : makes;
+
     const cond = String(selectedCondition).toLowerCase();
-    const filtered = Array.from(
+    return Array.from(
       new Set(
         allListings
           .filter((l: any) => {
-            const listingCond = l?.condition ? String(l.condition).toLowerCase().trim() : "";
+            const listingCond = l?.condition
+              ? String(l.condition).toLowerCase().trim()
+              : "";
             return listingCond === cond;
           })
           .map((l: any) => l.make)
           .filter(Boolean)
       )
     ).sort();
-    return filtered;
   }, [selectedCondition, allListings, makes]);
 
   useEffect(() => {
@@ -77,13 +186,16 @@ export default function HomeHero() {
       setModels([]);
       return;
     }
-    const ms = Array.from(
+
+    const nextModels = Array.from(
       new Set(
         allListings
           .filter((l: any) => {
             if (l.make !== selectedMake) return false;
             if (selectedCondition) {
-              const listingCond = l?.condition ? String(l.condition).toLowerCase().trim() : "";
+              const listingCond = l?.condition
+                ? String(l.condition).toLowerCase().trim()
+                : "";
               return listingCond === String(selectedCondition).toLowerCase();
             }
             return true;
@@ -92,8 +204,9 @@ export default function HomeHero() {
           .filter(Boolean)
       )
     ).sort();
-    setModels(ms);
-  }, [selectedMake, allListings]);
+
+    setModels(nextModels);
+  }, [selectedMake, selectedCondition, allListings]);
 
   const handleGetOffers = () => {
     if (activeTab === "Sell/Trades") {
@@ -103,267 +216,197 @@ export default function HomeHero() {
       if (sellState) params.set("state", sellState);
       if (sellPlateOrVin) params.set("plateOrVin", sellPlateOrVin);
       if (sellZip) params.set("zipCode", sellZip);
-      const url = `/SellMyCar?${params.toString()}`;
-      router.push(url);
+      router.push(`/SellMyCar?${params.toString()}`);
       return;
     }
 
     const params = new URLSearchParams();
     if (selectedMake) params.set("make", selectedMake);
     if (selectedModel) params.set("model", selectedModel);
-    if (yearInput) params.set("year", yearInput);
     if (selectedCondition) params.set("condition", selectedCondition);
 
     const query = params.toString();
     if (selectedCondition === "Used") {
-      const url = query ? `/UsedCar?${query}#listings` : "/UsedCar#listings";
-      router.push(url);
+      router.push(query ? `/UsedCar?${query}#listings` : "/UsedCar#listings");
       return;
     }
     if (selectedCondition === "New") {
-      const url = query ? `/NewCar?${query}#listings` : "/NewCar#listings";
-      router.push(url);
+      router.push(query ? `/NewCar?${query}#listings` : "/NewCar#listings");
       return;
     }
 
-    const url = query ? `/AllCars?${query}` : "/AllCars";
-    router.push(url);
+    router.push(query ? `/AllCars?${query}` : "/AllCars");
   };
 
   return (
-    <section className="relative w-full lg:h-[450px] bg-[#EFE3F5] lg:bg-transparent max-md:mb-0 max-2xl:mb-64">
-      {/* Background split (only for large screens) */}
-      <div className="hidden lg:flex absolute top-0 left-0 w-full h-full z-0">
-        <div className="w-3/4 bg-[#EFE3F5]" />
-        <div className="w-1/4 bg-[#7800B0]" />
+    <section className="relative overflow-hidden bg-white pb-10 lg:pb-16">
+      <div className="absolute inset-x-0 top-0 h-[430px] bg-[#F3E8F8] lg:hidden" />
+      <div className="absolute inset-x-0 top-0 hidden h-[462px] lg:block">
+        <div className="flex h-full w-full">
+          <div className="w-[72%] bg-[#F3E8F8]" />
+          <div className="w-[28%] bg-[#8400C6]" />
+        </div>
       </div>
 
-      <div className="relative z-10 flex flex-col lg:flex-row h-full px-6 md:px-16 lg:px-32 pt-10 lg:pt-20 gap-10 lg:gap-0">
-        {/* Left content */}
-        <div className="flex flex-col items-start gap-5 max-w-[700px]">
-          <div className="border-[#7800B0] border-l-4 pl-4 py-4">
-            <h1 className="text-[#282828] text-3xl sm:text-5xl lg:text-[40px] xl:text-[50px] 2xl:text-[50px] font-bold leading-tight capitalize font-['Helvetica Now']">
-              Your Car Deserve Best Price
-            </h1>
-            <p className="text-[#626262] text-base sm:text-lg lg:text-[14px] font-normal leading-tight font-['Helvetica Now']">
-              Our smart marketplace connects you with trusted dealers and buyers, helping you receive competitive offers for your vehicle.
-            </p>
+      <div className="relative z-10 mx-auto max-w-[1440px] px-5 pt-8 sm:px-8 lg:px-10 lg:pt-6">
+        <div className="relative flex min-h-[820px] flex-col md:min-h-[900px] lg:block lg:min-h-[680px] xl:min-h-[640px]">
+          <div className="order-1 max-w-[900px] pt-6 sm:pt-8 lg:max-w-[620px] lg:pt-16 xl:max-w-[900px]">
+            <div className="border-l-4 border-[#8400C6] pl-4 sm:pl-5">
+              <h1 className="text-4xl font-semibold leading-[1.06] tracking-[-0.05em] text-[#292830] sm:text-5xl md:text-6xl lg:text-5xl xl:text-7xl">
+                Your Car Deserve Best Price
+              </h1>
+              <p className="mt-3 max-w-full text-base leading-7 text-[#706B74] sm:text-lg md:text-xl lg:max-w-[560px] lg:text-lg xl:max-w-full xl:text-xl">
+                Our smart marketplace connects you with trusted dealers and
+                buyers, helping you receive competitive offers for your vehicle.
+              </p>
+            </div>
           </div>
-        </div>
 
-        {/* Car image */}
-        <div className="absolute top-[180px] sm:top-[200px] md:top-44 xl:top-5 right-0 w-full sm:w-[600px] md:w-[800px] lg:w-[1000px] h-[300px] lg:h-[700px] pointer-events-none">
-          <div className="relative w-full h-full">
+          <div className="pointer-events-none order-3 relative mx-auto mt-8 h-[280px] w-[560px] max-w-full sm:mt-10 sm:h-[390px] sm:w-[820px] md:h-[470px] md:w-[980px] lg:absolute lg:bottom-[-20px] lg:right-[-360px] lg:mt-0 lg:h-[560px] lg:w-[1180px] xl:right-[-730px] xl:bottom-[2px] xl:h-[860px] xl:w-[1780px]">
             <Image
-              src="/homehero.webp"
-              alt="Car Image"
+              src="/Home/Car png 01 1.png"
+              alt="Silver luxury car"
               fill
-              className="object-contain object-right"
               priority
+              className="object-contain object-right-bottom"
+              sizes="(min-width: 1280px) 1780px, (min-width: 1024px) 1180px, (min-width: 768px) 980px, (min-width: 640px) 820px, 560px"
             />
           </div>
-        </div>
 
-        {/* Form */}
-        <div className="relative lg:absolute bottom-[-100px] z-20 w-full sm:w-[400px]  min-[300px]:mt-[85px] min-[370px]:mt-[120px] min-[472px]:mt-[150px] min-[500px]:mt-[190px] sm:mt-[140px] md:mt-[130px] lg:mt-[200px]">
-          <div className="bg-white rounded-2xl shadow-md p-6 flex flex-col gap-4">
-            {/* Tabs */}
-            <div className="flex bg-[#F8F8F8] p-1 rounded-full">
-              <button
-                className={`w-1/2 py-2 text-sm font-medium rounded-full ${activeTab === "Sell/Trades"
-                  ? "bg-[#7800B0] text-white"
-                  : "text-black"
+          <div className="order-2 relative z-20 mt-8 w-full max-w-[340px] sm:max-w-[430px] lg:absolute lg:left-0 lg:top-[278px] lg:mt-0 lg:max-w-[460px]">
+            <div className="rounded-[26px] border border-white/70 bg-white/80 p-5 shadow-[0_22px_60px_rgba(56,25,87,0.14)] backdrop-blur-xl">
+              <div className="mb-4 flex rounded-full border border-white/70 bg-white/55 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md">
+                <button
+                  type="button"
+                  className={`w-1/2 rounded-full py-2.5 text-sm font-medium transition ${
+                    activeTab === "Sell/Trades"
+                      ? "bg-gradient-to-r from-[#7E05C0] to-[#970FE2] text-white shadow-[0_10px_24px_rgba(126,5,192,0.35)]"
+                      : "text-[#403B47]"
                   }`}
-                onClick={() => handleTabClick("Sell/Trades")}
-              >
-                Sell/Trades
-              </button>
-              <button
-                className={`w-1/2 py-2 text-sm font-medium rounded-full ${activeTab === "Buy" ? "bg-[#7800B0] text-white" : "text-black"
+                  onClick={() => setActiveTab("Sell/Trades")}
+                >
+                  Sell/Trades
+                </button>
+                <button
+                  type="button"
+                  className={`w-1/2 rounded-full py-2.5 text-sm font-medium transition ${
+                    activeTab === "Buy"
+                      ? "bg-gradient-to-r from-[#7E05C0] to-[#970FE2] text-white shadow-[0_10px_24px_rgba(126,5,192,0.35)]"
+                      : "text-[#403B47]"
                   }`}
-                onClick={() => handleTabClick("Buy")}
-              >
-                Buy
-              </button>
-            </div>
+                  onClick={() => setActiveTab("Buy")}
+                >
+                  Buy
+                </button>
+              </div>
 
-            {/* Conditional Fields */}
-            {activeTab === "Buy" ? (
-              <>
-                {/* Row 1: Used/New + Make */}
-                <div className="flex flex-col sm:flex-row gap-3 w-full">
-                  <div className="relative w-full">
-                    <select
-                      value={selectedCondition}
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        setSelectedCondition(v);
-                        setSelectedMake("");
-                        setSelectedModel("");
-                      }}
-                      className="bg-[#F1F1F1] text-black py-3 px-4 pr-10 rounded-full w-full focus:outline-none appearance-none"
-                    >
-                      <option value="">Condition</option>
-                      <option value="Used">Used</option>
-                      <option value="New">New</option>
-                    </select>
-                    <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-black">
-                      <FaChevronDown size={13} />
-                    </span>
+              {activeTab === "Buy" ? (
+                <div className="space-y-3">
+                  <div className="flex flex-col gap-3 sm:flex-row">
+                    <div className="w-full">
+                      <CustomSelect
+                        value={selectedCondition}
+                        onChange={(value) => {
+                          setSelectedCondition(value);
+                          setSelectedMake("");
+                          setSelectedModel("");
+                        }}
+                        options={["Used", "New"]}
+                        placeholder="Condition"
+                      />
+                    </div>
+
+                    <div className="w-full">
+                      <CustomSelect
+                        value={selectedMake}
+                        onChange={(value) => {
+                          setSelectedMake(value);
+                          setSelectedModel("");
+                        }}
+                        options={displayedMakes}
+                        placeholder={loadingMakes ? "Loading..." : "Make"}
+                        emptyLabel="No makes"
+                      />
+                    </div>
                   </div>
 
-                  <div className="relative w-full">
-                    <select
-                      value={selectedMake}
-                      onChange={(e) => {
-                        const mk = e.target.value;
-                        setSelectedMake(mk);
-                        setSelectedModel("");
-                      }}
-                      className="bg-[#F1F1F1] text-black py-3 px-4 pr-10 rounded-full w-full focus:outline-none appearance-none"
-                    >
-                      <option value="">Make</option>
-                      {loadingMakes && <option value="">Loading...</option>}
-                      {!loadingMakes && displayedMakes.length === 0 && <option value="">No makes</option>}
-                      {displayedMakes.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-black">
-                      <FaChevronDown size={13} />
-                    </span>
-                  </div>
-                </div>
-
-                {/* Row 2: Model + Zip Code */}
-                <div className="flex flex-col sm:flex-row gap-3 w-full">
-                  <div className="relative w-full">
-                    <select
-                      value={selectedModel}
-                      onChange={(e) => setSelectedModel(e.target.value)}
-                      disabled={!selectedMake}
-                      className="bg-[#F1F1F1] text-black py-3 px-4 pr-10 rounded-full w-full focus:outline-none appearance-none"
-                    >
-                      <option value="">Model</option>
-                      {!selectedMake && <option value="">Select a make first</option>}
-                      {selectedMake && models.length === 0 && <option value="">No models</option>}
-                      {models.map((mo) => (
-                        <option key={mo} value={mo}>
-                          {mo}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-black">
-                      <FaChevronDown size={13} />
-                    </span>
-                  </div>
-
-                  <div className="relative w-full">
-                    <input
-                      type="text"
-                      placeholder="Year"
-                      value={yearInput}
-                      onChange={(e) => setYearInput(e.target.value)}
-                      className="bg-[#F1F1F1] text-black py-3 px-4 rounded-full w-full focus:outline-none"
-                    />
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                {/* Sell/Trades: VIN / Plate + State (row 1), Zip Code (row 2) */}
-                <div className="flex flex-col gap-3 w-full">
-                  <div className="flex flex-col sm:flex-row gap-3 w-full">
-                    <div className="relative w-full">
-                      <input
-                        type="text"
-                        placeholder="VIN or License Plate"
-                        value={sellPlateOrVin}
-                        onChange={(e) => setSellPlateOrVin(e.target.value)}
-                        className="bg-[#F1F1F1] text-black py-3 px-4 rounded-full w-full focus:outline-none"
+                  <div className="flex flex-col gap-3 sm:flex-row">
+                    <div className="w-full">
+                      <CustomSelect
+                        value={selectedModel}
+                        onChange={setSelectedModel}
+                        disabled={!selectedMake}
+                        options={models}
+                        placeholder="Model"
+                        emptyLabel={selectedMake ? "No models" : "Select a make first"}
                       />
                     </div>
 
                     <div className="relative w-full">
-                      <select value={sellState} onChange={(e) => setSellState(e.target.value)} className="bg-[#F1F1F1] text-black py-3 px-4 pr-10 rounded-full w-full focus:outline-none appearance-none">
-                        <option value="">State</option>
-                        <option value="AL">AL</option>
-                        <option value="AK">AK</option>
-                        <option value="AZ">AZ</option>
-                        <option value="AR">AR</option>
-                        <option value="CA">CA</option>
-                        <option value="CO">CO</option>
-                        <option value="CT">CT</option>
-                        <option value="DE">DE</option>
-                        <option value="FL">FL</option>
-                        <option value="GA">GA</option>
-                        <option value="HI">HI</option>
-                        <option value="ID">ID</option>
-                        <option value="IL">IL</option>
-                        <option value="IN">IN</option>
-                        <option value="IA">IA</option>
-                        <option value="KS">KS</option>
-                        <option value="KY">KY</option>
-                        <option value="LA">LA</option>
-                        <option value="ME">ME</option>
-                        <option value="MD">MD</option>
-                        <option value="MA">MA</option>
-                        <option value="MI">MI</option>
-                        <option value="MN">MN</option>
-                        <option value="MS">MS</option>
-                        <option value="MO">MO</option>
-                        <option value="MT">MT</option>
-                        <option value="NE">NE</option>
-                        <option value="NV">NV</option>
-                        <option value="NH">NH</option>
-                        <option value="NJ">NJ</option>
-                        <option value="NM">NM</option>
-                        <option value="NY">NY</option>
-                        <option value="NC">NC</option>
-                        <option value="ND">ND</option>
-                        <option value="OH">OH</option>
-                        <option value="OK">OK</option>
-                        <option value="OR">OR</option>
-                        <option value="PA">PA</option>
-                        <option value="RI">RI</option>
-                        <option value="SC">SC</option>
-                        <option value="SD">SD</option>
-                        <option value="TN">TN</option>
-                        <option value="TX">TX</option>
-                        <option value="UT">UT</option>
-                        <option value="VT">VT</option>
-                        <option value="VA">VA</option>
-                        <option value="WA">WA</option>
-                        <option value="WV">WV</option>
-                        <option value="WI">WI</option>
-                        <option value="WY">WY</option>
-                      </select>
-                      <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-black">
-                        <FaChevronDown size={13} />
-                      </span>
+                      <input
+                        type="text"
+                        placeholder="Year"
+                        className={inputClassName}
+                      />
                     </div>
                   </div>
 
-                  <div className="relative w-full">
-                    <input
-                      type="text"
-                      placeholder="Zip Code"
-                      value={sellZip}
-                      onChange={(e) => setSellZip(e.target.value)}
-                      className="bg-[#F1F1F1] text-black py-3 px-4 rounded-full w-full focus:outline-none"
-                    />
+                  <div className="w-full">
+                    <button
+                      type="button"
+                      onClick={handleGetOffers}
+                      className="flex w-full items-center justify-center rounded-[24px] bg-gradient-to-r from-[#7E05C0] to-[#970FE2] px-4 py-3 text-center font-semibold text-white shadow-[0_16px_30px_rgba(126,5,192,0.32)] transition hover:brightness-105"
+                    >
+                      Search
+                    </button>
                   </div>
                 </div>
-              </>
-            )}
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-3 sm:flex-row">
+                      <div className="w-full">
+                        <input
+                          type="text"
+                          placeholder="VIN or License Plate"
+                          value={sellPlateOrVin}
+                          onChange={(e) => setSellPlateOrVin(e.target.value)}
+                          className={inputClassName}
+                        />
+                      </div>
 
-            {/* Submit Button – Full width in both tabs */}
-            <div className="w-full">
-              <Button onClick={handleGetOffers} className="text-center py-3 px-4 rounded-3xl font-semibold w-full">
-                {activeTab === "Buy" ? "Search" : "Continue"}
-              </Button>
+                      <div className="w-full">
+                        <CustomSelect
+                          value={sellState}
+                          onChange={setSellState}
+                          options={US_STATES}
+                          placeholder="State"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="relative w-full">
+                      <input
+                        type="text"
+                        placeholder="Zip Code"
+                        value={sellZip}
+                        onChange={(e) => setSellZip(e.target.value)}
+                        className={inputClassName}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="w-full">
+                    <button
+                      type="button"
+                      onClick={handleGetOffers}
+                      className="flex w-full items-center justify-center rounded-[24px] bg-gradient-to-r from-[#7E05C0] to-[#970FE2] px-4 py-3 text-center font-semibold text-white shadow-[0_16px_30px_rgba(126,5,192,0.32)] transition hover:brightness-105"
+                    >
+                      Continue
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

@@ -30,7 +30,6 @@ export default function Home() {
         imageSrc="/shippingbannerr.png"
         imageAlt="Shiny New Car"
       />
-      \
       <VehicleTransportSection />
       <HiddenCostsSection />
       <TrustLogisticsSection />
