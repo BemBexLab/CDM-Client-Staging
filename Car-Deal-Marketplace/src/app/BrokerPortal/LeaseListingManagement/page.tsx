@@ -4,7 +4,9 @@ import React, { useEffect, useState, useMemo } from "react";
 import { Car, Camera, FileText, Plus, Upload, Edit, Trash2, X } from "lucide-react";
 import Image from "next/image";
 import { uploadToSupabase } from "@/lib/uploadToSupabase";
+import { useAuth } from "@/components/AuthProvider";
 import {
+    getBrokerProfile,
     submitLeaseListing,
     fetchMyLeaseListings,
     updateLeaseListing,
@@ -178,6 +180,10 @@ function LeaseForm({
         e.preventDefault();
 
         // Validate required fields
+        if (!mainImagePreview) {
+            alert("Main image is required");
+            return;
+        }
         if (!formData.year) {
             alert("Year is required");
             return;
@@ -480,16 +486,59 @@ function LeaseForm({
 }
 
 export default function LeaseListingManagement() {
+    const { profile, loading: authLoading } = useAuth();
     const [listings, setListings] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
+    const [brokerListingLimit, setBrokerListingLimit] = useState<number | null>(null);
     const [showCreateForm, setShowCreateForm] = useState(false);
     const [editingListing, setEditingListing] = useState<any | null>(null);
+
+    const profileBrokerListingLimitRaw = profile?.brokerListingLimit ?? profile?.broker_listing_limit;
+    const profileBrokerListingLimit =
+        profileBrokerListingLimitRaw === undefined || profileBrokerListingLimitRaw === null
+            ? null
+            : Number(profileBrokerListingLimitRaw);
+    const brokerLimitFromProfile = Number.isFinite(profileBrokerListingLimit) ? profileBrokerListingLimit : null;
+    const effectiveBrokerListingLimit = brokerLimitFromProfile ?? brokerListingLimit;
+    const isLeaseListingLimitExceeded =
+        effectiveBrokerListingLimit !== null && listings.length >= effectiveBrokerListingLimit;
+
+    useEffect(() => {
+        if (isLeaseListingLimitExceeded) {
+            setShowCreateForm(false);
+            setEditingListing(null);
+        }
+    }, [isLeaseListingLimitExceeded]);
+
+    useEffect(() => {
+        if (brokerLimitFromProfile !== null) {
+            setBrokerListingLimit(brokerLimitFromProfile);
+            return;
+        }
+
+        if (authLoading) return;
+
+        (async () => {
+            try {
+                const brokerProfile = await getBrokerProfile();
+                const rawLimit = brokerProfile?.brokerListingLimit ?? brokerProfile?.broker_listing_limit;
+                if (rawLimit === undefined || rawLimit === null) {
+                    setBrokerListingLimit(null);
+                    return;
+                }
+                const parsedLimit = Number(rawLimit);
+                setBrokerListingLimit(Number.isFinite(parsedLimit) ? parsedLimit : null);
+            } catch {
+                setBrokerListingLimit(null);
+            }
+        })();
+    }, [authLoading, brokerLimitFromProfile]);
 
     const loadListings = async () => {
         setLoading(true);
         try {
-            const data = await fetchMyLeaseListings();
-            setListings(Array.isArray(data) ? data : []);
+            const listingsData = await fetchMyLeaseListings();
+            setListings(Array.isArray(listingsData) ? listingsData : []);
         } catch (e: any) {
             if (typeof window !== "undefined" && String(e?.message || "").toLowerCase().includes("unauthorized")) {
                 window.location.href = "/Auth/login";
@@ -529,17 +578,33 @@ export default function LeaseListingManagement() {
                         <h1 className="text-3xl font-bold text-slate-900 mb-2">Lease Listings</h1>
                         <p className="text-slate-600">Manage your lease inventory and create new lease offers</p>
                     </div>
-                    <button
-                        onClick={() => {
-                            setEditingListing(null);
-                            setShowCreateForm(true);
-                            window.scrollTo({ top: 0, behavior: "smooth" });
-                        }}
-                        className="bg-[#7800B0] text-white border-2 border-[#7800B0] font-semibold px-6 py-3 rounded-xl shadow-lg hover:shadow-xl hover:bg-transparent hover:text-[#7800B0] flex items-center gap-2"
-                    >
-                        <Plus className="w-5 h-5" />
-                        Add Lease Listing
-                    </button>
+                    <div className="flex flex-col items-end gap-2">
+                        {isLeaseListingLimitExceeded && (
+                            <p className="max-w-sm text-right text-sm font-medium text-red-600">
+                                Your limit of lease listings is exceeded.
+                            </p>
+                        )}
+                        {brokerListingLimit !== null && (
+                            <p className="text-right text-xs text-slate-500">
+                                {listings.length} of {brokerListingLimit} lease listings used
+                            </p>
+                        )}
+                        <button
+                            onClick={() => {
+                                if (isLeaseListingLimitExceeded) return;
+                                setEditingListing(null);
+                                setShowCreateForm(true);
+                                window.scrollTo({ top: 0, behavior: "smooth" });
+                            }}
+                            disabled={isLeaseListingLimitExceeded}
+                            title={isLeaseListingLimitExceeded ? "Your limit of lease listings is exceeded." : undefined}
+                            aria-disabled={isLeaseListingLimitExceeded}
+                            className={`bg-[#7800B0] text-white border-2 border-[#7800B0] font-semibold px-6 py-3 rounded-xl shadow-lg flex items-center gap-2 ${isLeaseListingLimitExceeded ? "cursor-not-allowed opacity-50 pointer-events-none" : "hover:shadow-xl hover:bg-transparent hover:text-[#7800B0]"}`}
+                        >
+                            <Plus className="w-5 h-5" />
+                            Add Lease Listing
+                        </button>
+                    </div>
                 </div>
 
                 {showCreateForm && (

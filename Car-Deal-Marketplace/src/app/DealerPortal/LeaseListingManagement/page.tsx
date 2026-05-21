@@ -179,6 +179,10 @@ function LeaseForm({
         e.preventDefault();
 
         // Validate required fields
+        if (!mainImagePreview) {
+            alert("Main image is required");
+            return;
+        }
         if (!formData.year) {
             alert("Year is required");
             return;

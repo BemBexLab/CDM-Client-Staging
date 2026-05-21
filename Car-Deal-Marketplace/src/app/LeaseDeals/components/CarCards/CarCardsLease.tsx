@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
 import { FaHeart, FaPhone } from "react-icons/fa";
 import { IoMdInformationCircleOutline } from "react-icons/io";
+import { FiActivity, FiCalendar, FiClock, FiGrid, FiMapPin, FiTag } from "react-icons/fi";
 import { getPublicLeaseConfig } from '@/lib/api';
 import { fetchLeaseListingsPaginated, fetchMyFavorites, createFavorite, removeFavoriteByListing } from "@/lib/api";
 import { supabase } from '@/lib/supabaseClient';
@@ -13,7 +14,7 @@ import LeadForm from "@/app/LeaseDeals/components/LeadForm";
 import { CarCardGridSkeleton } from "@/app/AllCars/components/CarCards/CarCardSkeleton";
 
 interface VehicleImage { id: string; imageUrl: string; sortOrder: number }
-interface CarListing { id: any; dealerId?: string; year?: number; make?: string; model?: string; trim?: string; price?: number; monthlyPayment?: number; images?: (string | VehicleImage)[]; photos?: (string | VehicleImage)[]; locationCity?: string | null; locationState?: string | null; locationCountry?: string | null; dealsAvailable?: any; description?: string; dueAtSigning?: number; leaseTermMonths?: number; mileagePerYear?: number; dealer?: { id: string; name: string; email: string; phone: string }; broker?: { id: string; name: string; email: string; phone: string } }
+interface CarListing { id: any; dealerId?: string; year?: number; make?: string; model?: string; trim?: string; price?: number; monthlyPayment?: number; images?: (string | VehicleImage)[]; photos?: (string | VehicleImage)[]; locationCity?: string | null; locationState?: string | null; locationCountry?: string | null; dealsAvailable?: any; description?: string; disclaimer?: string; dueAtSigning?: number; leaseTermMonths?: number; mileagePerYear?: number; mileage?: number; dealer?: { id: string; name: string; email: string; phone: string }; broker?: { id: string; name: string; email: string; phone: string } }
 
 type Props = any
 
@@ -43,6 +44,7 @@ export default function CarCardGridLease({
     const [selectedListingId, setSelectedListingId] = useState<any>(null);
     const [showLeadForm, setShowLeadForm] = useState(false);
     const [modalImageIndex, setModalImageIndex] = useState(0);
+    const [thumbStartIndex, setThumbStartIndex] = useState(0);
     const modalRef = useRef<HTMLDivElement | null>(null);
     const [touchStartX, setTouchStartX] = useState<number | null>(null);
     const [touchEndX, setTouchEndX] = useState<number | null>(null);
@@ -157,6 +159,7 @@ export default function CarCardGridLease({
     useEffect(() => {
         if (showPopup || showLeadForm) {
             setModalImageIndex(0);
+            setThumbStartIndex(0);
             setTimeout(() => { modalRef.current?.focus?.(); }, 50);
         }
     }, [showPopup, showLeadForm, selectedListingId]);
@@ -182,16 +185,32 @@ export default function CarCardGridLease({
         setTouchStartX(null); setTouchEndX(null);
     };
 
-    if (loading) return <CarCardGridSkeleton count={12} />;
-    if (error) return <div className="p-6 text-red-500">{error}</div>;
-    if (!carListings || carListings.length === 0) return <div className="p-6 text-gray-500">No listings available.</div>;
-
     // derive availability counts per make/model/trim when backend doesn't provide one
     const availabilityMap: Record<string, number> = {};
     carListings.forEach((c) => {
         const key = `${(c.make || '').toString().toLowerCase()}|${(c.model || '').toString().toLowerCase()}|${(c.trim || '').toString().toLowerCase()}`;
         availabilityMap[key] = (availabilityMap[key] || 0) + 1;
     });
+
+    const selectedListing = carListings.find((c) => String(c.id) === String(selectedListingId)) ?? null;
+
+    const galleryImages = selectedListing ? ((selectedListing.images ?? selectedListing.photos ?? []) as any[])
+        .map(img => typeof img === 'string' ? img : (img as any).imageUrl || (img as any).url)
+        .filter(Boolean) : [];
+
+    useEffect(() => {
+        if (!galleryImages || galleryImages.length === 0) return;
+        const visibleThumbCount = Math.min(4, galleryImages.length);
+        if (modalImageIndex < thumbStartIndex) {
+            setThumbStartIndex(modalImageIndex);
+        } else if (modalImageIndex >= thumbStartIndex + visibleThumbCount) {
+            setThumbStartIndex(Math.max(0, modalImageIndex - visibleThumbCount + 1));
+        }
+    }, [modalImageIndex, galleryImages, thumbStartIndex]);
+
+    if (loading) return <CarCardGridSkeleton count={12} />;
+    if (error) return <div className="p-6 text-red-500">{error}</div>;
+    if (!carListings || carListings.length === 0) return <div className="p-6 text-gray-500">No listings available.</div>;
 
     const truncateTitle = (c: CarListing) => {
         const title = `${c.year ? `${c.year} ` : ''}${c.make || ''} ${c.model || ''}`.trim();
@@ -209,22 +228,6 @@ export default function CarCardGridLease({
         return 'Unknown location';
     };
 
-    const selectedListing = carListings.find((c) => String(c.id) === String(selectedListingId)) ?? null;
-
-    const galleryImages = selectedListing ? ((selectedListing.images ?? selectedListing.photos ?? []) as any[])
-        .map(img => typeof img === 'string' ? img : (img as any).imageUrl || (img as any).url)
-        .filter(Boolean) : [];
-
-    const selectedAvailability = selectedListing ? (() => {
-        const raw = (selectedListing as any).dealsAvailable ?? (selectedListing as any).deals_available ?? (selectedListing as any).availability?.count ?? (selectedListing as any).availableCount;
-        if (raw !== undefined && raw !== null) {
-            const parsed = typeof raw === 'string' ? parseInt(String(raw).replace(/[^0-9]/g, ''), 10) : Number(raw);
-            if (Number.isFinite(parsed) && !Number.isNaN(parsed)) return parsed;
-        }
-        const key = `${(selectedListing.make || '').toString().toLowerCase()}|${(selectedListing.model || '').toString().toLowerCase()}|${(selectedListing.trim || '').toString().toLowerCase()}`;
-        return availabilityMap[key] ?? 0;
-    })() : 0;
-
     return (
         <div className="w-full flex flex-col items-start">
             <style>{`
@@ -237,6 +240,60 @@ export default function CarCardGridLease({
 
                 /* Modal gallery/thumb styles */
                 .lease-modal-thumb { flex: 0 0 auto; }
+                .lease-detail-modal {
+                    border-radius: 24px;
+                    background: #ebe8ef;
+                    max-width: 1160px;
+                }
+                .lease-details-panel {
+                    border-radius: 18px;
+                    background: #ebe8ef;
+                    padding: 1.1rem;
+                }
+                .lease-details-grid {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+                .lease-feature-cell {
+                    display: flex;
+                    align-items: center;
+                    gap: 0.75rem;
+                    min-height: 56px;
+                }
+                .lease-feature-icon {
+                    width: 28px;
+                    height: 28px;
+                    border-radius: 9999px;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    color: #7a33b8;
+                    background: #ffffff;
+                    border: 1px solid #d6cbe4;
+                    flex: 0 0 28px;
+                }
+                .lease-feature-label {
+                    font-size: 0.875rem;
+                    font-weight: 700;
+                    color: #7a33b8;
+                    text-transform: none;
+                    line-height: 1.1;
+                }
+                .lease-feature-value {
+                    font-size: 1.4rem;
+                    font-weight: 800;
+                    color: #7a33b8;
+                    line-height: 1;
+                }
+                .lease-feature-text {
+                    font-size: 0.95rem;
+                    font-weight: 700;
+                    color: #1f2937;
+                    line-height: 1.05;
+                    word-break: break-word;
+                }
+                .lease-feature-row-divider {
+                    border-top: 1px solid #d9d3df;
+                }
                 @media (max-width: 640px) {
                     .lease-modal {
                         border-radius: 1rem;
@@ -244,6 +301,21 @@ export default function CarCardGridLease({
                         max-width: calc(100% - 32px);
                         margin: 0 16px;
                         padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+                    }
+                    .lease-detail-modal {
+                        border-radius: 20px;
+                    }
+                    .lease-details-panel {
+                        padding: 1rem;
+                    }
+                    .lease-details-grid {
+                        grid-template-columns: 1fr;
+                    }
+                    .lease-feature-text {
+                        font-size: 1rem;
+                    }
+                    .lease-feature-value {
+                        font-size: 1.35rem;
                     }
                 }
             `}</style>
@@ -324,7 +396,7 @@ export default function CarCardGridLease({
                                 </div>
 
                                 <div className="px-4 py-3 bg-[#F7EBFF] rounded-b-2xl flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2 text-sm text-[#7800B0] border border-[#7800B0]  p-2 rounded-full mx-auto">
+                                    <div className="flex items-center gap-2 text-sm text-[#7800B0]   p-2 rounded-full mx-auto">
                                         <FaPhone className=" h-4 w-4" />
                                         <a href={`tel:${publicTelPhone}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:underline">Click here to call a representative</a>
                                     </div>
@@ -353,109 +425,166 @@ export default function CarCardGridLease({
                         aria-modal="true"
                         aria-labelledby={`lease-modal-title-${selectedListing.id}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="lease-modal relative bg-white rounded-lg shadow-lg max-w-5xl w-full max-h-[90vh] overflow-auto p-4 sm:p-6 mx-2 sm:mx-4 transform transition-all duration-200"
+                        className="lease-modal lease-detail-modal relative w-full max-h-[94vh] overflow-auto shadow-2xl p-1.5 sm:p-2.5 lg:p-3 mx-1 sm:mx-2 transform transition-all duration-200"
                     >
-                        <div className="flex items-start justify-between mb-4">
-                            <div className="flex flex-col">
-                                <h3 id={`lease-modal-title-${selectedListing.id}`} className="text-lg sm:text-xl font-semibold text-gray-900">{selectedListing.year ? `${selectedListing.year} ` : ''}{selectedListing.make} {selectedListing.model}{selectedListing.trim ? ` - ${selectedListing.trim}` : ''}</h3>
+                        <button
+                            onClick={closeModal}
+                            aria-label="Close"
+                            className="absolute right-4 top-3 z-10 h-9 w-9 rounded-full border border-[#cfc6da] bg-white/90 text-[#5f5a67] text-2xl leading-none hover:text-gray-900"
+                        >
+                            &times;
+                        </button>
 
-                            </div>
-                            <div className="flex items-center gap-3">
-
-                                <button onClick={closeModal} aria-label="Close" className="text-gray-600 hover:text-gray-900 text-2xl">&times;</button>
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start sm:items-center">
-                            <div>
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-4 items-start">
+                            <div className="pr-0 lg:pr-1">
                                 <div
-                                    className="w-full h-64 sm:h-96 bg-gray-50 relative rounded-lg overflow-hidden border border-gray-100 shadow-sm"
+                                    className="w-full aspect-4/3 sm:aspect-16/10 relative overflow-hidden "
                                     onTouchStart={handleTouchStart}
                                     onTouchMove={handleTouchMove}
                                     onTouchEnd={handleTouchEnd}
                                 >
-                                    <Image src={galleryImages[modalImageIndex] ?? resolveImage(selectedListing)} alt={`${selectedListing.make} ${selectedListing.model}`} fill className="object-contain" />
+                                    <Image src={galleryImages[modalImageIndex] ?? resolveImage(selectedListing)} alt={`${selectedListing.make} ${selectedListing.model}`} fill className="object-contain rounded-3xl" />
+                                </div>
 
-                                    {galleryImages && galleryImages.length > 1 && (
-                                        <>
-                                            <button aria-label="Previous" onClick={prevImage} className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/90 p-2 rounded-full text-[#7800B0] shadow-md hover:bg-white">
+                                {galleryImages && galleryImages.length > 1 && (() => {
+                                    const visibleThumbCount = Math.min(4, galleryImages.length);
+                                    const visibleThumbs = galleryImages.slice(thumbStartIndex, thumbStartIndex + visibleThumbCount);
+                                    const canGoPrev = thumbStartIndex > 0;
+                                    const canGoNext = thumbStartIndex + visibleThumbCount < galleryImages.length;
+
+                                    return (
+                                        <div className="mt-3 flex items-center gap-2 pb-1">
+                                            <button
+                                                type="button"
+                                                aria-label="Previous images"
+                                                onClick={() => {
+                                                    if (!canGoPrev) return;
+                                                    setThumbStartIndex((i) => Math.max(0, i - 1));
+                                                    setModalImageIndex((i) => Math.max(0, i - 1));
+                                                }}
+                                                disabled={!canGoPrev}
+                                                className="h-10 w-10 shrink-0 rounded-full border border-[#d5cfdf] bg-white text-[#7a33b8] shadow-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f4ecfb]"
+                                            >
                                                 ‹
                                             </button>
-                                            <button aria-label="Next" onClick={nextImage} className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/90 p-2 rounded-full text-[#7800B0] shadow-md hover:bg-white">
+
+                                            <div className="flex min-w-0 gap-2 overflow-hidden">
+                                                {visibleThumbs.map((g: string, idx: number) => {
+                                                    const actualIndex = thumbStartIndex + idx;
+                                                    return (
+                                                        <button key={String(g) + actualIndex} onClick={() => setModalImageIndex(actualIndex)} className={`lease-modal-thumb rounded-lg overflow-hidden border transition-all ${modalImageIndex === actualIndex ? 'ring-2 ring-[#7a33b8] border-[#7a33b8]' : 'border-[#d5cfdf] opacity-70 hover:opacity-100'}`}>
+                                                            <img src={g} alt={`thumb-${actualIndex}`} className="w-18 h-12 sm:w-[92px] sm:h-16 object-cover" />
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                aria-label="Next images"
+                                                onClick={() => {
+                                                    if (!canGoNext) return;
+                                                    setThumbStartIndex((i) => Math.min(galleryImages.length - visibleThumbCount, i + 1));
+                                                    setModalImageIndex((i) => Math.min(galleryImages.length - 1, i + 1));
+                                                }}
+                                                disabled={!canGoNext}
+                                                className="h-10 w-10 shrink-0 rounded-full border border-[#d5cfdf] bg-white text-[#7a33b8] shadow-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f4ecfb]"
+                                            >
                                                 ›
                                             </button>
-                                        </>
-                                    )}
-                                </div>
-
-                                {galleryImages && galleryImages.length > 1 && (
-                                    <div className="mt-2 flex gap-2 overflow-x-auto">
-                                        {galleryImages.map((g: string, idx: number) => (
-                                            <button key={String(g) + idx} onClick={() => setModalImageIndex(idx)} className={`lease-modal-thumb rounded-md overflow-hidden border ${modalImageIndex === idx ? 'ring-2 ring-[#7800B0]' : 'border-gray-200'}`}>
-                                                <img src={g} alt={`thumb-${idx}`} className="w-20 h-12 object-cover" />
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
+                                        </div>
+                                    );
+                                })()}
                             </div>
 
-                            <div>
-                                <div className="flex items-start justify-between gap-4">
-                                    <div>
-                                        <div className="text-2xl font-extrabold text-[#7800B0] flex items-baseline gap-2">
-                                            <span>{selectedListing.monthlyPayment ? ('$' + new Intl.NumberFormat('en-US').format(Math.round(selectedListing.monthlyPayment))) : (selectedListing.price ? ('$' + new Intl.NumberFormat('en-US').format(selectedListing.price)) : '')}</span>
-                                            <span className="text-sm font-medium text-gray-800">/month</span>
+                            <div className="lease-details-panel">
+                                <div className="pr-8">
+                                    <h3 id={`lease-modal-title-${selectedListing.id}`} className="text-lg sm:text-2xl leading-tight font-extrabold text-[#111111]">
+                                        {selectedListing.year ? `${selectedListing.year} ` : ''}{selectedListing.make} {selectedListing.model}{selectedListing.trim ? ` ${selectedListing.trim}` : ''}
+                                    </h3>
+                                </div>
+
+                                <div className="mt-2">
+                                    <div className="lease-feature-value">
+                                        {selectedListing.monthlyPayment ? ('$' + new Intl.NumberFormat('en-US').format(Math.round(selectedListing.monthlyPayment))) : (selectedListing.price ? ('$' + new Intl.NumberFormat('en-US').format(selectedListing.price)) : '-')}
+                                    </div>
+                                </div>
+
+                                <div className="mt-4 text-2xl font-bold text-[#262329] leading-none">Features</div>
+
+                                <div className="mt-4 lease-feature-row-divider" />
+
+                                <div className="grid lease-details-grid gap-x-6 gap-y-0">
+                                    <div className="lease-feature-cell lease-feature-row-divider">
+                                        <span className="lease-feature-icon"><FiTag size={14} /></span>
+                                        <div>
+                                            <div className="lease-feature-label">Make</div>
+                                            <div className="lease-feature-text">{selectedListing.make ?? '-'}</div>
+                                        </div>
+                                    </div>
+                                    <div className="lease-feature-cell lease-feature-row-divider">
+                                        <span className="lease-feature-icon"><FiGrid size={14} /></span>
+                                        <div>
+                                            <div className="lease-feature-label">Model</div>
+                                            <div className="lease-feature-text">{selectedListing.model ?? '-'}</div>
+                                        </div>
+                                    </div>
+
+                                    <div className="lease-feature-cell lease-feature-row-divider">
+                                        <span className="lease-feature-icon"><FiCalendar size={14} /></span>
+                                        <div>
+                                            <div className="lease-feature-label">Year</div>
+                                            <div className="lease-feature-text">{selectedListing.year ?? '-'}</div>
+                                        </div>
+                                    </div>
+                                    <div className="lease-feature-cell lease-feature-row-divider">
+                                        <span className="lease-feature-icon"><FiTag size={14} /></span>
+                                        <div>
+                                            <div className="lease-feature-label">trim</div>
+                                            <div className="lease-feature-text">{selectedListing.trim ?? '-'}</div>
+                                        </div>
+                                    </div>
+
+                                    <div className="lease-feature-cell lease-feature-row-divider">
+                                        <span className="lease-feature-icon"><FiTag size={14} /></span>
+                                        <div>
+                                            <div className="lease-feature-label">Due Signing</div>
+                                            <div className="lease-feature-text">{selectedListing.dueAtSigning ? ('$' + new Intl.NumberFormat('en-US').format(selectedListing.dueAtSigning)) : '-'}</div>
+                                        </div>
+                                    </div>
+                                    <div className="lease-feature-cell lease-feature-row-divider">
+                                        <span className="lease-feature-icon"><FiClock size={14} /></span>
+                                        <div>
+                                            <div className="lease-feature-label">lease trem</div>
+                                            <div className="lease-feature-text">{selectedListing.leaseTermMonths ?? '-'} months</div>
+                                        </div>
+                                    </div>
+
+                                    <div className="lease-feature-cell lease-feature-row-divider">
+                                        <span className="lease-feature-icon"><FiActivity size={14} /></span>
+                                        <div>
+                                            <div className="lease-feature-label">Mileage Year</div>
+                                            <div className="lease-feature-text">{selectedListing.mileagePerYear ?? '-'}</div>
+                                        </div>
+                                    </div>
+                                    <div className="lease-feature-cell lease-feature-row-divider">
+                                        <span className="lease-feature-icon"><FiGrid size={14} /></span>
+                                        <div>
+                                            <div className="lease-feature-label">Description</div>
+                                            <div className="lease-feature-text">{selectedListing.description?.trim() ? selectedListing.description : 'No description available'}</div>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="mt-3 text-sm text-gray-700">
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <div>
-                                            <div className="text-gray-600">Make</div>
-                                            <div className="font-semibold text-black">{selectedListing.make ?? '-'}</div>
-                                        </div>
-                                        <div>
-                                            <div className="text-gray-600">Model</div>
-                                            <div className="font-semibold text-black">{selectedListing.model ?? '-'}</div>
-                                        </div>
-                                        <div>
-                                            <div className="text-gray-600">Year</div>
-                                            <div className="font-semibold text-black">{selectedListing.year ?? '-'}</div>
-                                        </div>
-                                        <div>
-                                            <div className="text-gray-600">Trim</div>
-                                            <div className="font-semibold text-black">{selectedListing.trim ?? '-'}</div>
+                                {selectedListing.disclaimer?.trim() && (
+                                    <div className="mt-4 rounded-2xl border border-[#d9d3df] bg-white/65 px-4 py-3">
+                                        <div className="text-sm font-bold text-[#7a33b8]">Disclaimer</div>
+                                        <div className="mt-1 text-sm text-[#4f4a57] leading-6">
+                                            {selectedListing.disclaimer}
                                         </div>
                                     </div>
+                                )}
 
-                                    <div className="mt-3">
-                                        <div className="text-gray-600">Description</div>
-                                        <div className="font-semibold text-black whitespace-pre-wrap">{selectedListing.description ?? '-'}</div>
-                                    </div>
-                                </div>
-
-                                <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:text-md text-gray-700">
-                                    <div>
-                                        <div className="text-gray-600">Due at signing</div>
-                                        <div className="font-semibold text-black">{selectedListing.dueAtSigning ? ('$' + new Intl.NumberFormat('en-US').format(selectedListing.dueAtSigning)) : '-'}</div>
-                                    </div>
-                                    <div>
-                                        <div className="text-gray-600">Lease term</div>
-                                        <div className="font-semibold text-black">{selectedListing.leaseTermMonths ?? '-'} months</div>
-                                    </div>
-                                    <div>
-                                        <div className="text-gray-600">Mileage/year</div>
-                                        <div className="font-semibold text-black">{selectedListing.mileagePerYear ?? '-'}</div>
-                                    </div>
-                                    <div>
-                                        <div className="text-gray-600">Availability</div>
-                                        <div className="font-semibold text-black">{selectedAvailability}</div>
-                                    </div>
-                                </div>
-
-                                <div className="mt-4">
-                                </div>
                             </div>
                         </div>
                     </div>

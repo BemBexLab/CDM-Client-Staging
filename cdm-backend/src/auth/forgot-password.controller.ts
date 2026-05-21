@@ -1,20 +1,23 @@
-import { Controller, Post, Body, BadRequestException, InternalServerErrorException } from '@nestjs/common';
-import { AuthService } from './auth.service';
-import { OtpService } from '../common/services/otp.service';
-import { MailerService } from '../common/services/mailer.service';
-import { UsersService } from '../users/users.service';
-import { createClient } from '@supabase/supabase-js';
+import {
+    BadRequestException,
+    Body,
+    Controller,
+    InternalServerErrorException,
+    Post,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import * as bcrypt from 'bcrypt';
+import { createClient } from '@supabase/supabase-js';
+import { MailerService } from '../common/services/mailer.service';
+import { OtpService } from '../common/services/otp.service';
+import { UsersService } from '../users/users.service';
 
 @Controller('auth/forgot-password')
 export class ForgotPasswordController {
     constructor(
-        private authService: AuthService,
-        private otpService: OtpService,
-        private mailerService: MailerService,
-        private usersService: UsersService,
-        private config: ConfigService,
+        private readonly otpService: OtpService,
+        private readonly mailerService: MailerService,
+        private readonly usersService: UsersService,
+        private readonly config: ConfigService,
     ) { }
 
     @Post('send-otp')
@@ -26,13 +29,11 @@ export class ForgotPasswordController {
                 throw new BadRequestException('Email is required');
             }
 
-            // Validate email format
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             if (!emailRegex.test(email)) {
                 throw new BadRequestException('Invalid email format');
             }
 
-            // Check if user exists (try both Supabase auth and local users table)
             const supabaseUrl = this.config.get<string>('SUPABASE_URL');
             const supabaseServiceKey = this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY');
 
@@ -41,33 +42,24 @@ export class ForgotPasswordController {
             }
 
             const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
-
-            // Check if user exists in Supabase
-            const { data: users, error } = await supabaseAdmin.auth.admin.listUsers();
+            const { data: authUsers, error } = await supabaseAdmin.auth.admin.listUsers();
 
             if (error) {
-                console.error('Error listing users:', error);
+                console.error('Error listing auth users:', error);
                 throw new InternalServerErrorException('Failed to verify user');
             }
 
-            const userExists = users.users.some((u) => u.email === email);
+            const authUserExists = authUsers.users.some((user) => user.email === email);
+            const localUser = await this.usersService.findByEmail(email);
+            const userExists = authUserExists || !!localUser;
 
             if (!userExists) {
-                // For security, we don't reveal if the email exists or not
-                // But we still return success message
-                return {
-                    success: true,
-                    message: 'If an account with this email exists, an OTP has been sent to it.',
-                };
+                throw new BadRequestException('This email is not registered');
             }
 
-            // Generate OTP
             const otp = this.otpService.generateOTP();
-
-            // Store OTP
             this.otpService.storeOTP(email, otp);
 
-            // Send OTP via email
             try {
                 await this.mailerService.sendOtpEmail(email, otp);
             } catch (mailError) {
@@ -90,9 +82,7 @@ export class ForgotPasswordController {
     }
 
     @Post('reset')
-    async resetPassword(
-        @Body() body: { email: string; otp: string; newPassword: string },
-    ) {
+    async resetPassword(@Body() body: { email: string; otp: string; newPassword: string }) {
         try {
             const { email, otp, newPassword } = body;
 
@@ -108,14 +98,11 @@ export class ForgotPasswordController {
                 throw new BadRequestException('Password must be at least 6 characters long');
             }
 
-            // Verify OTP
             const isOtpValid = this.otpService.verifyOTP(email, otp);
-
             if (!isOtpValid) {
                 throw new BadRequestException('Invalid or expired OTP');
             }
 
-            // Get Supabase admin client
             const supabaseUrl = this.config.get<string>('SUPABASE_URL');
             const supabaseServiceKey = this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY');
 
@@ -124,22 +111,18 @@ export class ForgotPasswordController {
             }
 
             const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+            const { data: authUsers, error } = await supabaseAdmin.auth.admin.listUsers();
 
-            // Get user from Supabase by email
-            const { data: users, error: userError } = await supabaseAdmin.auth.admin.listUsers();
-
-            if (userError) {
-                console.error('Error listing users:', userError);
+            if (error) {
+                console.error('Error listing auth users:', error);
                 throw new InternalServerErrorException('Failed to find user');
             }
 
-            const user = users.users.find((u) => u.email === email);
-
+            const user = authUsers.users.find((item) => item.email === email);
             if (!user) {
-                throw new BadRequestException('User not found');
+                throw new BadRequestException('This email is not registered');
             }
 
-            // Update password in Supabase
             const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(user.id, {
                 password: newPassword,
             });

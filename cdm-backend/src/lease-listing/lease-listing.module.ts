@@ -7,11 +7,12 @@ import { DealerModule } from '../dealer/dealer.module';
 import { BrokerModule } from '../broker/broker.module';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { MailerService } from '../common/services/mailer.service';
 
 @Module({
     imports: [PrismaModule, DealerModule, BrokerModule, NotificationsModule],
     controllers: [LeaseListingController, LeaseConfigController],
-    providers: [LeaseListingService, RolesGuard],
+    providers: [LeaseListingService, RolesGuard, MailerService],
     exports: [LeaseListingService],
 })
 export class LeaseListingModule { }
