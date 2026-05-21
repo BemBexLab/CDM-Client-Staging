@@ -14,7 +14,7 @@ interface ListingData {
     [key: string]: any;
 }
 
-const LeadForm = ({ listingId, dealerId, sellerEmail, onClose }: { listingId: string, dealerId?: string | null, sellerEmail?: string | null, onClose: () => void }) => {
+const LeadForm = ({ listingId, dealerId, brokerId, sellerEmail, onClose }: { listingId: string, dealerId?: string | null, brokerId?: string | null, sellerEmail?: string | null, onClose: () => void }) => {
     const [email, setEmail] = useState("");
     const [phone, setPhone] = useState("");
     const [name, setName] = useState("");
@@ -61,14 +61,16 @@ const LeadForm = ({ listingId, dealerId, sellerEmail, onClose }: { listingId: st
         e.preventDefault();
         setIsSubmitting(true);
         try {
-            if (dealerId || listingId) {
-                // Determine dealerId: prefer prop, otherwise use listing data
-                const resolvedDealerId = dealerId || (listing && ((listing.dealer && (listing.dealer.id || listing.dealerId)) || listing.dealerId));
-                if (!resolvedDealerId) {
-                    alert('Seller/dealer not found for this listing. Please try again or contact support.');
+            if ((dealerId || brokerId) || listingId) {
+                // Determine dealerId/brokerId: prefer props, otherwise use listing data
+                const resolvedDealerId = dealerId || (listing && ((listing as any).dealer && ((listing as any).dealer.id || (listing as any).dealerId) || (listing as any).dealerId));
+                const resolvedBrokerId = brokerId || (listing && ((listing as any).broker && ((listing as any).broker.id || (listing as any).brokerId) || (listing as any).brokerId));
+                if (!resolvedDealerId && !resolvedBrokerId) {
+                    alert('Seller/dealer/broker not found for this listing. Please try again or contact support.');
                     setIsSubmitting(false);
                     return;
                 }
+                const finalDealerId = resolvedDealerId || resolvedBrokerId;
 
                 // Detect if this is a lease listing by checking for lease-specific properties
                 const isLeaseListing = listing && (
@@ -79,12 +81,14 @@ const LeadForm = ({ listingId, dealerId, sellerEmail, onClose }: { listingId: st
 
                 // Use appropriate lead endpoint based on listing type
                 if (isLeaseListing) {
+                    // For broker listings, don't send dealerId - let backend get brokerId from listing
+                    const isOwnerBroker = !finalDealerId || resolvedBrokerId === finalDealerId;
                     await createLeaseLead({
                         email: email.trim(),
                         phone,
                         name,
                         listingId,
-                        dealerId: resolvedDealerId,
+                        dealerId: isOwnerBroker ? undefined : finalDealerId,
                         address: postcode,
                         message
                     });
@@ -94,7 +98,7 @@ const LeadForm = ({ listingId, dealerId, sellerEmail, onClose }: { listingId: st
                         phone,
                         name,
                         listingId,
-                        dealerId: resolvedDealerId,
+                        dealerId: finalDealerId,
                         postCode: postcode,
                         message
                     });

@@ -1,5 +1,5 @@
 import LeaseCarsListing from '@/app/LeaseDeals/components/LeaseCarsListing';
-import NewCarHero from '../NewCar/components/NewCarHero';
+import LeaseDealsHero from './components/LeaseDealsHero';
 
 export const metadata = {
     title: "Lease Listings – CarDeal Marketplace",
@@ -27,11 +27,11 @@ export default async function LeaseListings({ searchParams }: { searchParams?: R
     const searchString = usp.toString();
 
     return (
-        <> <NewCarHero
-                title="Lease Deals"
-                imageSrc="/leasedeals/leasedeals.webp"
-                imageAlt="Shiny New Car"
-            />
+        <> <LeaseDealsHero
+        title="Get New Cars"
+        imageSrc="/leasedeals/leasedeals.webp"
+        imageAlt="Lease Deals Banner"
+      />
             <LeaseCarsListing searchString={searchString} />
         </>
     );

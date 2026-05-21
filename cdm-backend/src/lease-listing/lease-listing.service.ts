@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateLeaseListingDto } from './dto/create-lease-listing.dto';
 import { UpdateLeaseListingDto } from './dto/update-lease-listing.dto';
+import { ListingStatus } from '@prisma/client';
 
 @Injectable()
 export class LeaseListingService {
@@ -25,8 +26,8 @@ export class LeaseListingService {
                     description: dto.description,
                     photos: dto.photos || [],
                     disclaimer: dto.disclaimer,
-                    // Dealer-created listings should be active immediately (no admin approval required)
-                    status: 'Active',
+                    // Use status from DTO if provided, otherwise default to Active for dealer listings
+                    status: (dto.status as ListingStatus) || ListingStatus.Active,
                 },
             });
 
@@ -105,6 +106,8 @@ export class LeaseListingService {
                     description: dto.description,
                     photos: dto.photos || [],
                     disclaimer: dto.disclaimer,
+                    // Use status from DTO if provided, otherwise default to Pending for broker listings
+                    status: (dto.status as ListingStatus) || ListingStatus.Pending,
                 } as any,
             });
 

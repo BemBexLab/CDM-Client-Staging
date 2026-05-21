@@ -177,6 +177,29 @@ function LeaseForm({
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        
+        // Validate required fields
+        if (!formData.year) {
+            alert("Year is required");
+            return;
+        }
+        if (!formData.make.trim()) {
+            alert("Make is required");
+            return;
+        }
+        if (!formData.model.trim()) {
+            alert("Model is required");
+            return;
+        }
+        if (!formData.trim.trim()) {
+            alert("Trim is required");
+            return;
+        }
+        if (!formData.monthlyPayment) {
+            alert("Monthly Payment is required");
+            return;
+        }
+        
         setIsSubmitting(true);
         try {
             let mainUrl = existingMainImageUrl || "";
@@ -343,8 +366,8 @@ function LeaseForm({
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-gray-800">
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Year</label>
-                            <select name="year" value={formData.year} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                            <label className="text-sm font-medium">Year *</label>
+                            <select name="year" value={formData.year} onChange={handleInputChange} required className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
                                 <option value="">Select year</option>
                                 {yearOptions.map((y) => (
                                     <option key={y} value={y}>{y}</option>
@@ -353,22 +376,22 @@ function LeaseForm({
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Make</label>
-                            <input name="make" value={formData.make} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                            <label className="text-sm font-medium">Make *</label>
+                            <input name="make" value={formData.make} onChange={handleInputChange} required className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Model</label>
-                            <input name="model" value={formData.model} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                            <label className="text-sm font-medium">Model *</label>
+                            <input name="model" value={formData.model} onChange={handleInputChange} required className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Trim</label>
-                            <input name="trim" value={formData.trim} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                            <label className="text-sm font-medium">Trim *</label>
+                            <input name="trim" value={formData.trim} onChange={handleInputChange} required className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Monthly Payment</label>
+                            <label className="text-sm font-medium">Monthly Payment *</label>
                             <input
                                 type="number"
                                 inputMode="decimal"
@@ -379,6 +402,7 @@ function LeaseForm({
                                 onChange={handleInputChange}
                                 onKeyDown={allowDecimalInput}
                                 onPaste={handlePasteDecimal}
+                                required
                                 className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
                             />
                         </div>
@@ -554,6 +578,7 @@ export default function LeaseListingManagement() {
                                             <th className="text-left py-3 px-4 font-semibold text-slate-900">Payment</th>
                                             <th className="text-left py-3 px-4 font-semibold text-slate-900">Term</th>
                                             <th className="text-left py-3 px-4 font-semibold text-slate-900">Mileage</th>
+                                            <th className="text-left py-3 px-4 font-semibold text-slate-900">Status</th>
                                             <th className="text-right py-3 px-4 font-semibold text-slate-900">Actions</th>
                                         </tr>
                                     </thead>
@@ -577,6 +602,24 @@ export default function LeaseListingManagement() {
                                                     <td className="py-3 px-4">${Number(l.monthlyPayment || 0).toLocaleString()}</td>
                                                     <td className="py-3 px-4">{l.leaseTermMonths} mo</td>
                                                     <td className="py-3 px-4">{l.mileagePerYear || "—"}</td>
+                                                    <td className="py-3 px-4">
+                                                        {l.status ? (
+                                                            <span
+                                                                className={`px-3 py-1 rounded-full text-sm font-medium ${l.status === "Active"
+                                                                        ? "bg-green-100 text-green-800"
+                                                                        : l.status === "Pending"
+                                                                            ? "bg-yellow-100 text-yellow-800"
+                                                                            : l.status === "Archived"
+                                                                                ? "bg-red-100 text-red-800"
+                                                                                : "bg-slate-100 text-slate-800"
+                                                                    }`}
+                                                            >
+                                                                {l.status}
+                                                            </span>
+                                                        ) : (
+                                                            <span className="text-slate-400">—</span>
+                                                        )}
+                                                    </td>
                                                     <td className="py-3 px-4 text-right">
                                                         <div className="inline-flex gap-2">
                                                             <button onClick={() => { setEditingListing(l); setShowCreateForm(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="p-2" title="Edit">

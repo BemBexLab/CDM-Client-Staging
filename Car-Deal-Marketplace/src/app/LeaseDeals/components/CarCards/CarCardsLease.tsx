@@ -13,7 +13,7 @@ import LeadForm from "@/app/LeaseDeals/components/LeadForm";
 import { CarCardGridSkeleton } from "@/app/AllCars/components/CarCards/CarCardSkeleton";
 
 interface VehicleImage { id: string; imageUrl: string; sortOrder: number }
-interface CarListing { id: any; dealerId?: string; year?: number; make?: string; model?: string; trim?: string; price?: number; monthlyPayment?: number; images?: (string | VehicleImage)[]; photos?: (string | VehicleImage)[]; locationCity?: string | null; locationState?: string | null; locationCountry?: string | null; dealsAvailable?: any; description?: string; dueAtSigning?: number; leaseTermMonths?: number; mileagePerYear?: number }
+interface CarListing { id: any; dealerId?: string; year?: number; make?: string; model?: string; trim?: string; price?: number; monthlyPayment?: number; images?: (string | VehicleImage)[]; photos?: (string | VehicleImage)[]; locationCity?: string | null; locationState?: string | null; locationCountry?: string | null; dealsAvailable?: any; description?: string; dueAtSigning?: number; leaseTermMonths?: number; mileagePerYear?: number; dealer?: { id: string; name: string; email: string; phone: string }; broker?: { id: string; name: string; email: string; phone: string } }
 
 type Props = any
 
@@ -463,7 +463,7 @@ export default function CarCardGridLease({
             )}
 
             {showLeadForm && selectedListing && (
-                <LeadForm listingId={String(selectedListing.id)} dealerId={selectedListing.dealerId} onClose={() => setShowLeadForm(false)} />
+                <LeadForm listingId={String(selectedListing.id)} dealerId={(selectedListing as any).dealer?.id || (selectedListing as any).dealerId} brokerId={(selectedListing as any).broker?.id || (selectedListing as any).brokerId} onClose={() => setShowLeadForm(false)} />
             )}
         </div>
     );
