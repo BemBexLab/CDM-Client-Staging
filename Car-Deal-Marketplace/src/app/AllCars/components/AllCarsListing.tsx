@@ -728,7 +728,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
 
   return (
-    <div className="max-w-7xl min-[1550px]:max-w-[1800px] mx-auto flex flex-col md:flex-row min-h-screen items-start bg-white mt-6 lg:mt-14">
+    <div className="max-w-[1400px] min-[1550px]:max-w-[1800px] mx-auto flex flex-col md:flex-row min-h-screen items-start bg-white mt-6 lg:mt-14">
       {/* Sidebar - Hidden on mobile and tablet, visible on lg and above */}
       <div className="hidden lg:flex w-80 bg-white p-6 shadow-sm rounded-xl sticky top-24 self-start max-h-[calc(100vh-7rem)] overflow-auto flex-col">
         {/* Make Dropdown */}
@@ -803,12 +803,12 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 p-2 md:p-6 w-full">
+      <div className="flex-1 p-2 sm:p-0 md:px-6 w-full">
         {/* Header */}
         <div ref={headingRef} className="flex flex-col lg:flex-row items-start lg:items-center justify-between mb-4 md:mb-6 gap-4 lg:gap-2">
           <div className="order-first lg:order-none">
             <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-1 md:mb-2">
-              A trusted marketplace for quality vehicles.
+              {userLocationCity ? `A trusted marketplace for quality vehicles in ${userLocationCity}` : 'A trusted marketplace for quality vehicles.'}
             </h1>
             <div className="flex flex-wrap items-center gap-2 text-gray-600 text-sm md:text-base">
               <span>

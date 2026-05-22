@@ -8,6 +8,11 @@ import GetInstantOffer from "@/app/Home/components/GetInstantOffer";
 import HomeHero from "@/app/Home/components/HomeHero";
 import LookingToDo from "@/app/Home/components/LookingToDo";
 import WhyChoose from "@/app/Home/components/WhyChoose";
+import EstimateBudget2 from "./Home/components/EstimateBudget2";
+import DiscoverYourPerfectCar from "./Home/components/DiscoverYourPerfectCar";
+import GetInstantOffers from "./Home/components/GetInstantOffers";
+import WhyChooseCar from "./Home/components/WhyChooseCar";
+import FAQs from "@/components/FAQs";
 
 export const metadata = {
   title: "Buy & Sell Cars Online | Car Deal Marketplace",
@@ -22,13 +27,18 @@ export default function Home() {
 
     <>
       <HomeHero />
-      <EstimateBudget />
-      <LookingToDo />
-      <DiscoverPerfectCar />
-      <DiscoverByBody />
+      {/* <EstimateBudget /> */}
+      <EstimateBudget2 />
+      {/* <LookingToDo /> */}
+      <DiscoverYourPerfectCar />
+      {/* <DiscoverPerfectCar /> */}
+      <GetInstantOffers />
+      <WhyChooseCar />
+      <FAQs />
+      {/* <DiscoverByBody /> */}
       <GetInstantOffer />
-      <WhyChoose />
-      <AboutOurCar />
+      {/* <WhyChoose /> */}
+      {/* <AboutOurCar /> */}
       {/* <CarReviewsSection />
     <BuyingGuides /> */}
     </>

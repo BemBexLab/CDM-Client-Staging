@@ -6,21 +6,34 @@ const faqs = [
   {
     question: "How does car deal marketplace come up with its car valuations?",
     answer:
+<<<<<<< HEAD
       "Car Deal Marketplace uses market data, historical trends, and vehicle condition to determine valuations.",
+=======
+      "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages",
+>>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
   },
   {
     question: "How accurate are car deal marketplace values?",
     answer:
+<<<<<<< HEAD
       "Our values are updated frequently using real-world data to ensure accuracy for trade-ins and private sales.",
+=======
+      "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages",
+>>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
   },
   {
     question: "How to use car deal marketplace vehicle values when buying a car?",
     answer:
+<<<<<<< HEAD
       "You can compare listings against our values to ensure you're getting a fair deal before making a purchase.",
+=======
+      "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages",
+>>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
   },
   {
     question: "How to use car deal marketplace vehicle values when selling your car?",
     answer:
+<<<<<<< HEAD
       "Use our pricing to list your car competitively and attract more buyers while knowing your car's worth.",
   },
   {
@@ -28,16 +41,33 @@ const faqs = [
       "What's the difference between trade-in, private sale, instant cash offer, and IMV?",
     answer:
       "Trade-in is typically lower, private sale is higher. IMV is the average fair price. Instant cash offers are immediate buyout options.",
+=======
+      "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages",
+  },
+  {
+    question:
+      "What's the difference between trade-in, private sale value, instant cash offer, and car deal marketplace Instant Market Value (IMV)?",
+    answer:
+      "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages",
+>>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
   },
   {
     question: "What determines my value?",
     answer:
+<<<<<<< HEAD
       "Condition, mileage, location, seasonality, and demand are major factors in calculating your car's value.",
+=======
+      "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages",
+>>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
   },
   {
     question: "Can I trade in my car if it's not paid off?",
     answer:
+<<<<<<< HEAD
       "Yes, but the remaining loan balance will be subtracted from your trade-in value or rolled into a new loan.",
+=======
+      "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages",
+>>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
   },
 ];
 

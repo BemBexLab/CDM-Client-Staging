@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 "use client";
 
 import Image from "next/image";
@@ -414,3 +415,14 @@ export default function HomeHero2() {
     </section>
   );
 }
+=======
+import React from 'react'
+
+const HomeHero2 = () => {
+  return (
+    <section></section>
+  )
+}
+
+export default HomeHero2
+>>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4

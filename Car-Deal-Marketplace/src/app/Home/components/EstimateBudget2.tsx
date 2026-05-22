@@ -1,7 +1,11 @@
 "use client";
 
 import Image from "next/image";
+<<<<<<< HEAD
 import { useEffect, useState } from "react";
+=======
+import { useState } from "react";
+>>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
 
 const inputClassName =
   "h-[54px] w-full rounded-full border-0 bg-white px-5 text-[17px] text-[#313131] outline-none appearance-none sm:h-[58px] sm:px-6 sm:text-[18px] lg:h-[62px] lg:px-7 lg:text-[19px]";
@@ -27,6 +31,7 @@ function Chevron() {
 }
 
 export default function EstimateBudget2() {
+<<<<<<< HEAD
   const [vehiclePrice, setVehiclePrice] = useState("$27,500");
   const [downPayment, setDownPayment] = useState("$2,350");
   const [loanTerm, setLoanTerm] = useState(60);
@@ -173,6 +178,12 @@ export default function EstimateBudget2() {
     currency: "USD",
     maximumFractionDigits: 0,
   }).format(parseCurrency(vehiclePrice) + (taxAmount || 0));
+=======
+  const [downPayment, setDownPayment] = useState("$2,350");
+  const [loanTerm, setLoanTerm] = useState("60 months");
+  const [creditScore, setCreditScore] = useState("700-749");
+  const [monthlyPayment, setMonthlyPayment] = useState("$418");
+>>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
 
   return (
     <section className="overflow-hidden bg-white py-14 sm:py-16 lg:py-24">
@@ -188,7 +199,11 @@ export default function EstimateBudget2() {
         </div>
 
         <div className="mt-10 flex flex-col items-center gap-8 sm:gap-10 lg:mt-14 lg:flex-row lg:items-center lg:gap-0 xl:mt-16">
+<<<<<<< HEAD
           <div className="relative z-10 flex w-full justify-center lg:min-h-[640px] lg:flex-[0_0_51%] lg:items-center lg:justify-start xl:min-h-[690px]">
+=======
+          <div className="relative z-10 flex w-full justify-center lg:min-h-[640px] lg:flex-[0_0_51%] lg:justify-start lg:items-center xl:min-h-[690px]">
+>>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
             <div className="relative h-[190px] w-[340px] max-w-none sm:h-[250px] sm:w-[470px] md:h-[320px] md:w-[620px] lg:absolute lg:left-[-350px] lg:top-1/2 lg:h-[540px] lg:w-[1100px] lg:-translate-y-1/2 xl:left-[-440px] xl:top-1/2 xl:h-[640px] xl:w-[1260px] xl:-translate-y-1/2 2xl:left-[-480px] 2xl:top-1/2 2xl:h-[690px] 2xl:w-[1360px] 2xl:-translate-y-1/2">
               <Image
                 src="/Home/image 1.png"
@@ -206,6 +221,7 @@ export default function EstimateBudget2() {
               <div className="grid min-w-0 grid-cols-1 gap-x-5 gap-y-5 md:grid-cols-2 lg:gap-x-7 lg:gap-y-5">
                 <div className="min-w-0">
                   <label className="mb-2 block text-[16px] text-[#37343A] sm:mb-3 sm:text-[18px]">
+<<<<<<< HEAD
                     Vehicle price
                   </label>
                   <input
@@ -218,12 +234,18 @@ export default function EstimateBudget2() {
 
                 <div className="min-w-0">
                   <label className="mb-2 block text-[16px] text-[#37343A] sm:mb-3 sm:text-[18px]">
+=======
+>>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
                     Est. down payment
                   </label>
                   <input
                     type="text"
                     value={downPayment}
+<<<<<<< HEAD
                     onChange={(event) => setDownPayment(event.target.value)}
+=======
+                    onChange={(e) => setDownPayment(e.target.value)}
+>>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
                     className={inputClassName}
                   />
                 </div>
@@ -235,6 +257,7 @@ export default function EstimateBudget2() {
                   <div className="relative">
                     <select
                       value={loanTerm}
+<<<<<<< HEAD
                       onChange={(event) =>
                         setLoanTerm(Number(event.target.value))
                       }
@@ -244,6 +267,15 @@ export default function EstimateBudget2() {
                       <option value={48}>48 months</option>
                       <option value={60}>60 months</option>
                       <option value={72}>72 months</option>
+=======
+                      onChange={(e) => setLoanTerm(e.target.value)}
+                      className={`${inputClassName} pr-14`}
+                    >
+                      <option>36 months</option>
+                      <option>48 months</option>
+                      <option>60 months</option>
+                      <option>72 months</option>
+>>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
                     </select>
                     <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 sm:right-6">
                       <Chevron />
@@ -255,6 +287,7 @@ export default function EstimateBudget2() {
                   <label className="mb-2 block text-[16px] text-[#37343A] sm:mb-3 sm:text-[18px]">
                     Credit score
                   </label>
+<<<<<<< HEAD
                   <div className="relative">
                     <select
                       value={creditScore}
@@ -265,12 +298,37 @@ export default function EstimateBudget2() {
                       <option value="Fair">Fair 641-699</option>
                       <option value="Good">Good 700-749</option>
                       <option value="Excellent">Excellent 750-850</option>
+=======
+                  <input
+                    type="text"
+                    value={creditScore}
+                    onChange={(e) => setCreditScore(e.target.value)}
+                    className={inputClassName}
+                  />
+                </div>
+
+                <div className="min-w-0">
+                  <label className="mb-2 block text-[16px] text-[#37343A] sm:mb-3 sm:text-[18px]">
+                    Est. monthly payment
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={monthlyPayment}
+                      onChange={(e) => setMonthlyPayment(e.target.value)}
+                      className={`${inputClassName} pr-14`}
+                    >
+                      <option>$318</option>
+                      <option>$368</option>
+                      <option>$418</option>
+                      <option>$468</option>
+>>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
                     </select>
                     <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 sm:right-6">
                       <Chevron />
                     </span>
                   </div>
                 </div>
+<<<<<<< HEAD
 
                 <div className="min-w-0">
                   <label className="mb-2 block text-[16px] text-[#37343A] sm:mb-3 sm:text-[18px]">
@@ -300,10 +358,13 @@ export default function EstimateBudget2() {
                     className={inputClassName}
                   />
                 </div>
+=======
+>>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
               </div>
 
               <div className="mt-8 flex flex-col gap-1 sm:mt-10 sm:gap-2 lg:mt-16 lg:flex-row lg:items-end lg:gap-2">
                 <div className="text-[58px] font-semibold leading-[0.9] tracking-[-0.07em] text-[#8302BF] sm:text-[78px] lg:text-[132px] xl:text-[148px]">
+<<<<<<< HEAD
                   {formattedMonthlyPayment}
                 </div>
                 <div className="text-[16px] text-[#68646C] sm:pb-1 sm:text-[18px] lg:pb-[18px] lg:text-[19px]">
@@ -322,6 +383,15 @@ export default function EstimateBudget2() {
                 <p>Total price: {formattedTotalPrice}</p>
               </div>
 
+=======
+                  $22,119
+                </div>
+                <div className="text-[16px] text-[#68646C] sm:pb-1 sm:text-[18px] lg:pb-[18px] lg:text-[19px]">
+                  with 9.79% APR
+                </div>
+              </div>
+
+>>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
               <button
                 type="button"
                 className="mt-8 h-[60px] w-full rounded-full bg-[#8302BF] text-[18px] font-medium text-white transition hover:bg-[#6f00a5] sm:mt-10 sm:h-[66px] sm:text-[19px] lg:mt-14 lg:h-[72px] lg:text-[20px]"

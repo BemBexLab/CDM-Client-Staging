@@ -177,7 +177,7 @@ function LeaseForm({
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        
+
         // Validate required fields
         if (!formData.year) {
             alert("Year is required");
@@ -199,7 +199,7 @@ function LeaseForm({
             alert("Monthly Payment is required");
             return;
         }
-        
+
         setIsSubmitting(true);
         try {
             let mainUrl = existingMainImageUrl || "";
@@ -606,12 +606,12 @@ export default function LeaseListingManagement() {
                                                         {l.status ? (
                                                             <span
                                                                 className={`px-3 py-1 rounded-full text-sm font-medium ${l.status === "Active"
-                                                                        ? "bg-green-100 text-green-800"
-                                                                        : l.status === "Pending"
-                                                                            ? "bg-yellow-100 text-yellow-800"
-                                                                            : l.status === "Archived"
-                                                                                ? "bg-red-100 text-red-800"
-                                                                                : "bg-slate-100 text-slate-800"
+                                                                    ? "bg-green-100 text-green-800"
+                                                                    : l.status === "Pending"
+                                                                        ? "bg-yellow-100 text-yellow-800"
+                                                                        : l.status === "Archived"
+                                                                            ? "bg-red-100 text-red-800"
+                                                                            : "bg-slate-100 text-slate-800"
                                                                     }`}
                                                             >
                                                                 {l.status}

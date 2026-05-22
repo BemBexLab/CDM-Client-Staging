@@ -375,11 +375,16 @@ export default function LoginForm() {
           </button>
         </div>
 
-        <div className="mt-8 text-center">
+        <div className="mt-8 text-center space-y-3">
           <p className="text-gray-600 text-sm">
             Don&apos;t have an account?{" "}
             <Link href="/Auth/Register" className="text-[#7800B0] underline hover:text-black">
               Sign Up here
+            </Link>
+          </p>
+          <p className="text-gray-600 text-sm">
+            <Link href="/Auth/ForgotPassword" className="text-[#7800B0] underline hover:text-black">
+              Forgot Password?
             </Link>
           </p>
         </div>
