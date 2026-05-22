@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 "use client";
 
 import Image from "next/image";
@@ -67,34 +66,6 @@ export default function DiscoverYourPerfectCar() {
     router.push(`/AllCars${queryString}`);
   };
 
-=======
-import Image from "next/image";
-import Link from "next/link";
-
-const placeholderCar =
-  "data:image/svg+xml;utf8," +
-  encodeURIComponent(`
-    <Image
-      src=""
-      width={500}
-      height={500}
-      alt="Picture of the author"
-    />
-  `);
-
-const bodyTypes = [
-  { name: "Sedans", href: "/AllCars?body=sedan", imageSrc: "/Home/discoverYourPerfectCar/Frame 911.png" },
-  { name: "Carry Truck", href: "/AllCars?body=truck", imageSrc: "/Home/discoverYourPerfectCar/Frame 923.png" },
-  { name: "SUV", href: "/AllCars?body=suv", imageSrc: "/Home/discoverYourPerfectCar/Frame 919.png" },
-  { name: "Coupes", href: "/AllCars?body=coupe", imageSrc: "/Home/discoverYourPerfectCar/Frame 921.png" },
-  { name: "Hatchback", href: "/AllCars?body=hatchback", imageSrc: "/Home/discoverYourPerfectCar/Frame 925.png" },
-  { name: "Wagons", href: "/AllCars?body=wagon", imageSrc: "/Home/discoverYourPerfectCar/Frame 924.png" },
-  { name: "Convertibles", href: "/AllCars?body=convertible", imageSrc: "/Home/discoverYourPerfectCar/Frame 922.png" },
-  { name: "Minivan", href: "/AllCars?body=minivan", imageSrc: "/Home/discoverYourPerfectCar/Frame 920.png" },
-];
-
-export default function DiscoverYourPerfectCar() {
->>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
   return (
     <section className="bg-white py-14 sm:py-16 lg:py-20">
       <div className="mx-auto max-w-8xl px-4 sm:px-6 lg:px-8">
@@ -107,18 +78,11 @@ export default function DiscoverYourPerfectCar() {
 
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:mt-10 lg:grid-cols-4 lg:gap-4.5">
           {bodyTypes.map((item) => (
-<<<<<<< HEAD
             <button
               key={item.name}
               type="button"
               onClick={() => handleClick(item.name)}
               className="group flex min-h-[250px] flex-col justify-between rounded-[18px] bg-[#F3E7FB] px-5 pb-5 pt-4 text-left transition hover:bg-[#eedcf9] sm:min-h-[270px] lg:min-h-[260px]"
-=======
-            <Link
-              key={item.name}
-              href={item.href}
-              className="group flex min-h-[250px] flex-col justify-between rounded-[18px] bg-[#F3E7FB] px-5 pb-5 pt-4 transition hover:bg-[#eedcf9] sm:min-h-[270px] lg:min-h-[260px]"
->>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
             >
               <div className="relative mx-auto h-[178px] w-full max-w-[280px] sm:h-[205px] sm:max-w-[310px] lg:h-[188px] lg:max-w-[260px]">
                 <Image
@@ -132,11 +96,7 @@ export default function DiscoverYourPerfectCar() {
               <div className="pt-1 text-center text-base font-semibold text-[#26262B] sm:text-lg">
                 {item.name}
               </div>
-<<<<<<< HEAD
             </button>
-=======
-            </Link>
->>>>>>> b2dfdf87ed2e68c4b4b9ce46cdf9ff96624509f4
           ))}
         </div>
       </div>
