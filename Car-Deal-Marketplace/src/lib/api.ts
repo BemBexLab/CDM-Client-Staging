@@ -3,6 +3,12 @@ import { supabase } from './supabaseClient';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL as string;
 
+function getPublicListingUrl(path: string = '') {
+  return typeof window === 'undefined'
+    ? `${API_URL}/listing${path}`
+    : `/api/public/listing${path}`;
+}
+
 // Helper to get authorization headers with fresh session
 async function getAuthHeaders() {
   // Force refresh to get current session
@@ -327,11 +333,11 @@ export async function fetchAllListings(dealerId?: string) {
   }
 
   const queryString = params.toString();
-  const url = queryString ? `${API_URL}/listing?${queryString}` : `${API_URL}/listing`;
+  const baseUrl = getPublicListingUrl();
+  const url = queryString ? `${baseUrl}?${queryString}` : baseUrl;
 
   const res = await fetch(url, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
     next: { revalidate: 60 }, // Cache for 60 seconds (ISR)
   });
   if (!res.ok) throw new Error(await res.text());
@@ -380,9 +386,8 @@ export async function fetchListingsPaginated(
     if (filters.radius !== undefined) params.set('radius', String(filters.radius));
   }
 
-  const res = await fetch(`${API_URL}/listing?${params.toString()}`, {
+  const res = await fetch(`${getPublicListingUrl()}?${params.toString()}`, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
     cache: 'no-store', // Don't cache paginated requests to ensure fresh data
   });
   if (!res.ok) throw new Error(await res.text());
@@ -457,9 +462,8 @@ export async function fetchFilterOptions(conditions?: string[]) {
     params.set('conditions', conditions.join(','));
   }
 
-  const res = await fetch(`${API_URL}/listing/filter-options?${params.toString()}`, {
+  const res = await fetch(`${getPublicListingUrl('/filter-options')}?${params.toString()}`, {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
     next: { revalidate: 300 }, // Cache for 5 minutes
   });
   if (!res.ok) throw new Error(await res.text());
@@ -468,9 +472,8 @@ export async function fetchFilterOptions(conditions?: string[]) {
 
 // Server-side only: fetch listings with better caching for static generation
 export async function fetchAllListingsSSR() {
-  const res = await fetch(`${API_URL}/listing`, {
+  const res = await fetch(getPublicListingUrl(), {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
     next: { revalidate: 60 }, // Revalidate every 60 seconds
   });
   if (!res.ok) throw new Error(await res.text());
@@ -525,9 +528,8 @@ export async function removeFavoriteByListing(listingId: string) {
 
 // PUBLIC: SINGLE LISTING
 export async function fetchListingById(id: string) {
-  const res = await fetch(`${API_URL}/listing/${id}`, {
+  const res = await fetch(getPublicListingUrl(`/${id}`), {
     method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
     cache: "no-store",
   });
   if (!res.ok) throw new Error(await res.text());
