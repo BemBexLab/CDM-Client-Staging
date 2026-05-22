@@ -108,6 +108,14 @@ SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_ANON_KEY=your_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 
+# SMTP (required for forgot-password OTP emails)
+SMTP_HOST=smtp.your-provider.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=no-reply@your-domain.com
+SMTP_PASS=your_smtp_password
+SMTP_FROM=no-reply@your-domain.com
+
 # Public Variables (Frontend)
 NEXT_PUBLIC_API_URL=http://your-domain.com/api
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
@@ -155,6 +163,12 @@ Go to your repository Settings → Secrets and Variables → Actions, and add:
 | `SUPABASE_URL` | Supabase project URL | `https://xxx.supabase.co` |
 | `SUPABASE_ANON_KEY` | Supabase anon key | `eyJhbGc...` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service key | `eyJhbGc...` |
+| `SMTP_HOST` | SMTP host for backend emails | `smtp.zoho.com` |
+| `SMTP_PORT` | SMTP port | `465` |
+| `SMTP_SECURE` | SMTP SSL/TLS flag | `true` |
+| `SMTP_USER` | SMTP username/from mailbox | `no-reply@yourdomain.com` |
+| `SMTP_PASS` | SMTP app password | `your-app-password` |
+| `SMTP_FROM` | Sender email address | `no-reply@yourdomain.com` |
 | `NEXT_PUBLIC_API_URL` | Public API URL | `https://yourdomain.com/api` |
 | `NEXT_PUBLIC_SUPABASE_URL` | Public Supabase URL | `https://xxx.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public Supabase key | `eyJhbGc...` |
