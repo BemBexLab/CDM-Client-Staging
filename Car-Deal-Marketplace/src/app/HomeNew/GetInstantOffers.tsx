@@ -13,9 +13,9 @@ const placeholderCar =
   `);
 
 const cars = [
-  { id: "left", alt: "Left car", src: "/Home/GetInstantOffers/image 48.png" },
-  { id: "center", alt: "Center car", src: "/Home/GetInstantOffers/image 47.png" },
-  { id: "right", alt: "Right car", src: "/Home/GetInstantOffers/image 49.png" },
+  { id: "left", alt: "Left car", src: "/Home/image (1).webp" },
+  { id: "center", alt: "Center car", src: "/Home/image.webp" },
+  { id: "right", alt: "Right car", src: "/Home/image (1).webp" },
 ];
 
 export default function GetInstantOffers() {
