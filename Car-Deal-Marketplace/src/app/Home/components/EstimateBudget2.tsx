@@ -322,8 +322,11 @@ export default function EstimateBudget2() {
                 <p>Total price: {formattedTotalPrice}</p>
               </div>
 
-4
-    </button>
+              <div className="mt-7 sm:mt-8 lg:mt-10">
+                <button className="w-full rounded-full border border-[#7800B0] bg-[#7800B0] px-8 py-4 text-[15px] font-semibold text-white transition duration-300 hover:bg-transparent hover:text-[#7800B0] sm:text-[16px]">
+                  Get pre-qualified
+                </button>
+              </div>
             </div>
           </div>
         </div>

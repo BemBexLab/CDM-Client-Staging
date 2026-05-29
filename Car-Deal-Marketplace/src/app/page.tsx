@@ -49,20 +49,11 @@ import GetInstantOffer from "./HomeNew/GetInstantOffer";
 import HomeHero from "@/app/Home/components/HomeHero";
 import LookingToDo from "@/app/Home/components/LookingToDo";
 import WhyChoose from "@/app/Home/components/WhyChoose";
-<<<<<<< HEAD
 import EstimateBudget2 from "./Home/components/EstimateBudget2";
 import DiscoverYourPerfectCar from "./Home/components/DiscoverYourPerfectCar";
 import GetInstantOffers from "./Home/components/GetInstantOffers";
 import WhyChooseCar from "./Home/components/WhyChooseCar";
 import FAQs from "@/components/FAQs";
-=======
-import EstimateBudget2 from "./HomeNew/EstimateBudget2";
-import DiscoverYourPerfectCar from "./HomeNew/DiscoverYourPerfectCar";
-import GetInstantOffers from "./HomeNew/GetInstantOffers";
-import WhyChooseCar from "./HomeNew/WhyChooseCar";
-import FAQs from "./HomeNew/FAQs";
-import HomeHero2 from "./HomeNew/HomeHero2";
->>>>>>> 7cbb44cf03d941e3e6a05719d02342b320da56e4
 
 export const metadata = {
   title: "Buy & Sell Cars Online | Car Deal Marketplace",
@@ -76,11 +67,7 @@ export default function Home() {
   return (
 
     <>
-<<<<<<< HEAD
       <HomeHero />
-=======
-      <HomeHero2 />
->>>>>>> 7cbb44cf03d941e3e6a05719d02342b320da56e4
       {/* <EstimateBudget /> */}
       <EstimateBudget2 />
       {/* <LookingToDo /> */}
