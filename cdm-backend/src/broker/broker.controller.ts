@@ -36,6 +36,7 @@ export class BrokerController {
         address: (broker as any).adress ?? null,
         zip: (broker as any).zip ?? null,
         leadEmail: (broker as any).leadEmail ?? null,
+        brokerListingLimit: (broker as any).brokerListingLimit ?? (broker as any).broker_listing_limit,
         profileImage: broker.profilePicture ?? null,
         role: broker.role ?? null,
       };
@@ -49,6 +50,7 @@ export class BrokerController {
       name: user.name,
       email: user.email,
       phone: user.phone ?? null,
+      brokerListingLimit: (user as any).brokerListingLimit ?? (user as any).broker_listing_limit,
       profileImage: user.profilePicture ?? null,
       role: user.role ?? null,
     };
@@ -79,6 +81,7 @@ export class BrokerController {
       address: (updatedBroker as any).adress ?? null,
       zip: (updatedBroker as any).zip ?? null,
       leadEmail: (updatedBroker as any).leadEmail ?? null,
+      brokerListingLimit: (updatedBroker as any).brokerListingLimit ?? (updatedBroker as any).broker_listing_limit,
       profileImage: updatedBroker.profilePicture ?? null,
     };
   }

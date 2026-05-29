@@ -1,13 +1,14 @@
 import { Injectable, InternalServerErrorException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { MailerService } from '../common/services/mailer.service';
 import { CreateLeaseListingDto } from './dto/create-lease-listing.dto';
 import { UpdateLeaseListingDto } from './dto/update-lease-listing.dto';
 import { ListingStatus } from '@prisma/client';
 
 @Injectable()
 export class LeaseListingService {
-    constructor(private prisma: PrismaService, private notifications: NotificationsService) { }
+    constructor(private prisma: PrismaService, private notifications: NotificationsService, private mailerService: MailerService) { }
 
     async create(dealerId: string, dto: CreateLeaseListingDto) {
         try {
@@ -163,10 +164,23 @@ export class LeaseListingService {
         const data = Object.fromEntries(Object.entries(dto).filter(([, v]) => v !== undefined));
 
         // Load existing listing to detect status changes and owner info
-        const existing = await this.prisma.leaseListing.findUnique({ where: { id }, include: { dealer: true, broker: true } });
+        const existing = await this.prisma.leaseListing.findUnique({
+            where: { id },
+            include: {
+                dealer: { select: { id: true, name: true, email: true, leadEmail: true } },
+                broker: { select: { id: true, name: true, email: true, leadEmail: true } },
+            },
+        });
         const prevStatus = existing?.status;
 
-        const updated = await this.prisma.leaseListing.update({ where: { id }, data, include: { dealer: true, broker: true } });
+        const updated = await this.prisma.leaseListing.update({
+            where: { id },
+            data,
+            include: {
+                dealer: { select: { id: true, name: true, email: true, leadEmail: true } },
+                broker: { select: { id: true, name: true, email: true, leadEmail: true } },
+            },
+        });
 
         // Notify owner (dealer or broker) about the update
         try {
@@ -205,7 +219,7 @@ export class LeaseListingService {
             console.warn('Failed to create admin lease update notification', e);
         }
 
-        // If status changed to Active, notify owner of approval
+        // If status changed to Active, notify owner of approval (DB notification + email)
         if (dto && (dto as any).status && (dto as any).status === 'Active' && prevStatus !== 'Active') {
             try {
                 if (updated.dealerId) {
@@ -227,6 +241,19 @@ export class LeaseListingService {
                 }
             } catch (e) {
                 console.warn('Failed to create lease approval notification', e);
+            }
+
+            // Send activation email to owner's leadEmail (if present)
+            try {
+                const ownerLeadEmail = (updated as any).dealer?.leadEmail || (updated as any).broker?.leadEmail;
+                const title = `${updated.year} ${updated.make} ${updated.model}`;
+                if (ownerLeadEmail) {
+                    await this.mailerService.sendLeaseActivatedEmail(ownerLeadEmail, title, updated.id);
+                } else {
+                    console.warn('No leadEmail found for lease listing owner', updated.id);
+                }
+            } catch (e) {
+                console.warn('Failed to send lease activation email', e);
             }
         }
 

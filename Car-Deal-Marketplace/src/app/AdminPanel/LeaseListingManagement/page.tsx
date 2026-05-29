@@ -84,39 +84,40 @@ function LeaseListingRow({ listing, onReload }: { listing: any; onReload: () => 
                 <span className="text-slate-700">{listing.mileagePerYear ? `${listing.mileagePerYear} mi/yr` : "—"}</span>
             </td>
             <td className="py-4 px-4">
-                <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-3">
-                        <button
-                            role="switch"
-                            aria-checked={status === "Active"}
-                            disabled={loading || editMode}
-                            onClick={async () => {
-                                const prev = status;
-                                const newStatus = prev === 'Active' ? 'Archived' : 'Active';
-                                // optimistic UI update
-                                setStatus(newStatus);
-                                setLoading(true);
-                                try {
-                                    await adminUpdateLeaseListingStatus(listing.id, newStatus);
-                                    // refresh parent list but don't await to avoid blocking UI
-                                    onReload().catch(() => { });
-                                } catch (err: any) {
-                                    // revert on failure
-                                    setStatus(prev);
-                                    alert('Failed to update status: ' + (err?.message || err));
-                                } finally {
-                                    setLoading(false);
-                                }
-                            }}
-                            className={`relative inline-flex items-center h-6 w-11 rounded-full transition-colors focus:outline-none ${status === 'Active' ? 'bg-green-600' : 'bg-slate-300'} ${loading || editMode ? 'opacity-50 pointer-events-none' : ''}`}
-                        >
-                            <span className={`transform transition-transform inline-block w-4 h-4 bg-white rounded-full shadow-md ${status === 'Active' ? 'translate-x-5' : 'translate-x-1'}`}></span>
-                        </button>
-                        <span className={`text-sm font-medium ${status === 'Active' ? 'text-green-800' : 'text-yellow-800'}`}>{status || 'Pending'}</span>
-                    </div>
-                </div>
+                <span className="font-semibold text-slate-900">{listing.reservePrice != null ? `$${Number(listing.reservePrice).toLocaleString()}` : "—"}</span>
             </td>
             <td className="py-4 px-4">
+                <div className="flex items-center gap-3">
+                    <button
+                        role="switch"
+                        aria-checked={status === "Active"}
+                        disabled={loading || editMode}
+                        onClick={async () => {
+                            const prev = status;
+                            const newStatus = prev === 'Active' ? 'Archived' : 'Active';
+                            // optimistic UI update
+                            setStatus(newStatus);
+                            setLoading(true);
+                            try {
+                                await adminUpdateLeaseListingStatus(listing.id, newStatus);
+                                // refresh parent list but don't await to avoid blocking UI
+                                onReload().catch(() => { });
+                            } catch (err: any) {
+                                // revert on failure
+                                setStatus(prev);
+                                alert('Failed to update status: ' + (err?.message || err));
+                            } finally {
+                                setLoading(false);
+                            }
+                        }}
+                        className={`relative inline-flex items-center h-6 w-11 rounded-full transition-colors focus:outline-none ${status === 'Active' ? 'bg-green-600' : 'bg-slate-300'} ${loading || editMode ? 'opacity-50 pointer-events-none' : ''}`}
+                    >
+                        <span className={`transform transition-transform inline-block w-4 h-4 bg-white rounded-full shadow-md ${status === 'Active' ? 'translate-x-5' : 'translate-x-1'}`}></span>
+                    </button>
+                    <span className={`text-sm font-medium ${status === 'Active' ? 'text-green-800' : 'text-yellow-800'}`}>{status || 'Pending'}</span>
+                </div>
+            </td>
+            <td className="py-4 px-4 text-right">
                 <div className="flex items-center justify-end gap-2">
                     <button
                         onClick={handleDelete}
@@ -341,7 +342,6 @@ export default function LeaseListingManagement() {
                                             <th className="text-left py-3 px-4 font-semibold text-slate-900">Monthly</th>
                                             <th className="text-left py-3 px-4 font-semibold text-slate-900">Term</th>
                                             <th className="text-left py-3 px-4 font-semibold text-slate-900">Mileage</th>
-                                            <th className="text-left py-3 px-4 font-semibold text-slate-900">Contact</th>
                                             <th className="text-left py-3 px-4 font-semibold text-slate-900">Reserve Price</th>
                                             <th className="text-left py-3 px-4 font-semibold text-slate-900">Status</th>
                                             <th className="text-right py-3 px-4 font-semibold text-slate-900">Actions</th>

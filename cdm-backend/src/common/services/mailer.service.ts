@@ -4,55 +4,55 @@ import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class MailerService {
-    private transporter: nodemailer.Transporter;
+  private transporter: nodemailer.Transporter;
 
-    constructor(private config: ConfigService) {
-        this.initializeTransporter();
+  constructor(private config: ConfigService) {
+    this.initializeTransporter();
+  }
+
+  private initializeTransporter() {
+    const smtpHost = this.config.get<string>('SMTP_HOST');
+    const smtpPortStr = this.config.get<string>('SMTP_PORT');
+    const smtpSecureStr = this.config.get<string>('SMTP_SECURE');
+    const smtpUser = this.config.get<string>('SMTP_USER');
+    const smtpPass = this.config.get<string>('SMTP_PASS');
+
+    // Convert port to number
+    const smtpPort = smtpPortStr ? parseInt(smtpPortStr, 10) : 587;
+
+    // Convert secure to boolean
+    const smtpSecure =
+      smtpSecureStr === 'true' ||
+      smtpSecureStr === '1' ||
+      smtpPort === 465;
+
+    if (!smtpHost || !smtpUser || !smtpPass) {
+      console.warn('SMTP configuration incomplete. Some email features may not work.');
     }
 
-    private initializeTransporter() {
-        const smtpHost = this.config.get<string>('SMTP_HOST');
-        const smtpPortStr = this.config.get<string>('SMTP_PORT');
-        const smtpSecureStr = this.config.get<string>('SMTP_SECURE');
-        const smtpUser = this.config.get<string>('SMTP_USER');
-        const smtpPass = this.config.get<string>('SMTP_PASS');
+    this.transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpSecure,
+      auth: {
+        user: smtpUser,
+        pass: smtpPass,
+      },
+    });
+  }
 
-        // Convert port to number
-        const smtpPort = smtpPortStr ? parseInt(smtpPortStr, 10) : 587;
+  async sendOtpEmail(
+    toEmail: string,
+    otp: string,
+    senderName: string = 'Car Deal Marketplace',
+  ): Promise<void> {
+    const fromEmail = this.config.get<string>('SMTP_USER');
 
-        // Convert secure to boolean
-        const smtpSecure =
-            smtpSecureStr === 'true' ||
-            smtpSecureStr === '1' ||
-            smtpPort === 465;
-
-        if (!smtpHost || !smtpUser || !smtpPass) {
-            console.warn('SMTP configuration incomplete. Some email features may not work.');
-        }
-
-        this.transporter = nodemailer.createTransport({
-            host: smtpHost,
-            port: smtpPort,
-            secure: smtpSecure,
-            auth: {
-                user: smtpUser,
-                pass: smtpPass,
-            },
-        });
-    }
-
-    async sendOtpEmail(
-        toEmail: string,
-        otp: string,
-        senderName: string = 'Car Deal Marketplace',
-    ): Promise<void> {
-        const fromEmail = this.config.get<string>('SMTP_USER');
-
-        const mailOptions = {
-            from: `"${senderName}" <${fromEmail}>`,
-            to: toEmail,
-            subject: 'Your Password Reset OTP',
-            html: `
+    const mailOptions = {
+      from: `"${senderName}" <${fromEmail}>`,
+      to: toEmail,
+      subject: 'Your Password Reset OTP',
+      html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <div style="background-color: #7800B0; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
             <h1 style="color: white; margin: 0;">Car Deal Marketplace</h1>
@@ -81,13 +81,51 @@ export class MailerService {
           </div>
         </div>
       `,
-        };
+    };
 
-        try {
-            await this.transporter.sendMail(mailOptions);
-        } catch (error) {
-            console.error('Error sending OTP email:', error);
-            throw error;
-        }
+    try {
+      await this.transporter.sendMail(mailOptions);
+    } catch (error) {
+      console.error('Error sending OTP email:', error);
+      throw error;
     }
+  }
+
+  async sendLeaseActivatedEmail(
+    toEmail: string,
+    listingTitle: string,
+    listingId?: string,
+    senderName: string = 'Car Deal Marketplace',
+  ): Promise<void> {
+    const fromEmail = this.config.get<string>('SMTP_USER');
+    const viewLink = listingId ? `https://cardealmarketplace.com/lease-listing/${listingId}` : '#';
+
+    const mailOptions = {
+      from: `"${senderName}" <${fromEmail}>`,
+      to: toEmail,
+      subject: `Your lease listing is active: ${listingTitle}`,
+      html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <div style="background-color: #7800B0; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
+              <h1 style="color: white; margin: 0;">Car Deal Marketplace</h1>
+            </div>
+            <div style="background-color: #f9f9f9; padding: 30px; border-radius: 0 0 8px 8px;">
+              <h2 style="color: #333; margin-top: 0;">Listing Activated</h2>
+              <p style="color: #666; font-size: 16px; line-height: 1.5;">Good news — your lease listing <strong>${listingTitle}</strong> is now active on Car Deal Marketplace.</p>
+              
+
+              <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+              <p style="color: #999; font-size: 12px; text-align: center;">&copy; 2026 Car Deal Marketplace. All rights reserved.</p>
+            </div>
+          </div>
+        `,
+    };
+
+    try {
+      await this.transporter.sendMail(mailOptions);
+    } catch (error) {
+      console.error('Error sending lease activated email:', error);
+      throw error;
+    }
+  }
 }
