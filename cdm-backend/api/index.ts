@@ -22,6 +22,7 @@ export default async function handler(req: any, res: any) {
           /^http:\/\/localhost:3001$/,
           /^https:\/\/car-deal-marketplace\.vercel\.app$/,
           /^https:\/\/cdm-development-stage\.vercel\.app$/,
+          /^https:\/\/www\.cdm-mono-repo-frontend\.vercel\.app$/,
         ],
         credentials: true,
       });
