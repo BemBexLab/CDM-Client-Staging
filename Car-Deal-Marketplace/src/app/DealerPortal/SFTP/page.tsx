@@ -298,97 +298,123 @@ export default function SftpSetup() {
     }
 
     return (
-        <div className="max-w-2xl mx-auto p-6">
-            <div className="bg-white rounded-xl shadow-md p-6">
-                <h1 className="text-2xl font-bold text-gray-800 mb-2">SFTP Account Setup</h1>
-                <p className="text-gray-600 mb-6">
-                    Create secure SFTP credentials to upload inventory files and images.
-                </p>
-
-                {error && (
-                    <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg">
-                        {error}
-                    </div>
-                )}
-
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                        <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">
-                            SFTP Username *
-                        </label>
-                        <input
-                            id="username"
-                            type="text"
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-black"
-                            placeholder="e.g. your_dealership_name"
-                            required
-                        />
-                        <p className="mt-1 text-sm text-gray-500">
-                            Letters and numbers only (3-30 characters). This will be your folder name.
+        <div className="min-h-screen bg-white py-12 px-4 sm:px-6 lg:px-8">
+            <div className="max-w-6xl mx-auto">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Left Column - Setup Form */}
+                    <div className="border-2 border-[#7800B0] rounded-2xl p-8 bg-gray-50">
+                        <h1 className="text-2xl font-bold text-gray-900 mb-2">SFTP Account Setup</h1>
+                        <p className="text-gray-600 text-sm mb-6">
+                            Create Secure SFTP Credentials To Upload Inventory Files And Images.
                         </p>
-                        <p className="mt-1 text-sm">
-                            {checking ? (
-                                <span className="text-gray-500">Checking availability…</span>
-                            ) : available === true ? (
-                                <span className="text-green-600">Username is available</span>
-                            ) : available === false ? (
-                                <span className="text-red-600">Username already in use. Please choose a unique username.</span>
-                            ) : null}
-                        </p>
+
+                        {error && (
+                            <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg text-sm">
+                                {error}
+                            </div>
+                        )}
+
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <div>
+                                <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-2">
+                                    SFTP Username
+                                </label>
+                                <input
+                                    id="username"
+                                    type="text"
+                                    value={username}
+                                    onChange={(e) => setUsername(e.target.value)}
+                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7800B0] focus:outline-none text-black placeholder-gray-400"
+                                    placeholder="David james"
+                                    required
+                                />
+                                <p className="mt-1 text-xs text-gray-600">
+                                    Letters And Numbers Only (3-30 Characters). This Will Be Your Folder Name.
+                                </p>
+                                <p className="mt-1 text-xs">
+                                    {checking ? (
+                                        <span className="text-gray-500">Checking availability…</span>
+                                    ) : available === true ? (
+                                        <span className="text-green-600">✓ Username is available</span>
+                                    ) : available === false ? (
+                                        <span className="text-red-600">Username already in use</span>
+                                    ) : null}
+                                </p>
+                            </div>
+
+                            <div>
+                                <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
+                                    Password
+                                </label>
+                                <input
+                                    id="password"
+                                    type="password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7800B0] focus:outline-none text-black placeholder-gray-400"
+                                    placeholder="••••••••••"
+                                    required
+                                />
+                                <p className="mt-1 text-xs text-gray-600">
+                                    At Least 8 Characters. Store This Securely — It Cannot Be Recovered.
+                                </p>
+                            </div>
+
+                            <div>
+                                <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
+                                    Confirm Password
+                                </label>
+                                <input
+                                    id="confirmPassword"
+                                    type="password"
+                                    value={confirmPassword}
+                                    onChange={(e) => setConfirmPassword(e.target.value)}
+                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#7800B0] focus:outline-none text-black placeholder-gray-400"
+                                    placeholder="••••••••••"
+                                    required
+                                />
+                            </div>
+
+                            <button
+                                type="submit"
+                                disabled={loading}
+                                className="w-full bg-[#7800B0] text-white py-3 px-4 rounded-lg hover:bg-[#5a0080] disabled:opacity-50 disabled:cursor-not-allowed font-semibold mt-6 transition-colors"
+                            >
+                                {loading ? 'Creating Account...' : 'Create SFTP Account'}
+                            </button>
+                        </form>
                     </div>
 
-                    <div>
-                        <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-                            Password *
-                        </label>
-                        <input
-                            id="password"
-                            type="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-black"
-                            placeholder="••••••••"
-                            required
-                        />
-                        <p className="mt-1 text-sm text-gray-500">
-                            At least 8 characters. Store this securely — it cannot be recovered.
-                        </p>
+                    {/* Right Column - Instructions */}
+                    <div className="border-2 border-[#7800B0] rounded-2xl p-8 bg-gray-50">
+                        <h2 className="text-2xl font-bold text-gray-900 mb-6">How to Use SFTP</h2>
+                        <ul className="space-y-3">
+                            <li className="flex items-start gap-3">
+                                <svg className="w-5 h-5 text-[#7800B0] mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                                </svg>
+                                <span className="text-gray-700 text-sm">Use FileZilla Or Any SFTP Client</span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <svg className="w-5 h-5 text-[#7800B0] mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                                </svg>
+                                <span className="text-gray-700 text-sm">Host: Sftp.Cardealmarketplace.Com</span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <svg className="w-5 h-5 text-[#7800B0] mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                                </svg>
+                                <span className="text-gray-700 text-sm">Upload CSVs To Inbound/Inventory/</span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <svg className="w-5 h-5 text-[#7800B0] mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                                </svg>
+                                <span className="text-gray-700 text-sm">Upload Images To Inbound/Photos/</span>
+                            </li>
+                        </ul>
                     </div>
-
-                    <div>
-                        <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1">
-                            Confirm Password *
-                        </label>
-                        <input
-                            id="confirmPassword"
-                            type="password"
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-black"
-                            placeholder="••••••••"
-                            required
-                        />
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
-                    >
-                        {loading ? 'Creating Account...' : 'Create SFTP Account'}
-                    </button>
-                </form>
-
-                <div className="mt-8 p-4 bg-blue-50 rounded-lg border border-blue-100">
-                    <h3 className="font-semibold text-blue-800 mb-2">How to Use SFTP</h3>
-                    <ul className="text-sm text-blue-700 list-disc pl-5 space-y-1">
-                        <li>Use <strong>FileZilla</strong> or any SFTP client</li>
-                        <li>Host: <code className="bg-blue-100 px-1 rounded">sftp.cardealmarketplace.com</code></li>
-                        <li>Upload CSVs to <code className="bg-blue-100 px-1 rounded">inbound/inventory/</code></li>
-                        <li>Upload images to <code className="bg-blue-100 px-1 rounded">inbound/photos/</code></li>
-                    </ul>
                 </div>
             </div>
         </div>

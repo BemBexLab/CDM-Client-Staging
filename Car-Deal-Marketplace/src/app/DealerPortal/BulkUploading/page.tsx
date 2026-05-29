@@ -105,130 +105,122 @@ export default function BulkUploadPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-2xl mx-auto">
-        <div className="text-center mb-10">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Bulk Upload Listings</h1>
-          <p className="text-gray-600">
-            Upload your inventory CSV — photos are optional. If provided, name photos by VIN.
+    <div className="min-h-screen bg-white py-16 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-2xl mx-auto bg-gray-50 p-5 rounded-xl">
+        {/* Header */}
+        <div className="text-center mb-12">
+          <h1 className="text-4xl font-bold text-gray-900 mb-3">Bulk Upload Listings</h1>
+          <p className="text-gray-600 text-base">
+            Upload Your Inventory CSV — Photos Are Optional. If Provided, Name Photos By VIN.
           </p>
-          {/* <p className="text-sm text-gray-500 mt-2">
-            Expected CSV columns (position-based):
-            <br />
-            <code>vin,year,make,model,trim,type,engine,description,price,mileage,stockNumber,condition,address,zip,exteriorColor,interiorColor,transmission,fuelType,locationCity,locationState,locationCountry,status,images</code>
-          </p> */}
         </div>
 
-        <div className="bg-gray-50 rounded-xl shadow-md p-6 border border-gray-200">
-          <form onSubmit={handleSubmit}>
-            {/* CSV Upload */}
-            <div className="mb-8">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Inventory CSV File
-              </label>
-              <div className="flex items-center">
-                <input
-                  type="file"
-                  accept=".csv"
-                  onChange={handleCsvChange}
-                  className="hidden"
-                  id="csv-upload"
-                />
-                <label
-                  htmlFor="csv-upload"
-                  className="flex-1 cursor-pointer"
+        <div className="space-y-8">
+          {/* CSV Upload Section */}
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900 mb-4 text-center">Inventory CSV File</h2>
+            <input
+              type="file"
+              accept=".csv"
+              onChange={handleCsvChange}
+              className="hidden"
+              id="csv-upload"
+            />
+            <label htmlFor="csv-upload">
+              <div className="flex items-center justify-between px-6 py-6 border-2 border-dashed border-[#7800B0] rounded-2xl cursor-pointer hover:border-pink-400 transition-colors bg-[#7800B0]/5">
+                <div className="flex items-center gap-4">
+                  {/* Purple Circle Icon */}
+                  <div className="w-12 h-12 bg-[#7800B0] rounded-full flex items-center justify-center flex-shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M9 2C7.9 2 7 2.9 7 4v16c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V8l-6-6zm0 2h5v4h4v10H9V4z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-700">Choose CSV File</p>
+                    <p className="text-xs text-gray-500">Click To Browse Or Drag And Drop</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="px-6 py-2 bg-[#7800B0] text-white text-sm font-medium rounded-lg hover:bg-[#5a0080] transition-colors flex-shrink-0"
                 >
-                  <div className="flex items-center justify-between px-4 py-3 border-2 border-dashed border-gray-300 rounded-lg hover:border-purple-400 transition-colors">
-                    {csvFile ? (
-                      <span className="text-green-600 font-medium truncate">
-                        ✅ {csvFile.name}
-                      </span>
-                    ) : (
-                      <span className="text-gray-500">Choose CSV file</span>
-                    )}
-                  </div>
-                </label>
+                  Browse
+                </button>
               </div>
-              <p className="mt-2 text-sm text-gray-500">
-                File must be in CSV format with VIN column
-              </p>
-            </div>
-
-            {/* Photos Upload */}
-            <div className="mb-8">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Vehicle Photos (named by VIN) — optional
-              </label>
-              <div
-                onClick={triggerFileSelect}
-                className="flex items-center justify-center px-6 py-8 border-2 border-dashed border-gray-300 rounded-lg hover:border-purple-400 cursor-pointer transition-colors"
-              >
-                <div className="text-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 mx-auto text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                  </svg>
-                  <p className="mt-2 text-sm text-gray-600">
-                    <span className="font-medium text-[#7800B0]">Click to upload</span> or drag and drop
-                  </p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    JPG, JPEG, PNG (max 10MB each)
-                  </p>
-                </div>
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  accept="image/*"
-                  multiple
-                  onChange={handlePhotosChange}
-                  className="hidden"
-                />
-              </div>
-
-              {/* Selected Photos Preview */}
-              {photos.length > 0 && (
-                <div className="mt-4">
-                  <p className="text-sm font-medium text-gray-700 mb-2">
-                    Selected Photos ({photos.length})
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {photos.map((photo, index) => (
-                      <div key={index} className="relative">
-                        <div className="bg-gray-100 border border-gray-300 rounded-md px-3 py-1.5 text-sm flex items-center">
-                          <span className="truncate max-w-[120px]">{photo.name}</span>
-                          <button
-                            type="button"
-                            onClick={() => removePhoto(index)}
-                            className="ml-2 text-red-500 hover:text-red-700"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+              {csvFile && (
+                <p className="mt-2 text-sm text-green-600 font-medium">✅ {csvFile.name}</p>
               )}
+            </label>
+          </div>
+
+          {/* Photos Upload Section */}
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900 mb-4 text-center">
+              Vehicle Photos <span className="text-gray-500 font-normal text-md">(Named By VIN) — Optional</span>
+            </h2>
+            <div
+              onClick={triggerFileSelect}
+              className="flex flex-col items-center justify-center px-6 py-12 border-2 border-dashed border-[#7800B0] rounded-2xl cursor-pointer hover:border-pink-400 transition-colors bg-[#7800B0]/5"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 text-[#7800B0] mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <p className="text-gray-700 font-medium mb-1">Click To Upload Or Drag And Drop</p>
+              <p className="text-sm text-gray-600">JPG, JPEG, PNG (Max 10MB Each)</p>
+              <input
+                type="file"
+                ref={fileInputRef}
+                accept="image/*"
+                multiple
+                onChange={handlePhotosChange}
+                className="hidden"
+              />
             </div>
 
-            {/* Upload Status Messages */}
-            {uploadStatus === 'success' && (
-              <div className="mb-6 p-3 bg-green-50 text-green-700 rounded-lg text-center">
-                ✅ Listings uploaded successfully!
+            {/* Selected Photos Preview */}
+            {photos.length > 0 && (
+              <div className="mt-4">
+                <p className="text-sm font-medium text-gray-700 mb-3">
+                  Selected Photos ({photos.length})
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {photos.map((photo, index) => (
+                    <div key={index} className="bg-gray-100 border border-gray-300 rounded-md px-3 py-2 text-sm flex items-center gap-2">
+                      <span className="truncate max-w-[150px]">{photo.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => removePhoto(index)}
+                        className="text-red-500 hover:text-red-700 font-bold"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
-            {uploadStatus === 'error' && (
-              <div className="mb-6 p-3 bg-red-50 text-red-700 rounded-lg text-center">
-                ❌ Upload failed. Please try again.
-              </div>
-            )}
+          </div>
 
-            {/* Submit Button */}
+          {/* Upload Status Messages */}
+          {uploadStatus === 'success' && (
+            <div className="p-4 bg-green-50 text-green-700 rounded-lg text-center font-medium">
+              ✅ Listings uploaded successfully!
+            </div>
+          )}
+          {uploadStatus === 'error' && (
+            <div className="p-4 bg-red-50 text-red-700 rounded-lg text-center font-medium">
+              ❌ Upload failed. Please try again.
+            </div>
+          )}
+
+          {/* Submit Button */}
+          <form onSubmit={handleSubmit}>
             <button
               type="submit"
               disabled={isUploading || !csvFile}
-              className={`w-full py-3 px-4 rounded-lg font-medium text-white transition-colors ${isUploading || !csvFile
-                ? 'bg-gray-400 cursor-not-allowed'
-                : 'bg-[#7800B0] hover:bg-[#6a00a0]'
+              className={`w-full py-4 px-6 rounded-lg font-semibold text-white transition-colors text-lg ${isUploading || !csvFile
+                ? 'bg-[#7800B0] cursor-not-allowed'
+                : 'bg-[#7800B0] hover:bg-[#5a0080]'
                 }`}
             >
               {isUploading ? (
@@ -240,14 +232,15 @@ export default function BulkUploadPage() {
                   Processing...
                 </span>
               ) : (
-                'Upload Listings'
+                <span className="flex items-center justify-center gap-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                  </svg>
+                  Upload Listings
+                </span>
               )}
             </button>
           </form>
-        </div>
-
-        <div className="mt-8 text-center text-sm text-gray-500">
-          <p>Photos must be named with the vehicle's VIN (e.g., 1HGBH41JXMN109186.jpg)</p>
         </div>
       </div>
     </div>
