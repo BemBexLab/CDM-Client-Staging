@@ -18,7 +18,7 @@ async function bootstrap() {
       /^https:\/\/cdm-development-stage\.vercel\.app$/,
       /^https:\/\/cardealmarketplace\.com$/,
       /^https:\/\/www\.cardealmarketplace\.com$/,
-      /^https:\/\/www\.cdm-mono-repo-frontend\.vercel\.app$/,
+      /^https:\/\/cdm-mono-repo-frontend\.vercel\.app$/,
     ],
     credentials: true,
   });
