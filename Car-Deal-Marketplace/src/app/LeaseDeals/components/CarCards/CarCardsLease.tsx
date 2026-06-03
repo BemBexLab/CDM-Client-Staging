@@ -375,7 +375,7 @@ export default function CarCardGridLease({
                                 </div>
 
                                 {/* PRICE ROW */}
-                                <div className="mt-4 grid grid-cols-3 items-center text-center">
+                                <div className="mt-3 grid grid-cols-3 items-center text-center">
 
                                     {/* MONTHLY */}
                                     <div>
@@ -422,7 +422,7 @@ export default function CarCardGridLease({
                                 </div>
 
                                 {/* INFO BOX */}
-                                <div className="mt-6 bg-[#FAF7FB80] rounded-[14px] px-4 py-4 flex items-center gap-3">
+                                <div className="mt-3 bg-[#E9D3FE] rounded-[14px] px-4 py-4 flex items-center gap-3">
                                     <IoIosInformationCircle className="text-[#7B00B7] w-5 h-5 mt-[3px] shrink-0" />
 
                                     <p className="text-[15px] leading-[30px] text-[#666666] font-medium">
@@ -431,7 +431,7 @@ export default function CarCardGridLease({
                                 </div>
 
                                 {/* BUTTONS */}
-                                <div className="mt-6 flex flex-col gap-4">
+                                <div className="mt-3 flex flex-col gap-4">
 
                                     {/* RESERVE BUTTON */}
                                     <button
