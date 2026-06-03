@@ -434,50 +434,51 @@ export default function CarCardGridLease({
                                 <div className="mt-3 flex flex-col gap-4">
 
                                     {/* RESERVE BUTTON */}
-                                    <button
-                                        type="button"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
+                                    {/* RESERVE BUTTON */}
+<button
+    type="button"
+    onClick={(e) => {
+        e.stopPropagation();
 
-                                            try {
-                                                sessionStorage.setItem(
-                                                    "checkoutListing",
-                                                    JSON.stringify(car)
-                                                );
-                                            } catch (err) { }
+        try {
+            sessionStorage.setItem(
+                "checkoutListing",
+                JSON.stringify(car)
+            );
+        } catch (err) { }
 
-                                            router.push("/LeaseDeals/Checkout");
-                                        }}
-                                        className="h-[45px] rounded-full bg-[#7B00B7] text-white text-[18px] font-medium hover:opacity-90 transition-all duration-200"
-                                    >
-                                        Reserve This Deal
-                                    </button>
+        router.push("/LeaseDeals/Checkout");
+    }}
+    className="cursor-pointer h-[45px] rounded-full bg-[#7B00B7] text-white text-[18px] font-medium hover:opacity-90 transition-all duration-200"
+>
+    Reserve This Deal
+</button>
 
-                                    <div className="flex items-center gap-3">
-                                        {/* CHECK AVAILABILITY BUTTON */}
-                                        <button
-                                            type="button"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setSelectedListingId(car.id);
-                                                setShowPopup(false);
-                                                setShowLeadForm(true);
-                                            }}
-                                            className="h-[45px] flex-1 rounded-full border-2 border-[#7B00B7] flex items-center justify-center text-[#7B00B7] text-[18px] font-medium bg-transparent hover:bg-[#7B00B7] hover:text-white transition-all duration-200 text-center px-4"
-                                        >
-                                            Check Availability
-                                        </button>
+<div className="flex items-center gap-3">
+    {/* CHECK AVAILABILITY BUTTON */}
+    <button
+        type="button"
+        onClick={(e) => {
+            e.stopPropagation();
+            setSelectedListingId(car.id);
+            setShowPopup(false);
+            setShowLeadForm(true);
+        }}
+        className="cursor-pointer h-[45px] flex-1 rounded-full border-2 border-[#7B00B7] flex items-center justify-center text-[#7B00B7] text-[18px] font-medium bg-transparent hover:bg-[#7B00B7] hover:text-white transition-all duration-200 text-center px-4"
+    >
+        Check Availability
+    </button>
 
-                                        {/* CALL ICON BUTTON */}
-                                        <a
-                                            href={`tel:${publicTelPhone || FAKE_DEALER_TEL}`}
-                                            onClick={(e) => e.stopPropagation()}
-                                            aria-label="Call a representative"
-                                            className="h-[45px] w-[45px] shrink-0 rounded-full border-2 border-[#7B00B7] flex items-center justify-center text-white bg-[#7B00B7] hover:bg-[#7B00B7] hover:text-white transition-all duration-200"
-                                        >
-                                            <FaPhone className="h-4 w-4" />
-                                        </a>
-                                    </div>
+    {/* CALL ICON BUTTON */}
+    <a
+        href={`tel:${publicTelPhone || FAKE_DEALER_TEL}`}
+        onClick={(e) => e.stopPropagation()}
+        aria-label="Call a representative"
+        className="h-[45px] w-[45px] shrink-0 rounded-full border-2 border-[#7B00B7] flex items-center justify-center text-white bg-[#7B00B7] hover:bg-[#7B00B7] hover:text-white transition-all duration-200"
+    >
+        <FaPhone className="h-4 w-4" />
+    </a>
+</div>
                                 </div>
                             </div>
                         </div>
