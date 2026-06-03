@@ -318,7 +318,7 @@ export default function CarCardGridLease({
                         grid-template-columns: 1fr;
                     }
                     .lease-feature-text {
-                        font-size: 1rem;
+                        font-size: 0.8rem;
                     }
                     .lease-feature-value {
                         font-size: 1.35rem;
@@ -350,17 +350,17 @@ export default function CarCardGridLease({
                             <div className="bg-[#EFE3F5] border border-[#D8CFDB] rounded-[10px] overflow-hidden h-full flex flex-col p-4 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
 
                                 {/* YEAR */}
-                                <div className="text-center text-lg font-bold text-[#7B00B7] leading-none">
+                                <div className="text-center text-md font-bold text-[#7B00B7] leading-none">
                                     {car.year || "2026"}
                                 </div>
 
                                 {/* TITLE */}
-                                <h2 className="mt-3 text-center text-xl leading-[10px] font-extrabold text-[#2D2D2D]">
+                                <h2 className="mt-3 text-center text-lg leading-[10px] font-extrabold text-[#2D2D2D]">
                                     {truncateTitle(car) || "Lorem Ipsum is simply"}
                                 </h2>
 
                                 {/* SUBTITLE */}
-                                <p className="mt-2 text-center text-lg text-[#4D4D4D] font-medium">
+                                <p className="mt-2 text-center text-md text-[#4D4D4D] font-medium">
                                     {car.trim || "Lorem Ipsum is simply dummy"}
                                 </p>
 
@@ -375,11 +375,11 @@ export default function CarCardGridLease({
                                 </div>
 
                                 {/* PRICE ROW */}
-                                <div className="mt-5 grid grid-cols-3 items-center text-center">
+                                <div className="mt-4 grid grid-cols-3 items-center text-center">
 
                                     {/* MONTHLY */}
                                     <div>
-                                        <div className="text-2xl font-semibold text-[#7B00B7] leading-none">
+                                        <div className="text-lg font-semibold text-[#7B00B7] leading-none">
                                             $
                                             {car.monthlyPayment
                                                 ? new Intl.NumberFormat("en-US").format(
@@ -388,25 +388,25 @@ export default function CarCardGridLease({
                                                 : "239"}
                                         </div>
 
-                                        <div className="mt-3 text-[17px] text-[#3E3E3E] font-medium">
+                                        <div className="mt-1 text-md text-[#3E3E3E] font-medium">
                                             Monthly
                                         </div>
                                     </div>
 
                                     {/* TERM */}
                                     <div className="border-x border-[#CFC3D1]">
-                                        <div className="text-2xl font-semibold text-[#7B00B7] leading-none">
+                                        <div className="text-lg font-semibold text-[#7B00B7] leading-none">
                                             {car.leaseTermMonths || "36"}
                                         </div>
 
-                                        <div className="mt-3 text-[17px] text-[#3E3E3E] font-medium">
+                                        <div className="mt-1 text-md text-[#3E3E3E] font-medium">
                                             Month
                                         </div>
                                     </div>
 
                                     {/* DOWN */}
                                     <div>
-                                        <div className="text-2xl font-semibold text-[#7B00B7] leading-none">
+                                        <div className="text-lg font-semibold text-[#7B00B7] leading-none">
                                             $
                                             {car.dueAtSigning
                                                 ? new Intl.NumberFormat("en-US").format(
@@ -415,7 +415,7 @@ export default function CarCardGridLease({
                                                 : "0"}
                                         </div>
 
-                                        <div className="mt-3 text-[17px] text-[#3E3E3E] font-medium">
+                                        <div className="mt-1 text-md text-[#3E3E3E] font-medium">
                                             Down
                                         </div>
                                     </div>
@@ -448,7 +448,7 @@ export default function CarCardGridLease({
 
                                             router.push("/LeaseDeals/Checkout");
                                         }}
-                                        className="h-[50px] rounded-full bg-[#7B00B7] text-white text-[18px] font-medium hover:opacity-90 transition-all duration-200"
+                                        className="h-[45px] rounded-full bg-[#7B00B7] text-white text-[18px] font-medium hover:opacity-90 transition-all duration-200"
                                     >
                                         Reserve This Deal
                                     </button>
@@ -463,7 +463,7 @@ export default function CarCardGridLease({
                                                 setShowPopup(false);
                                                 setShowLeadForm(true);
                                             }}
-                                            className="h-[50px] flex-1 rounded-full border-2 border-[#7B00B7] flex items-center justify-center text-[#7B00B7] text-[18px] font-medium bg-transparent hover:bg-[#7B00B7] hover:text-white transition-all duration-200 text-center px-4"
+                                            className="h-[45px] flex-1 rounded-full border-2 border-[#7B00B7] flex items-center justify-center text-[#7B00B7] text-[18px] font-medium bg-transparent hover:bg-[#7B00B7] hover:text-white transition-all duration-200 text-center px-4"
                                         >
                                             Check Availability
                                         </button>
@@ -473,7 +473,7 @@ export default function CarCardGridLease({
                                             href={`tel:${publicTelPhone || FAKE_DEALER_TEL}`}
                                             onClick={(e) => e.stopPropagation()}
                                             aria-label="Call a representative"
-                                            className="h-[50px] w-[50px] shrink-0 rounded-full border-2 border-[#7B00B7] flex items-center justify-center text-white bg-[#7B00B7] hover:bg-[#7B00B7] hover:text-white transition-all duration-200"
+                                            className="h-[45px] w-[45px] shrink-0 rounded-full border-2 border-[#7B00B7] flex items-center justify-center text-white bg-[#7B00B7] hover:bg-[#7B00B7] hover:text-white transition-all duration-200"
                                         >
                                             <FaPhone className="h-4 w-4" />
                                         </a>
@@ -577,7 +577,7 @@ export default function CarCardGridLease({
 
                             <div className="lease-details-panel">
                                 <div className="pr-8">
-                                    <h3 id={`lease-modal-title-${selectedListing.id}`} className="text-lg sm:text-2xl leading-tight font-extrabold text-[#111111]">
+                                    <h3 id={`lease-modal-title-${selectedListing.id}`} className="text-lg sm:text-xl leading-tight font-extrabold text-[#111111]">
                                         {selectedListing.year ? `${selectedListing.year} ` : ''}{selectedListing.make} {selectedListing.model}{selectedListing.trim ? ` ${selectedListing.trim}` : ''}
                                     </h3>
                                 </div>
@@ -588,7 +588,7 @@ export default function CarCardGridLease({
                                     </div>
                                 </div>
 
-                                <div className="mt-4 text-2xl font-bold text-[#262329] leading-none">Features</div>
+                                <div className="mt-4 text-xl font-bold text-[#262329] leading-none">Features</div>
 
                                 <div className="mt-4 lease-feature-row-divider" />
 

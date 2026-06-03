@@ -29,14 +29,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} antialiased`}>
-        <MaintenanceBanner>
+        {/* <MaintenanceBanner> */}
           <AuthProvider>
             <LayoutWrapper>
               {children}
             </LayoutWrapper>
             <CookieConsent />
           </AuthProvider>
-        </MaintenanceBanner>
+        {/* </MaintenanceBanner> */}
       </body>
     </html>
   );
