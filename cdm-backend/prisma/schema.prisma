@@ -339,6 +339,7 @@ enum Role {
   BUYER
   SELLER
   ADMIN
+  BROKER
 }
 
 enum ListingStatus {

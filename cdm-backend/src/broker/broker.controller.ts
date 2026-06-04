@@ -38,7 +38,7 @@ export class BrokerController {
         leadEmail: (broker as any).leadEmail ?? null,
         brokerListingLimit: (broker as any).brokerListingLimit ?? (broker as any).broker_listing_limit,
         profileImage: broker.profilePicture ?? null,
-        role: broker.role ?? null,
+        role: 'BROKER',
       };
     }
 

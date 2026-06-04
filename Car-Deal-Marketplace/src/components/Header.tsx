@@ -58,6 +58,7 @@ interface BackendUser {
   name?: string;
   dealerName?: string;
   image?: string;
+  role?: string;
 }
 
 export default function Header() {
@@ -133,11 +134,12 @@ export default function Header() {
     }
   };
 
-  // Check for backend authentication (custom dealer login)
+  // Check for backend authentication (custom dealer/broker login)
   useEffect(() => {
     const checkBackendAuth = async () => {
       try {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/dealer/profile`, {
+        // Try dealer profile first
+        let response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/dealer/profile`, {
           method: 'GET',
           credentials: 'include',
         });
@@ -149,7 +151,25 @@ export default function Header() {
             name: data.name,
             dealerName: data.dealerName,
             image: data.profileImage || data.logo,
+            role: (data.role || 'SELLER').toString().toUpperCase(),
           });
+        } else {
+          // Try broker profile if dealer profile fails
+          response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/broker/profile`, {
+            method: 'GET',
+            credentials: 'include',
+          });
+          if (response.ok) {
+            const data = await response.json();
+            setBackendUser({
+              id: data.id,
+              email: data.email,
+              name: data.name,
+              dealerName: data.name,
+              image: data.profileImage || data.logo,
+              role: (data.role || 'BROKER').toString().toUpperCase(),
+            });
+          }
         }
       } catch {
         console.log("No backend auth session");
@@ -371,7 +391,7 @@ export default function Header() {
     }
     : backendUser;
 
-  const role = (profile && (profile.role || '').toString().toUpperCase()) || (backendUser ? 'SELLER' : undefined);
+  const role = (profile && (profile.role || '').toString().toUpperCase()) || (backendUser?.role?.toString().toUpperCase()) || (backendUser ? 'SELLER' : undefined);
 
   const router = useRouter();
 
@@ -586,6 +606,11 @@ export default function Header() {
   const buyerMenu = [
     { name: 'Profile', href: '/MyProfile' },
     { name: 'Favorite', href: '/MyProfile/Favorite' },
+  ];
+
+  const brokerMenu = [
+    { name: 'Profile', href: '/BrokerPortal/Profile' },
+    { name: 'Lease Listing Management', href: '/BrokerPortal/LeaseListingManagement' },
   ];
 
   return (
@@ -922,9 +947,11 @@ export default function Header() {
                         ? adminMenu
                         : role === 'SELLER'
                           ? sellerMenu
-                          : role === 'BUYER'
-                            ? buyerMenu
-                            : [{ name: 'Profile', href: '/MyProfile' }]
+                          : role === 'BROKER'
+                            ? brokerMenu
+                            : role === 'BUYER'
+                              ? buyerMenu
+                              : [{ name: 'Profile', href: '/MyProfile' }]
                     ).map((item) => (
                       <Link href={item.href} key={item.href} onClick={() => setShowProfileMenu(false)}>
                         <li className="px-4 py-2 hover:bg-[#EFE3F5] cursor-pointer text-black">{item.name}</li>
@@ -1187,9 +1214,11 @@ export default function Header() {
                     ? adminMenu
                     : role === 'SELLER'
                       ? sellerMenu
-                      : role === 'BUYER'
-                        ? buyerMenu
-                        : [{ name: 'Profile', href: '/MyProfile' }]
+                      : role === 'BROKER'
+                        ? brokerMenu
+                        : role === 'BUYER'
+                          ? buyerMenu
+                          : [{ name: 'Profile', href: '/MyProfile' }]
                 ).map((item) => (
                   <Link href={item.href} key={item.href} onClick={closeMenu}>
                     <li className="py-2 hover:text-[#7800B0] text-black cursor-pointer">{item.name}</li>

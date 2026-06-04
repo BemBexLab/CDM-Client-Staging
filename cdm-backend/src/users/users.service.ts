@@ -166,9 +166,10 @@ export class UsersService {
             if (data.role !== undefined) {
                 const normalizedRole = String(data.role).toUpperCase();
                 if ((Object.values(Role) as string[]).includes(normalizedRole)) {
-                    updateData.role = normalizedRole;
+                    updateData.role = normalizedRole as any;
                 } else if (normalizedRole === 'BROKER') {
-                    updateData.role = Role.SELLER;
+                    // Fallback if enum not yet in client
+                    updateData.role = 'BROKER' as any;
                 }
             }
 
@@ -183,7 +184,7 @@ export class UsersService {
                 if ((Object.values(Role) as string[]).includes(normalizedRole)) {
                     brokerRole = normalizedRole;
                 } else if (normalizedRole === 'BROKER') {
-                    brokerRole = Role.SELLER;
+                    brokerRole = 'BROKER' as any;
                 }
             }
 

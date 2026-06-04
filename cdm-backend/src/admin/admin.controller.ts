@@ -102,12 +102,13 @@ export class AdminController {
     const dealersAdmins = await this.dealerService.countByRole('ADMIN');
 
     const brokersSellers = await this.brokerService.countByRole('SELLER');
+    const brokersBrokers = await this.brokerService.countByRole('BROKER');
 
     const usersSellers = await this.usersService.countByRole('SELLER');
     const usersBuyers = await this.usersService.countByRole('BUYER');
     const usersAdmins = await this.usersService.countByRole('ADMIN');
 
-    const sellers = dealersSellers + brokersSellers + usersSellers;
+    const sellers = dealersSellers + brokersSellers + brokersBrokers + usersSellers;
     const buyers = dealersBuyers + usersBuyers;
     const admins = dealersAdmins + usersAdmins;
 

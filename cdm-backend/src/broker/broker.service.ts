@@ -41,11 +41,12 @@ export class BrokerService {
       if (data.id) createData.id = data.id;
       if (data.role) {
         const normalizedRole = String(data.role).toUpperCase();
-        // Map unknown 'BROKER' value to existing enum (SELLER), or only set when valid
+        // Map to Role enum if valid, including the now-added BROKER
         if ((Object.values(Role) as string[]).includes(normalizedRole)) {
           createData.role = normalizedRole as any;
         } else if (normalizedRole === 'BROKER') {
-          createData.role = Role.SELLER;
+          // Fallback if enum wasn't updated in client but is in schema
+          createData.role = 'BROKER' as any;
         }
       }
       if (data.zipCode) createData.zip = data.zipCode;
@@ -100,7 +101,7 @@ export class BrokerService {
             phone: user.phone,
             profilePicture: user.profilePicture || null,
             leadEmail: leadEmail || 'leads@cardealmarketplace.com',
-            role: 'SELLER',
+            role: 'BROKER' as any,
             brokerListingLimit: 5,
           },
         });
