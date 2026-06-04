@@ -79,7 +79,16 @@ export class UsersService {
     }
 
     async countByRole(role: string) {
-        return this.prisma.user.count({ where: { role: role as any } });
+        try {
+            return await this.prisma.user.count({ where: { role: role as any } });
+        } catch (e) {
+            // Fallback to raw query if Prisma validation fails
+            const res = await this.prisma.$queryRawUnsafe<{ count: number }[]>(
+                `SELECT COUNT(*)::int as count FROM users WHERE role::text = $1`,
+                role
+            );
+            return res[0]?.count ?? 0;
+        }
     }
 
     async deleteUser(id: string) {

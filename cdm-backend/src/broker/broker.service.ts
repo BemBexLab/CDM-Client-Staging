@@ -232,7 +232,16 @@ export class BrokerService {
   }
 
   async countByRole(role: Role | string) {
-    return this.prisma.broker.count({ where: { role: role as any } });
+    try {
+      return await this.prisma.broker.count({ where: { role: role as any } });
+    } catch (e) {
+      // Fallback to raw query if Prisma validation fails (e.g. new enum value not yet in client)
+      const res = await this.prisma.$queryRawUnsafe<{ count: number }[]>(
+        `SELECT COUNT(*)::int as count FROM brokers WHERE role::text = $1`,
+        role
+      );
+      return res[0]?.count ?? 0;
+    }
   }
 
   async deleteBroker(id: string) {

@@ -174,7 +174,16 @@ export class DealerService {
   }
 
   async countByRole(role: Role | string) {
-    return this.prisma.dealer.count({ where: { role: role as any } });
+    try {
+      return await this.prisma.dealer.count({ where: { role: role as any } });
+    } catch (e) {
+      // Fallback to raw query if Prisma validation fails
+      const res = await this.prisma.$queryRawUnsafe<{ count: number }[]>(
+        `SELECT COUNT(*)::int as count FROM dealers WHERE role::text = $1`,
+        role
+      );
+      return res[0]?.count ?? 0;
+    }
   }
 
   // Admin: delete a dealer by id

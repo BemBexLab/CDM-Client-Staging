@@ -610,7 +610,7 @@ export default function Header() {
 
   const brokerMenu = [
     { name: 'Profile', href: '/BrokerPortal/Profile' },
-    { name: 'Lease Listing Management', href: '/BrokerPortal/LeaseListingManagement' },
+    { name: 'Lease Listing', href: '/BrokerPortal/LeaseListingManagement' },
   ];
 
   return (
