@@ -191,6 +191,12 @@ export class AdminController {
     return updated;
   }
 
+  // PATCH /admin/lease-leads/:id/push -> mark lease lead as pushed
+  @Patch('lease-leads/:id/push')
+  async pushLeaseLead(@Param('id') id: string) {
+    return await this.leadsService.pushLeaseLead(id);
+  }
+
   // PATCH /admin/users/:id/role -> change role and migrate record between tables as needed
   @Patch('users/:id/role')
   @HttpCode(200)

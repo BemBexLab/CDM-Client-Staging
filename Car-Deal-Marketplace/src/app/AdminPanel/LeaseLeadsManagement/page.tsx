@@ -17,6 +17,7 @@ type LeaseLead = {
     brokerId?: string;
     message?: string;
     status?: string;
+    isPushed?: boolean;
     dealer?: any;
     broker?: any;
     leaseListing?: any;
@@ -111,8 +112,9 @@ export default function LeaseLeadsManagement() {
         if (!confirm('Send this lead to the broker/dealer via email?')) return;
         try {
             setPushingIds((s) => [...s, lead.id]);
-            // send full lead object to server route which will use SMTP
+            // send full lead object to server route which will use SMTP and update DB
             await pushLeaseLead(lead);
+            setLeads((prev) => prev.map((l) => (l.id === lead.id ? { ...l, isPushed: true } : l)));
             alert('Lead pushed to broker/dealer successfully');
         } catch (err: any) {
             console.error('Failed to push lease lead', err);
@@ -223,7 +225,7 @@ export default function LeaseLeadsManagement() {
                                                     <td className="px-4 py-2 align-top text-sm text-gray-500">
                                                         <div className="flex items-center space-x-2">
                                                             <button onClick={() => setSelectedLead(lead)} className="p-1" title="View details"><MdInfo className="w-6 h-6 text-[#444444] hover:text-[#7800B0]" /></button>
-                                                            <button onClick={() => handlePush(lead)} disabled={pushingIds.includes(lead.id)} className={`px-3 py-1 text-xs rounded bg-[#7800B0] text-white hover:bg-white border-2 border-[#7800B0] hover:text-[#7800B0] ${pushingIds.includes(lead.id) ? 'opacity-50 cursor-not-allowed' : ''}`}>{pushingIds.includes(lead.id) ? 'Pushing…' : 'Push'}</button>
+                                                            <button onClick={() => handlePush(lead)} disabled={pushingIds.includes(lead.id) || lead.isPushed} className={`px-3 py-1 text-xs rounded bg-[#7800B0] text-white hover:bg-white border-2 border-[#7800B0] hover:text-[#7800B0] ${pushingIds.includes(lead.id) || lead.isPushed ? 'opacity-50 cursor-not-allowed' : ''}`}>{pushingIds.includes(lead.id) ? 'Pushing…' : lead.isPushed ? 'Pushed' : 'Push'}</button>
                                                             <button onClick={() => handleDelete(lead.id)} disabled={deletingIds.includes(lead.id)} className={`p-1 ${deletingIds.includes(lead.id) ? 'opacity-50 cursor-not-allowed' : ''}`}><RiDeleteBin6Fill className="w-6 h-6 text-[#444444] hover:text-red-600" /></button>
                                                         </div>
                                                     </td>
@@ -255,7 +257,7 @@ export default function LeaseLeadsManagement() {
                                                 <div className="mt-2">
                                                     <div className="flex items-center justify-end space-x-3">
                                                         <button onClick={() => setSelectedLead(lead)} className="text-xs text-[#444444] hover:text-[#7800B0]">View</button>
-                                                        <button onClick={() => handlePush(lead)} disabled={pushingIds.includes(lead.id)} className={`text-xs text-[#444444] hover:text-[#7800B0] ${pushingIds.includes(lead.id) ? 'opacity-50 cursor-not-allowed' : ''}`}>{pushingIds.includes(lead.id) ? 'Pushing…' : 'Push'}</button>
+                                                        <button onClick={() => handlePush(lead)} disabled={pushingIds.includes(lead.id) || lead.isPushed} className={`text-xs text-[#444444] hover:text-[#7800B0] ${pushingIds.includes(lead.id) || lead.isPushed ? 'opacity-50 cursor-not-allowed' : ''}`}>{pushingIds.includes(lead.id) ? 'Pushing…' : lead.isPushed ? 'Pushed' : 'Push'}</button>
                                                         <button onClick={() => handleDelete(lead.id)} disabled={deletingIds.includes(lead.id)} className={`text-xs text-red-600 hover:underline ${deletingIds.includes(lead.id) ? 'opacity-50 cursor-not-allowed' : ''}`}>{deletingIds.includes(lead.id) ? 'Deleting…' : 'Delete'}</button>
                                                     </div>
                                                 </div>

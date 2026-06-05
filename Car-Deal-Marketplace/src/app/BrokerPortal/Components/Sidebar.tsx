@@ -8,6 +8,7 @@ const navigationItems = [
   // { name: "Dashboard", link: "/BrokerPortal" },
   { name: "Profile", link: "/BrokerPortal/Profile" },
   { name: "Lease Listings", link: "/BrokerPortal/LeaseListingManagement" },
+  { name: "Lease Leads", link: "/BrokerPortal/LeaseDealsLeads" },
   // { name: "Leads Management", link: "/BrokerPortal/LeadsManagement" },
 ];
 

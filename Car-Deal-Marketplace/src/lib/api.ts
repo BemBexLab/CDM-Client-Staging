@@ -798,6 +798,24 @@ export async function adminUpdateLeaseLeadStatus(id: string, status: string) {
   return res.json();
 }
 
+// Fetch lease leads for current dealer/broker
+export async function fetchMyLeaseLeads() {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/leads/my-lease-leads`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+
+  if (!res.ok) {
+    const bodyText = await res.text();
+    throw new Error(bodyText || `Failed to fetch lease leads (${res.status})`);
+  }
+
+  return await res.json();
+}
+
 // ADMIN: Push lease lead to broker/dealer via SMTP (server-side Next API)
 export async function pushLeaseLead(lead: any) {
   const res = await fetch('/api/push-lease-lead', {
@@ -812,6 +830,19 @@ export async function pushLeaseLead(lead: any) {
   }
 
   const json = await res.json();
+
+  // Also mark it as pushed in the database
+  try {
+    const headers = await getAuthHeaders();
+    const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+    await fetch(`${apiUrl}/admin/lease-leads/${lead.id}/push`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers,
+    });
+  } catch (e) {
+    console.warn('pushLeaseLead: failed to mark as pushed in DB', e);
+  }
 
   // Also create a DB notification for the listing owner (dealer or broker)
   try {

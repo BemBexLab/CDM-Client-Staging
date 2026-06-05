@@ -33,7 +33,7 @@ export class LeaseListingController {
 
     @Post()
     @UseGuards(SupabaseAuthGuard, RolesGuard)
-    @Roles('SELLER', 'ADMIN', 'BUYER')
+    @Roles('SELLER', 'ADMIN', 'BUYER', 'BROKER')
     async create(@Body() dto: CreateLeaseListingDto, @Req() req: any) {
         const dealerRequester = await this.dealerService.findById(req.user.id);
         const brokerRequester = await this.brokerService.findById(req.user.id);
@@ -66,7 +66,7 @@ export class LeaseListingController {
 
     @Get('my-lease-listings')
     @UseGuards(SupabaseAuthGuard, RolesGuard)
-    @Roles('SELLER', 'BUYER')
+    @Roles('SELLER', 'BUYER', 'BROKER')
     async getDealerLeaseListings(@Req() req: any) {
         const dealer = await this.dealerService.findById(req.user.id);
         if (dealer) {
@@ -135,7 +135,7 @@ export class LeaseListingController {
 
     @Patch(':id')
     @UseGuards(SupabaseAuthGuard, RolesGuard)
-    @Roles('SELLER', 'ADMIN', 'BUYER')
+    @Roles('SELLER', 'ADMIN', 'BUYER', 'BROKER')
     async update(@Param('id') id: string, @Body() dto: UpdateLeaseListingDto, @Req() req: any) {
         const listing = await this.leaseListingService.findOne(id);
 
@@ -170,7 +170,7 @@ export class LeaseListingController {
 
     @Delete(':id')
     @UseGuards(SupabaseAuthGuard, RolesGuard)
-    @Roles('SELLER', 'ADMIN', 'BUYER')
+    @Roles('SELLER', 'ADMIN', 'BUYER', 'BROKER')
     async delete(@Param('id') id: string, @Req() req: any) {
         const listing = await this.leaseListingService.findOne(id);
 

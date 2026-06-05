@@ -13,6 +13,7 @@ const navigationItems = [
   { name: "Lease Listings", link: "/DealerPortal/LeaseListingManagement" },
   { name: "Bulk Upload", link: "/DealerPortal/BulkUploading" },
   { name: "Leads Management", link: "/DealerPortal/LeadsManagement" },
+  { name: "Lease Leads", link: "/DealerPortal/LeaseDealsLeads" },
   { name: "Finance", link: "/DealerPortal/Finance" },
   { name: "SFTP", link: "/DealerPortal/SFTP" },
   { name: "User Management", link: "/DealerPortal/UserManagement" },

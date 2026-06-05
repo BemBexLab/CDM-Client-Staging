@@ -323,6 +323,7 @@ model LeaseLead {
   address         String?         @map("address")
   message         String?
   status          LeaseLeadStatus @default(New)
+  isPushed        Boolean         @default(false) @map("is_pushed")
   createdAt       DateTime        @default(now()) @map("created_at")
 
   leaseListing    LeaseListing    @relation(fields: [leaseListingId], references: [id], onDelete: Cascade)

@@ -154,13 +154,44 @@ export class LeadsService {
     }
   }
 
-  // Get lease leads for a dealer
-  async getLeaseLeadsForDealer(dealerId: string) {
+  // Get lease leads for a dealer or broker (only those that are pushed)
+  async getLeaseLeadsForDealer(ownerId: string, role?: string) {
     try {
-      return await this.prisma.leaseLead.findMany({ where: { dealerId }, orderBy: { createdAt: 'desc' } });
+      const where: any = { isPushed: true };
+      
+      // If role is explicitly BROKER, filter by brokerId
+      // Otherwise default to dealerId (covers SELLER/DEALER/ADMIN etc)
+      if (role === 'BROKER') {
+        where.brokerId = ownerId;
+      } else {
+        where.dealerId = ownerId;
+      }
+
+      return await this.prisma.leaseLead.findMany({
+        where,
+        include: {
+          leaseListing: { select: { id: true, make: true, model: true, year: true, monthlyPayment: true } },
+          dealer: { select: { id: true, name: true } },
+          broker: { select: { id: true, name: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
     } catch (error) {
       console.error('Failed to retrieve lease leads for dealer:', error);
       throw new InternalServerErrorException('Unable to retrieve lease leads for dealer');
+    }
+  }
+
+  // Mark a lease lead as pushed (admin only)
+  async pushLeaseLead(leadId: string) {
+    try {
+      return await this.prisma.leaseLead.update({
+        where: { id: leadId },
+        data: { isPushed: true },
+      });
+    } catch (error) {
+      console.error('Failed to push lease lead:', error);
+      throw new InternalServerErrorException('Unable to push lease lead');
     }
   }
 

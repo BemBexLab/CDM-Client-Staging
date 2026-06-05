@@ -28,11 +28,11 @@ export class LeadsController {
     return this.leadsService.getLeadsForDealer(dealer.id); // Pass dealer ID from the JWT token
   }
 
-  // GET /leads/my-lease-leads -> Get lease leads for the currently authenticated dealer
+  // GET /leads/my-lease-leads -> Get lease leads for the currently authenticated dealer or broker
   @UseGuards(SupabaseAuthGuard)
   @Get('my-lease-leads')
-  async getMyLeaseLeads(@CurrentUser() dealer: any) {
-    return this.leadsService.getLeaseLeadsForDealer(dealer.id);
+  async getMyLeaseLeads(@CurrentUser() user: any) {
+    return this.leadsService.getLeaseLeadsForDealer(user.id, user.role);
   }
 
   // DELETE /leads/:id -> delete a lead (dealer owner or admin)
