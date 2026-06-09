@@ -4,7 +4,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Search, ChevronDown } from "lucide-react";
 import { MdInfo } from "react-icons/md";
 import { RiDeleteBin6Fill } from "react-icons/ri";
-import { getAdminLeaseLeads, deleteLeaseLead, adminUpdateLeaseLeadStatus, pushLeaseLead } from "@/lib/api";
+import { FaPencilAlt, FaCheck, FaTimes } from "react-icons/fa";
+import { getAdminLeaseLeads, deleteLeaseLead, adminUpdateLeaseLeadStatus, pushLeaseLead, adminUpdateLeaseLead } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 
 type LeaseLead = {
@@ -15,6 +16,7 @@ type LeaseLead = {
     leaseListingId?: string;
     dealerId?: string;
     brokerId?: string;
+    address?: string;
     message?: string;
     status?: string;
     isPushed?: boolean;
@@ -34,6 +36,9 @@ export default function LeaseLeadsManagement() {
     const [selectedLead, setSelectedLead] = useState<LeaseLead | null>(null);
     const [deletingIds, setDeletingIds] = useState<string[]>([]);
     const [pushingIds, setPushingIds] = useState<string[]>([]);
+    const [isEditingId, setIsEditingId] = useState<string | null>(null);
+    const [editForm, setEditForm] = useState<Partial<LeaseLead>>({});
+    const [savingId, setSavingId] = useState<string | null>(null);
 
     const { profile } = useAuth();
     const isAdmin = (profile?.role || "").toString().toUpperCase() === "ADMIN";
@@ -51,6 +56,34 @@ export default function LeaseLeadsManagement() {
             }
         })();
     }, []);
+
+    const handleEditClick = (lead: LeaseLead) => {
+        setIsEditingId(lead.id);
+        setEditForm({ ...lead });
+        setSelectedLead(lead);
+    };
+
+    const handleCancelEdit = () => {
+        setIsEditingId(null);
+        setEditForm({});
+    };
+
+    const handleSaveEdit = async () => {
+        if (!isEditingId) return;
+        try {
+            setSavingId(isEditingId);
+            const { id, createdAt, dealer, broker, leaseListing, ...updatableData } = editForm as any;
+            await adminUpdateLeaseLead(isEditingId, updatableData);
+            setLeads((prev) => prev.map((l) => (l.id === isEditingId ? { ...l, ...editForm } : l)));
+            setIsEditingId(null);
+            setEditForm({});
+            setSelectedLead(null);
+        } catch (err: any) {
+            alert(err?.message || 'Failed to update lease lead');
+        } finally {
+            setSavingId(null);
+        }
+    };
 
     const filteredLeads = useMemo(() => {
         const term = searchTerm.toLowerCase();
@@ -225,6 +258,7 @@ export default function LeaseLeadsManagement() {
                                                     <td className="px-4 py-2 align-top text-sm text-gray-500">
                                                         <div className="flex items-center space-x-2">
                                                             <button onClick={() => setSelectedLead(lead)} className="p-1" title="View details"><MdInfo className="w-6 h-6 text-[#444444] hover:text-[#7800B0]" /></button>
+                                                            <button onClick={() => handleEditClick(lead)} className="p-1" title="Edit"><FaPencilAlt className="w-5 h-5 text-[#444444] hover:text-[#7800B0]" /></button>
                                                             <button onClick={() => handlePush(lead)} disabled={pushingIds.includes(lead.id) || lead.isPushed} className={`px-3 py-1 text-xs rounded bg-[#7800B0] text-white hover:bg-white border-2 border-[#7800B0] hover:text-[#7800B0] ${pushingIds.includes(lead.id) || lead.isPushed ? 'opacity-50 cursor-not-allowed' : ''}`}>{pushingIds.includes(lead.id) ? 'Pushing…' : lead.isPushed ? 'Pushed' : 'Push'}</button>
                                                             <button onClick={() => handleDelete(lead.id)} disabled={deletingIds.includes(lead.id)} className={`p-1 ${deletingIds.includes(lead.id) ? 'opacity-50 cursor-not-allowed' : ''}`}><RiDeleteBin6Fill className="w-6 h-6 text-[#444444] hover:text-red-600" /></button>
                                                         </div>
@@ -257,6 +291,7 @@ export default function LeaseLeadsManagement() {
                                                 <div className="mt-2">
                                                     <div className="flex items-center justify-end space-x-3">
                                                         <button onClick={() => setSelectedLead(lead)} className="text-xs text-[#444444] hover:text-[#7800B0]">View</button>
+                                                        <button onClick={() => handleEditClick(lead)} className="text-xs text-[#444444] hover:text-[#7800B0]">Edit</button>
                                                         <button onClick={() => handlePush(lead)} disabled={pushingIds.includes(lead.id) || lead.isPushed} className={`text-xs text-[#444444] hover:text-[#7800B0] ${pushingIds.includes(lead.id) || lead.isPushed ? 'opacity-50 cursor-not-allowed' : ''}`}>{pushingIds.includes(lead.id) ? 'Pushing…' : lead.isPushed ? 'Pushed' : 'Push'}</button>
                                                         <button onClick={() => handleDelete(lead.id)} disabled={deletingIds.includes(lead.id)} className={`text-xs text-red-600 hover:underline ${deletingIds.includes(lead.id) ? 'opacity-50 cursor-not-allowed' : ''}`}>{deletingIds.includes(lead.id) ? 'Deleting…' : 'Delete'}</button>
                                                     </div>
@@ -274,24 +309,49 @@ export default function LeaseLeadsManagement() {
 
             {selectedLead && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true">
-                    <div className="absolute inset-0 bg-black/40" onClick={() => setSelectedLead(null)} />
+                    <div className="absolute inset-0 bg-black/40" onClick={() => { setSelectedLead(null); setIsEditingId(null); }} />
 
-                    <div className="relative bg-white rounded-lg shadow-lg max-w-lg w-full mx-4 p-6 z-10">
+                    <div className="relative bg-white rounded-lg shadow-lg max-w-lg w-full mx-4 p-6 z-10 overflow-y-auto max-h-[90vh]">
                         <div className="flex items-start justify-between gap-4">
-                            <h3 className="text-lg font-semibold text-gray-900">Lease Lead details</h3>
-                            <button onClick={() => setSelectedLead(null)} className="text-sm text-gray-500 hover:text-gray-700">Close</button>
+                            <h3 className="text-lg font-semibold text-gray-900">{isEditingId ? 'Edit Lease Lead' : 'Lease Lead details'}</h3>
+                            <button onClick={() => { setSelectedLead(null); setIsEditingId(null); }} className="text-sm text-gray-500 hover:text-gray-700">Close</button>
                         </div>
 
                         <div className="mt-4 grid grid-cols-1 gap-3 text-sm text-gray-700">
-                            <div><div className="text-xs text-[#8F9BB3]">Name</div><div className="font-semibold text-gray-900">{selectedLead.name}</div></div>
-                            <div><div className="text-xs text-[#8F9BB3]">Email</div><div className="font-semibold text-gray-900">{selectedLead.email}</div></div>
-                            <div><div className="text-xs text-[#8F9BB3]">Phone</div><div className="font-semibold text-gray-900">{selectedLead.phone ?? '—'}</div></div>
-                            <div><div className="text-xs text-[#8F9BB3]">Address</div><div className="font-semibold text-gray-900">{selectedLead.address ?? '—'}</div></div>
-                            <div><div className="text-xs text-[#8F9BB3]">Dealer</div><div className="font-semibold text-gray-900">{selectedLead.dealer?.name ?? selectedLead.broker?.name ?? selectedLead.dealerId ?? selectedLead.brokerId ?? '—'}</div></div>
-                            <div><div className="text-xs text-[#8F9BB3]">Lease Listing</div><div className="font-semibold text-gray-900">{selectedLead.leaseListing ? `${selectedLead.leaseListing.year ?? ''} ${selectedLead.leaseListing.make ?? ''} ${selectedLead.leaseListing.model ?? ''}` : '—'}</div></div>
-                            <div><div className="text-xs text-[#8F9BB3]">Message</div><div className="font-semibold text-gray-900">{selectedLead.message ?? '—'}</div></div>
-                            <div><div className="text-xs text-[#8F9BB3]">Status</div><div className="font-semibold text-gray-900">{selectedLead.status}</div></div>
-                            <div><div className="text-xs text-[#8F9BB3]">Time</div><div className="font-semibold text-gray-900">{(() => { const { date, time } = formatDateParts(selectedLead.createdAt); return `${date} ${time ? '• ' + time : ''}`; })()}</div></div>
+                            {isEditingId ? (
+                                <>
+                                    <div><label className="text-xs text-[#8F9BB3]">Name</label><input value={editForm.name || ''} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="w-full border p-2 rounded" /></div>
+                                    <div><label className="text-xs text-[#8F9BB3]">Email</label><input value={editForm.email || ''} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="w-full border p-2 rounded" /></div>
+                                    <div><label className="text-xs text-[#8F9BB3]">Phone</label><input value={editForm.phone || ''} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} className="w-full border p-2 rounded" /></div>
+                                    <div><label className="text-xs text-[#8F9BB3]">Post Code</label><input value={editForm.address || ''} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} className="w-full border p-2 rounded" /></div>
+                                    <div><label className="text-xs text-[#8F9BB3]">Message</label><textarea value={editForm.message || ''} onChange={(e) => setEditForm({ ...editForm, message: e.target.value })} className="w-full border p-2 rounded h-24" /></div>
+                                    <div><label className="text-xs text-[#8F9BB3]">Status</label>
+                                        <select value={editForm.status || 'New'} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })} className="w-full border p-2 rounded">
+                                            <option>New</option>
+                                            <option>Contacted</option>
+                                            <option>Paid</option>
+                                            <option>Open</option>
+                                            <option>Closed</option>
+                                        </select>
+                                    </div>
+                                    <div className="flex justify-end gap-2 pt-4">
+                                        <button onClick={() => { setIsEditingId(null); setSelectedLead(null); }} className="px-4 py-2 border rounded">Cancel</button>
+                                        <button onClick={handleSaveEdit} disabled={savingId === isEditingId} className="px-4 py-2 bg-[#7800B0] text-white rounded">{savingId === isEditingId ? 'Saving...' : 'Save Changes'}</button>
+                                    </div>
+                                </>
+                            ) : (
+                                <>
+                                    <div><div className="text-xs text-[#8F9BB3]">Name</div><div className="font-semibold text-gray-900">{selectedLead.name}</div></div>
+                                    <div><div className="text-xs text-[#8F9BB3]">Email</div><div className="font-semibold text-gray-900">{selectedLead.email}</div></div>
+                                    <div><div className="text-xs text-[#8F9BB3]">Phone</div><div className="font-semibold text-gray-900">{selectedLead.phone ?? '—'}</div></div>
+                                    <div><div className="text-xs text-[#8F9BB3]">Post Code</div><div className="font-semibold text-gray-900">{selectedLead.address ?? '—'}</div></div>
+                                    <div><div className="text-xs text-[#8F9BB3]">Dealer</div><div className="font-semibold text-gray-900">{selectedLead.dealer?.name ?? selectedLead.broker?.name ?? selectedLead.dealerId ?? selectedLead.brokerId ?? '—'}</div></div>
+                                    <div><div className="text-xs text-[#8F9BB3]">Lease Listing</div><div className="font-semibold text-gray-900">{selectedLead.leaseListing ? `${selectedLead.leaseListing.year ?? ''} ${selectedLead.leaseListing.make ?? ''} ${selectedLead.leaseListing.model ?? ''}` : '—'}</div></div>
+                                    <div><div className="text-xs text-[#8F9BB3]">Message</div><div className="font-semibold text-gray-900">{selectedLead.message ?? '—'}</div></div>
+                                    <div><div className="text-xs text-[#8F9BB3]">Status</div><div className="font-semibold text-gray-900">{selectedLead.status}</div></div>
+                                    <div><div className="text-xs text-[#8F9BB3]">Time</div><div className="font-semibold text-gray-900">{(() => { const { date, time } = formatDateParts(selectedLead.createdAt); return `${date} ${time ? '• ' + time : ''}`; })()}</div></div>
+                                </>
+                            )}
                         </div>
                     </div>
                 </div>

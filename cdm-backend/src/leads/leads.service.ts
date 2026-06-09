@@ -217,6 +217,20 @@ export class LeadsService {
     }
   }
 
+  // Update lease lead (general purpose)
+  async updateLeaseLead(leadId: string, data: any) {
+    try {
+      const { id, createdAt, dealer, broker, leaseListing, ...updatableData } = data;
+      return await this.prisma.leaseLead.update({
+        where: { id: leadId },
+        data: updatableData,
+      });
+    } catch (error) {
+      console.error('Failed to update lease lead:', error);
+      throw new InternalServerErrorException('Unable to update lease lead');
+    }
+  }
+
   // Update lease lead status
   async updateLeaseLeadStatus(leadId: string, status: string) {
     const allowed = ['New', 'Contacted', 'Paid', 'Open', 'Closed'];

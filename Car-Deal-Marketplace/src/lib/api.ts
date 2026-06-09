@@ -798,6 +798,19 @@ export async function adminUpdateLeaseLeadStatus(id: string, status: string) {
   return res.json();
 }
 
+export async function adminUpdateLeaseLead(id: string, data: any) {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/admin/lease-leads/${id}`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
 // Fetch lease leads for current dealer/broker
 export async function fetchMyLeaseLeads() {
   const headers = await getAuthHeaders();

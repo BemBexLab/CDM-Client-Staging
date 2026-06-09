@@ -347,25 +347,35 @@ export default function CarCardGridLease({
                                 }
                             }}
                         >
-                            <div className="bg-[#EFE3F5] border border-[#D8CFDB] rounded-[10px] overflow-hidden h-full flex flex-col p-4 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
+                            <div className="relative bg-white border border-[#D8CFDB] rounded-[10px] overflow-hidden h-full flex flex-col p-4 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
+
+                                {/* CALL ICON BUTTON (Moved to top right) */}
+                                <a
+                                    href={`tel:${publicTelPhone || FAKE_DEALER_TEL}`}
+                                    onClick={(e) => e.stopPropagation()}
+                                    aria-label="Call a representative"
+                                    className="absolute top-3 right-3 h-[40px] w-[40px] shrink-0 rounded-full border-2 border-[#7B00B7] flex items-center justify-center text-white bg-[#7B00B7] hover:opacity-90 transition-all duration-200 z-10"
+                                >
+                                    <FaPhone className="h-4 w-4" />
+                                </a>
 
                                 {/* YEAR */}
                                 <div className="text-center text-md font-bold text-[#7B00B7] leading-none">
-                                    {car.year || "2026"}
+                                    {car.year || "2026"} {car.make}
                                 </div>
 
                                 {/* TITLE */}
                                 <h2 className="mt-3 text-center text-lg leading-[10px] font-extrabold text-[#2D2D2D]">
-                                    {truncateTitle(car) || "Lorem Ipsum is simply"}
+                                    {car.model} {car.trim}
                                 </h2>
 
                                 {/* SUBTITLE */}
-                                <p className="mt-2 text-center text-md text-[#4D4D4D] font-medium">
+                                {/* <p className="mt-2 text-center text-md text-[#4D4D4D] font-medium">
                                     {car.trim || "Lorem Ipsum is simply dummy"}
-                                </p>
+                                </p> */}
 
                                 {/* IMAGE */}
-                                <div className="relative w-full h-[180px] mt-2">
+                                <div className="relative w-full h-[180px] my-5">
                                     <Image
                                         src={image}
                                         alt={`${car.make} ${car.model}`}
@@ -388,8 +398,8 @@ export default function CarCardGridLease({
                                                 : "239"}
                                         </div>
 
-                                        <div className="mt-1 text-md text-[#3E3E3E] font-medium">
-                                            Monthly
+                                        <div className="mt-1 text-sm text-[#3E3E3E] font-medium">
+                                            per month
                                         </div>
                                     </div>
 
@@ -399,8 +409,8 @@ export default function CarCardGridLease({
                                             {car.leaseTermMonths || "36"}
                                         </div>
 
-                                        <div className="mt-1 text-md text-[#3E3E3E] font-medium">
-                                            Month
+                                        <div className="mt-1 text-sm text-[#3E3E3E] font-medium">
+                                            months
                                         </div>
                                     </div>
 
@@ -415,46 +425,41 @@ export default function CarCardGridLease({
                                                 : "0"}
                                         </div>
 
-                                        <div className="mt-1 text-md text-[#3E3E3E] font-medium">
-                                            Down
+                                        <div className="mt-1 text-sm text-[#3E3E3E] font-medium">
+                                            down
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* INFO BOX */}
-                                <div className="mt-3 bg-[#E9D3FE] rounded-[14px] px-4 py-4 flex items-center gap-3">
-                                    <IoIosInformationCircle className="text-[#7B00B7] w-5 h-5 mt-[3px] shrink-0" />
+<div className="mt-3 bg-[#E9D3FE]/50 rounded-[14px] px-2 py-2 flex items-center gap-3">
+    {/* <IoIosInformationCircle className="text-[#7B00B7] w-5 h-5 mt-[3px] shrink-0" /> */}
 
-                                    <p className="text-[15px] leading-[30px] text-[#666666] font-medium">
-                                        {truncateDisclaimer(car.disclaimer)}
-                                    </p>
-                                </div>
+    <p className="text-[15px]  text-[#666666] font-medium">
+        {car.disclaimer && car.disclaimer.trim()
+            ? truncateDisclaimer(car.disclaimer)
+            : `Advertised term ${car.leaseTermMonths || 36} mo with ${car.mileagePerYear ? new Intl.NumberFormat('en-US').format(car.mileagePerYear) : '10,000'} mi/yr. $${car.dueAtSigning ? new Intl.NumberFormat('en-US').format(Math.round(car.dueAtSigning)) : '3,000'} due at signing. After fees, excl. shipping.`
+        }
+    </p>
+</div>
 
                                 {/* BUTTONS */}
-                                <div className="mt-3 flex flex-col gap-4">
+<div className="mt-3 flex flex-row gap-3">
+    {/* RESERVE BUTTON */}
+    <button
+        type="button"
+        onClick={(e) => {
+            e.stopPropagation();
+            try {
+                sessionStorage.setItem("checkoutListing", JSON.stringify(car));
+            } catch (err) { }
+            router.push("/LeaseDeals/Checkout");
+        }}
+        className="cursor-pointer h-[45px] flex-1 rounded-full bg-[#7B00B7] text-white hover:bg-transparent hover:text-[#7B00B7] border-2 border-[#7B00B7] text-[15px] font-medium hover:opacity-90 transition-all duration-200"
+    >
+        Reserve This Deal
+    </button>
 
-                                    {/* RESERVE BUTTON */}
-                                    {/* RESERVE BUTTON */}
-<button
-    type="button"
-    onClick={(e) => {
-        e.stopPropagation();
-
-        try {
-            sessionStorage.setItem(
-                "checkoutListing",
-                JSON.stringify(car)
-            );
-        } catch (err) { }
-
-        router.push("/LeaseDeals/Checkout");
-    }}
-    className="cursor-pointer h-[45px] rounded-full bg-[#7B00B7] text-white text-[18px] font-medium hover:opacity-90 transition-all duration-200"
->
-    Reserve This Deal
-</button>
-
-<div className="flex items-center gap-3">
     {/* CHECK AVAILABILITY BUTTON */}
     <button
         type="button"
@@ -464,22 +469,11 @@ export default function CarCardGridLease({
             setShowPopup(false);
             setShowLeadForm(true);
         }}
-        className="cursor-pointer h-[45px] flex-1 rounded-full border-2 border-[#7B00B7] flex items-center justify-center text-[#7B00B7] text-[18px] font-medium bg-transparent hover:bg-[#7B00B7] hover:text-white transition-all duration-200 text-center px-4"
+        className="cursor-pointer h-[45px] flex-1 rounded-full border-2 border-[#7B00B7] flex items-center justify-center text-[#7B00B7] text-[15px] font-medium bg-transparent hover:bg-[#7B00B7] hover:text-white transition-all duration-200 text-center px-2"
     >
         Check Availability
     </button>
-
-    {/* CALL ICON BUTTON */}
-    <a
-        href={`tel:${publicTelPhone || FAKE_DEALER_TEL}`}
-        onClick={(e) => e.stopPropagation()}
-        aria-label="Call a representative"
-        className="h-[45px] w-[45px] shrink-0 rounded-full border-2 border-[#7B00B7] flex items-center justify-center text-white bg-[#7B00B7] hover:bg-[#7B00B7] hover:text-white transition-all duration-200"
-    >
-        <FaPhone className="h-4 w-4" />
-    </a>
 </div>
-                                </div>
                             </div>
                         </div>
                     );

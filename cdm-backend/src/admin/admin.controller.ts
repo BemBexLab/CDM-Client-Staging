@@ -174,6 +174,8 @@ export class AdminController {
       leaseListingId: l.leaseListingId,
       dealerId: l.dealerId,
       brokerId: l.brokerId,
+      address: l.address,
+      message: l.message,
       status: l.status,
       createdAt: l.createdAt,
       dealer: l.dealer,
@@ -189,6 +191,12 @@ export class AdminController {
     if (!body || !body.status || !allowed.includes(body.status)) throw new BadRequestException('Invalid status');
     const updated = await this.leadsService.updateLeaseLeadStatus(id, body.status);
     return updated;
+  }
+
+  // PATCH /admin/lease-leads/:id -> update lease lead
+  @Patch('lease-leads/:id')
+  async updateLeaseLead(@Param('id') id: string, @Body() body: any) {
+    return await this.leadsService.updateLeaseLead(id, body);
   }
 
   // PATCH /admin/lease-leads/:id/push -> mark lease lead as pushed
