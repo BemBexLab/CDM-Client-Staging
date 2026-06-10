@@ -2,8 +2,11 @@
 
 import React, { useEffect, useState, useMemo } from "react";
 import { Car, Camera, FileText, Plus, Upload, Edit, Trash2, X } from "lucide-react";
-import Image from "next/image";
+// Renamed Next.js Image to NextImage to avoid conflict with native window.Image
+import NextImage from "next/image"; 
+import Cropper, { Area } from 'react-easy-crop';
 import { uploadToSupabase } from "@/lib/uploadToSupabase";
+import { removeBackground } from "@imgly/background-removal";
 import {
     submitLeaseListing,
     fetchMyLeaseListings,
@@ -39,6 +42,43 @@ const initialForm: LeaseFormFields = {
     disclaimer: "",
 };
 
+const CHECKERBOARD_BG = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'20\' height=\'20\'%3E%3Crect width=\'10\' height=\'10\' fill=\'%23e5e7eb\'/%3E%3Crect x=\'10\' y=\'10\' width=\'10\' height=\'10\' fill=\'%23e5e7eb\'/%3E%3Crect x=\'10\' width=\'10\' height=\'10\' fill=\'%23ffffff\'/%3E%3Crect y=\'10\' width=\'10\' height=\'10\' fill=\'%23ffffff\'/%3E%3C/svg%3E")';
+
+// --- Helper functions for cropping ---
+const createImage = (url: string): Promise<HTMLImageElement> =>
+  new Promise((resolve, reject) => {
+    // Now this correctly uses the native browser Image constructor
+    const image = new Image(); 
+    image.addEventListener('load', () => resolve(image));
+    image.addEventListener('error', (error) => reject(error));
+    image.setAttribute('crossOrigin', 'anonymous');
+    image.src = url;
+  });
+
+const getCroppedCanvas = async (imageSrc: string, pixelCrop: Area): Promise<HTMLCanvasElement> => {
+  const image = await createImage(imageSrc);
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('No 2d context');
+
+  canvas.width = pixelCrop.width;
+  canvas.height = pixelCrop.height;
+
+  ctx.drawImage(
+    image,
+    pixelCrop.x,
+    pixelCrop.y,
+    pixelCrop.width,
+    pixelCrop.height,
+    0,
+    0,
+    pixelCrop.width,
+    pixelCrop.height
+  );
+
+  return canvas;
+};
+
 function LeaseForm({
     mode,
     initialListing,
@@ -64,6 +104,14 @@ function LeaseForm({
     const [existingSubImages, setExistingSubImages] = useState<string[]>([]);
     const [newSubImageFiles, setNewSubImageFiles] = useState<File[]>([]);
     const [newSubImagePreviews, setNewSubImagePreviews] = useState<string[]>([]);
+
+    // Crop Modal States
+    const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+    const [cropTarget, setCropTarget] = useState<'main' | 'sub'>('main');
+    const [crop, setCrop] = useState({ x: 0, y: 0 });
+    const [zoom, setZoom] = useState(1);
+    const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
+    const [isProcessingImage, setIsProcessingImage] = useState(false);
 
     const [formData, setFormData] = useState<LeaseFormFields>({ ...initialForm });
 
@@ -137,6 +185,17 @@ function LeaseForm({
         setFormData((p) => ({ ...p, [name]: value }));
     };
 
+    const safeRevoke = (url: string | null) => {
+        if (url && url.startsWith('blob:')) URL.revokeObjectURL(url);
+    };
+
+    const closeCropModal = () => {
+        if (cropImageSrc && cropImageSrc.startsWith('blob:')) {
+            URL.revokeObjectURL(cropImageSrc);
+        }
+        setCropImageSrc(null);
+    };
+
     const handleMainImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const f = e.target.files?.[0];
         if (!f) return;
@@ -144,8 +203,14 @@ function LeaseForm({
             alert("File too large! Maximum size is 2MB.");
             return;
         }
-        setMainImageFile(f);
-        setMainImagePreview(URL.createObjectURL(f));
+        
+        const objectUrl = URL.createObjectURL(f);
+        setCropImageSrc(objectUrl);
+        setCropTarget('main');
+        setCrop({ x: 0, y: 0 });
+        setZoom(1);
+        
+        e.target.value = ''; // Reset input
     };
 
     const handleSubImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -155,18 +220,67 @@ function LeaseForm({
             alert("File too large! Maximum size is 2MB.");
             return;
         }
-        setNewSubImageFiles((p) => [...p, f]);
-        setNewSubImagePreviews((p) => [...p, URL.createObjectURL(f)]);
+        
+        const objectUrl = URL.createObjectURL(f);
+        setCropImageSrc(objectUrl);
+        setCropTarget('sub');
+        setCrop({ x: 0, y: 0 });
+        setZoom(1);
+        
+        e.target.value = ''; // Reset input
+    };
+
+    const handleCropConfirm = async () => {
+        if (!cropImageSrc || !croppedAreaPixels) return;
+        setIsProcessingImage(true);
+        
+        try {
+            // 1. Crop the image
+            const canvas = await getCroppedCanvas(cropImageSrc, croppedAreaPixels);
+            const blob = await new Promise<Blob>((resolve, reject) => {
+                canvas.toBlob((b) => {
+                    if (b) resolve(b);
+                    else reject(new Error('Canvas is empty'));
+                }, 'image/png');
+            });
+            
+            const croppedFile = new File([blob], `cropped_${Date.now()}.png`, { type: 'image/png' });
+            
+            // 2. Remove background
+            const bgRemovedBlob = await removeBackground(croppedFile);
+            const finalFile = new File([bgRemovedBlob], `nobg_${Date.now()}.png`, { type: 'image/png' });
+            const previewUrl = URL.createObjectURL(finalFile);
+            
+            // 3. Update state
+            if (cropTarget === 'main') {
+                safeRevoke(mainImagePreview);
+                setMainImageFile(finalFile);
+                setMainImagePreview(previewUrl);
+            } else {
+                setNewSubImageFiles((p) => [...p, finalFile]);
+                setNewSubImagePreviews((p) => [...p, previewUrl]);
+            }
+            
+            closeCropModal();
+        } catch (error) {
+            console.error(error);
+            alert("Failed to process image. Please try again.");
+        } finally {
+            setIsProcessingImage(false);
+        }
     };
 
     const removeExistingSubImage = (idx: number) => setExistingSubImages((p) => p.filter((_, i) => i !== idx));
+    
     const removeNewSubImage = (idx: number) => {
+        safeRevoke(newSubImagePreviews[idx]);
         setNewSubImageFiles((p) => p.filter((_, i) => i !== idx));
         setNewSubImagePreviews((p) => p.filter((_, i) => i !== idx));
     };
 
     const removeMainImage = () => {
         setMainImageFile(null);
+        safeRevoke(mainImagePreview);
         setMainImagePreview(null);
         setExistingMainImageUrl(null);
     };
@@ -285,8 +399,11 @@ function LeaseForm({
                             <div className="border-2 border-dashed border-purple-300 rounded-xl bg-white hover:bg-purple-50 min-h-[280px] flex flex-col items-center justify-center p-6">
                                 {mainImagePreview ? (
                                     <div className="w-full space-y-4">
-                                        <div className="relative w-full h-48 rounded-lg overflow-hidden">
-                                            <Image src={mainImagePreview} alt="Main Vehicle" fill className="object-cover" />
+                                        <div 
+                                            className="relative w-full h-48 rounded-lg overflow-hidden" 
+                                            style={{ backgroundImage: CHECKERBOARD_BG }}
+                                        >
+                                            <NextImage src={mainImagePreview} alt="Main Vehicle" fill className="object-contain" />
                                         </div>
                                         <button
                                             type="button"
@@ -327,8 +444,9 @@ function LeaseForm({
                                     <div
                                         key={`existing-${idx}`}
                                         className="relative aspect-square rounded-lg overflow-hidden border-2 border-slate-200"
+                                        style={{ backgroundImage: CHECKERBOARD_BG }}
                                     >
-                                        <Image src={img} alt={`Existing ${idx + 1}`} fill className="object-cover" />
+                                        <NextImage src={img} alt={`Existing ${idx + 1}`} fill className="object-contain" />
                                         <button
                                             type="button"
                                             onClick={() => removeExistingSubImage(idx)}
@@ -342,8 +460,9 @@ function LeaseForm({
                                     <div
                                         key={`new-${idx}`}
                                         className="relative aspect-square rounded-lg overflow-hidden border-2 border-slate-200"
+                                        style={{ backgroundImage: CHECKERBOARD_BG }}
                                     >
-                                        <Image src={img} alt={`New ${idx + 1}`} fill className="object-cover" />
+                                        <NextImage src={img} alt={`New ${idx + 1}`} fill className="object-contain" />
                                         <button
                                             type="button"
                                             onClick={() => removeNewSubImage(idx)}
@@ -353,7 +472,7 @@ function LeaseForm({
                                         </button>
                                     </div>
                                 ))}
-                                <label className="aspect-square border-2 border-dashed border-slate-300 rounded-lg flex items-center justify-center cursor-pointer hover:border-purple-400 hover:bg-purple-50">
+                                <label className="aspect-square border-2 border-dashed border-slate-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-purple-400 hover:bg-purple-50">
                                     <Plus className="w-6 h-6 text-slate-400" />
                                     <input type="file" accept="image/*" onChange={handleSubImageChange} className="hidden" />
                                 </label>
@@ -478,9 +597,90 @@ function LeaseForm({
 
                 <div className="flex justify-end gap-4 pt-6 border-t border-slate-200">
                     <button type="button" onClick={onCancel} className="px-6 py-3 border border-slate-300 text-slate-700 font-medium rounded-xl hover:bg-slate-50">Cancel</button>
-                    <button type="submit" disabled={isSubmitting} className="bg-[#7800B0] hover:bg-transparent border-2 border-[#7800B0] hover:text-[#7800B0] text-white font-semibold px-8 py-3 rounded-xl shadow-lg">{isSubmitting ? (isEdit ? "Updating..." : "Creating...") : (isEdit ? "Update Lease" : "Create Lease")}</button>
+                    <button 
+                        type="submit" 
+                        disabled={isSubmitting || isProcessingImage} 
+                        className="bg-[#7800B0] hover:bg-transparent border-2 border-[#7800B0] hover:text-[#7800B0] text-white font-semibold px-8 py-3 rounded-xl shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        {isSubmitting ? (isEdit ? "Updating..." : "Creating...") : (isEdit ? "Update Lease" : "Create Lease")}
+                    </button>
                 </div>
             </form>
+
+            {/* --- CROP MODAL --- */}
+            {cropImageSrc && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden">
+                        <div className="p-4 border-b border-slate-200 flex justify-between items-center">
+                            <h3 className="text-lg font-semibold text-slate-900">Crop Image</h3>
+                            <button 
+                                onClick={() => !isProcessingImage && closeCropModal()} 
+                                className="text-slate-400 hover:text-slate-600 disabled:opacity-50" 
+                                disabled={isProcessingImage}
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+                        <div className="p-6">
+                            <div className="relative w-full h-80 md:h-96 bg-slate-900 rounded-lg overflow-hidden mb-4">
+                                {isProcessingImage ? (
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/70 z-10">
+                                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mb-4"></div>
+                                        <p className="text-white font-medium">Processing Image...</p>
+                                    </div>
+                                ) : null}
+                                <Cropper
+                                    image={cropImageSrc}
+                                    crop={crop}
+                                    zoom={zoom}
+                                    aspect={1.5} // 2 width : 1 height (1h 2w)
+                                    onCropChange={setCrop}
+                                    onZoomChange={setZoom}
+                                    onCropComplete={(croppedArea, croppedAreaPixels) => setCroppedAreaPixels(croppedAreaPixels)}
+                                />
+                            </div>
+                            <div className="flex items-center gap-4 mb-6">
+                                <span className="text-sm font-medium text-slate-600 min-w-[40px]">Zoom</span>
+                                <input 
+                                    type="range" 
+                                    min={1} 
+                                    max={3} 
+                                    step={0.05} 
+                                    value={zoom} 
+                                    onChange={(e) => setZoom(Number(e.target.value))} 
+                                    className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#7800B0]"
+                                    disabled={isProcessingImage}
+                                />
+                            </div>
+                            <div className="flex justify-end gap-3">
+                                <button 
+                                    type="button"
+                                    onClick={closeCropModal} 
+                                    disabled={isProcessingImage}
+                                    className="px-5 py-2.5 text-slate-600 font-medium hover:bg-slate-100 rounded-lg transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                                <button 
+                                    type="button"
+                                    onClick={handleCropConfirm} 
+                                    disabled={isProcessingImage} 
+                                    className="px-5 py-2.5 bg-[#7800B0] text-white font-medium rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                >
+                                    {isProcessingImage ? (
+                                        <>
+                                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                            Processing...
+                                        </>
+                                    ) : (
+                                        'Save'
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

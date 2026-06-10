@@ -375,7 +375,7 @@ export default function CarCardGridLease({
                                 </p> */}
 
                                 {/* IMAGE */}
-                                <div className="relative w-full h-[180px] my-5">
+                                <div className="relative w-full h-[240px] my-5">
                                     <Image
                                         src={image}
                                         alt={`${car.make} ${car.model}`}
@@ -432,48 +432,48 @@ export default function CarCardGridLease({
                                 </div>
 
                                 {/* INFO BOX */}
-<div className="mt-3 bg-[#E9D3FE]/50 rounded-[14px] px-2 py-2 flex items-center gap-3">
-    {/* <IoIosInformationCircle className="text-[#7B00B7] w-5 h-5 mt-[3px] shrink-0" /> */}
+                                <div className="mt-3 bg-[#E9D3FE]/50 rounded-[14px] px-2 py-2 flex items-center gap-3">
+                                    {/* <IoIosInformationCircle className="text-[#7B00B7] w-5 h-5 mt-[3px] shrink-0" /> */}
 
-    <p className="text-[15px]  text-[#666666] font-medium">
-        {car.disclaimer && car.disclaimer.trim()
-            ? truncateDisclaimer(car.disclaimer)
-            : `Advertised term ${car.leaseTermMonths || 36} mo with ${car.mileagePerYear ? new Intl.NumberFormat('en-US').format(car.mileagePerYear) : '10,000'} mi/yr. $${car.dueAtSigning ? new Intl.NumberFormat('en-US').format(Math.round(car.dueAtSigning)) : '3,000'} due at signing. After fees, excl. shipping.`
-        }
-    </p>
-</div>
+                                    <p className="text-[15px]  text-[#666666] font-medium">
+                                        {car.disclaimer && car.disclaimer.trim()
+                                            ? truncateDisclaimer(car.disclaimer)
+                                            : `Advertised term ${car.leaseTermMonths || 36} mo with ${car.mileagePerYear ? new Intl.NumberFormat('en-US').format(car.mileagePerYear) : '10,000'} mi/yr. $${car.dueAtSigning ? new Intl.NumberFormat('en-US').format(Math.round(car.dueAtSigning)) : '3,000'} due at signing. After fees, excl. shipping.`
+                                        }
+                                    </p>
+                                </div>
 
                                 {/* BUTTONS */}
-<div className="mt-3 flex flex-row gap-3">
-    {/* RESERVE BUTTON */}
-    <button
-        type="button"
-        onClick={(e) => {
-            e.stopPropagation();
-            try {
-                sessionStorage.setItem("checkoutListing", JSON.stringify(car));
-            } catch (err) { }
-            router.push("/LeaseDeals/Checkout");
-        }}
-        className="cursor-pointer h-[45px] flex-1 rounded-full bg-[#7B00B7] text-white hover:bg-transparent hover:text-[#7B00B7] border-2 border-[#7B00B7] text-[15px] font-medium hover:opacity-90 transition-all duration-200"
-    >
-        Reserve This Deal
-    </button>
+                                <div className="mt-3 flex flex-row gap-3">
+                                    {/* RESERVE BUTTON */}
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            try {
+                                                sessionStorage.setItem("checkoutListing", JSON.stringify(car));
+                                            } catch (err) { }
+                                            router.push("/LeaseDeals/Checkout");
+                                        }}
+                                        className="cursor-pointer h-[45px] flex-1 rounded-full bg-[#7B00B7] text-white hover:bg-transparent hover:text-[#7B00B7] border-2 border-[#7B00B7] text-[15px] font-medium hover:opacity-90 transition-all duration-200"
+                                    >
+                                        Reserve This Deal
+                                    </button>
 
-    {/* CHECK AVAILABILITY BUTTON */}
-    <button
-        type="button"
-        onClick={(e) => {
-            e.stopPropagation();
-            setSelectedListingId(car.id);
-            setShowPopup(false);
-            setShowLeadForm(true);
-        }}
-        className="cursor-pointer h-[45px] flex-1 rounded-full border-2 border-[#7B00B7] flex items-center justify-center text-[#7B00B7] text-[15px] font-medium bg-transparent hover:bg-[#7B00B7] hover:text-white transition-all duration-200 text-center px-2"
-    >
-        Check Availability
-    </button>
-</div>
+                                    {/* CHECK AVAILABILITY BUTTON */}
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setSelectedListingId(car.id);
+                                            setShowPopup(false);
+                                            setShowLeadForm(true);
+                                        }}
+                                        className="cursor-pointer h-[45px] flex-1 rounded-full border-2 border-[#7B00B7] flex items-center justify-center text-[#7B00B7] text-[15px] font-medium bg-transparent hover:bg-[#7B00B7] hover:text-white transition-all duration-200 text-center px-2"
+                                    >
+                                        Check Availability
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     );
