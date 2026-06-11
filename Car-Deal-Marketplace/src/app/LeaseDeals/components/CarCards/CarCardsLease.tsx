@@ -220,7 +220,7 @@ export default function CarCardGridLease({
         return title.length <= MAX ? title : title.slice(0, MAX - 3) + '...';
     };
 
-    const truncateDisclaimer = (text?: string, maxLength = 40) => {
+    const truncateDisclaimer = (text?: string, maxLength = 100) => {
         if (!text) return '';
         return text.length <= maxLength ? text : text.slice(0, maxLength - 3) + '...';
     };
@@ -347,7 +347,7 @@ export default function CarCardGridLease({
                                 }
                             }}
                         >
-                            <div className="relative bg-white border border-[#D8CFDB] rounded-[10px] overflow-hidden h-full flex flex-col p-4 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
+                            <div className="relative bg-white border border-[#D8CFDB]/40 rounded-[10px] overflow-hidden h-full flex flex-col p-4 shadow-lg">
 
                                 {/* CALL ICON BUTTON (Moved to top right) */}
                                 <a
@@ -432,10 +432,10 @@ export default function CarCardGridLease({
                                 </div>
 
                                 {/* INFO BOX */}
-                                <div className="mt-3 bg-[#E9D3FE]/50 rounded-[14px] px-2 py-2 flex items-center gap-3">
+                                <div className="mt-3 bg-[#E9D3FE]/50 rounded-[14px] px-2 py-2 flex items-center gap-3 min-h-[3.5rem]">
                                     {/* <IoIosInformationCircle className="text-[#7B00B7] w-5 h-5 mt-[3px] shrink-0" /> */}
 
-                                    <p className="text-[15px]  text-[#666666] font-medium">
+                                    <p className="text-[15px] text-[#666666] font-medium line-clamp-2 leading-snug">
                                         {car.disclaimer && car.disclaimer.trim()
                                             ? truncateDisclaimer(car.disclaimer)
                                             : `Advertised term ${car.leaseTermMonths || 36} mo with ${car.mileagePerYear ? new Intl.NumberFormat('en-US').format(car.mileagePerYear) : '10,000'} mi/yr. $${car.dueAtSigning ? new Intl.NumberFormat('en-US').format(Math.round(car.dueAtSigning)) : '3,000'} due at signing. After fees, excl. shipping.`
