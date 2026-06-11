@@ -751,7 +751,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
       )}
 
       {/* Pagination */}
-      <div className="flex gap-2 mt-10 w-full justify-center">
+      <div className="flex gap-2 my-10 w-full justify-center">
         {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
           <button
             key={page}
