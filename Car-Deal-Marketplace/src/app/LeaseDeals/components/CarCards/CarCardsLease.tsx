@@ -1072,7 +1072,7 @@ export default function CarCardGridLease({
                                             <div className="w-9 h-9 rounded-xl bg-[#F3E5F5] flex items-center justify-center mb-2">
                                                 <HiDocumentText className="text-[#7B00B7] w-6 h-6" />
                                             </div>
-                                            <div className="text-[22px] font-bold text-[#7B00B7] leading-none">
+                                            <div className="text-[18px] font-bold text-[#7B00B7] leading-none">
                                                 $
                                                 {car.monthlyPayment
                                                     ? new Intl.NumberFormat("en-US").format(
@@ -1090,7 +1090,7 @@ export default function CarCardGridLease({
                                             <div className="w-9 h-9 rounded-xl rounded-full bg-[#F3E5F5] flex items-center justify-center mb-2">
                                                 <FaCalendarAlt className="text-[#7B00B7] w-6 h-6" />
                                             </div>
-                                            <div className="text-[22px] font-bold text-[#7B00B7] leading-none">
+                                            <div className="text-[18px] font-bold text-[#7B00B7] leading-none">
                                                 {car.leaseTermMonths || "04"}
                                             </div>
                                             <div className="mt-1 text-[13px] text-[#666666] font-medium">
@@ -1103,7 +1103,7 @@ export default function CarCardGridLease({
                                             <div className="w-9 h-9 rounded-xl rounded-full bg-[#F3E5F5] flex items-center justify-center mb-2">
                                                 <IoWallet className="text-[#7B00B7] w-6 h-6" />
                                             </div>
-                                            <div className="text-[22px] font-bold text-[#7B00B7] leading-none">
+                                            <div className="text-[18px] font-bold text-[#7B00B7] leading-none">
                                                 $
                                                 {car.dueAtSigning
                                                     ? new Intl.NumberFormat("en-US").format(
@@ -1284,17 +1284,17 @@ export default function CarCardGridLease({
                                         <span className="lease-feature-icon"><FiGrid size={14} /></span>
                                         <div>
                                             <div className="lease-feature-label">Model</div>
-                                            <div className="lease-feature-text">{selectedListing.model ?? '-'}</div>
+                                            <div className="lease-feature-text">{selectedListing.year ?? '-'} {selectedListing.model ?? '-'}</div>
                                         </div>
                                     </div>
 
-                                    <div className="lease-feature-cell lease-feature-row-divider">
+                                    {/* <div className="lease-feature-cell lease-feature-row-divider">
                                         <span className="lease-feature-icon"><FiCalendar size={14} /></span>
                                         <div>
                                             <div className="lease-feature-label">Year</div>
                                             <div className="lease-feature-text">{selectedListing.year ?? '-'}</div>
                                         </div>
-                                    </div>
+                                    </div> */}
                                     <div className="lease-feature-cell lease-feature-row-divider">
                                         <span className="lease-feature-icon"><FiTag size={14} /></span>
                                         <div>
