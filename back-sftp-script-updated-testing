@@ -114,7 +114,6 @@ async function fetchCoordinatesFromZip(zip) {
     zipCache.set(normalized, null);
     return null;
   } finally {
-    // Respect Nominatim usage: pause ~1s between requests when uncached
     await sleep(1100);
   }
 }
@@ -131,9 +130,14 @@ async function processDealerFolder(dealerFolderName) {
   ensureDir(archivePhotos);
   ensureDir(errorInventory);
 
-  if (!fs.existsSync(inboundInventory)) return;
+  if (!fs.existsSync(inboundInventory)) {
+    console.log(`📁 No inbound inventory for ${dealerFolderName}`);
+    return;
+  }
 
   const files = fs.readdirSync(inboundInventory).filter(f => f.endsWith('.csv'));
+  console.log(`📁 Found CSV files for ${dealerFolderName}:`, files);
+
   for (const file of files) {
     const csvPath = path.join(inboundInventory, file);
     console.log(`\n📄 Processing: ${dealerFolderName}/${file}`);
@@ -147,60 +151,302 @@ async function processDealerFolder(dealerFolderName) {
         .single();
 
       if (dealerErr) {
-        console.error(`❌ Supabase error:`, dealerErr.message);
+        console.error(`❌ Supabase error fetching dealer:`, dealerErr.message);
         throw new Error(`Failed to fetch dealer for: ${dealerFolderName}`);
       }
       if (!dealer) {
         throw new Error(`Dealer not found for sftp_username: ${dealerFolderName}`);
       }
       const dealerId = dealer.id;
+      console.log(`✅ Dealer ID: ${dealerId}`);
 
-      // 2. Parse CSV (NEW ORDER: DealerName,Address,City,State,Country,Zip,Phone,StockNumber,VIN,Year,Make,Model,Trim,Mileage,Price,ExteriorColor,InteriorColor,Transmission,Images,Description,VDPUrl,FuelType,Engine,Condition,BodyType,Status)
-const listings = [];
-const parser = fs.createReadStream(csvPath).pipe(csv({ headers: false }));
-for await (const row of parser) {
-  if (!row[8]) continue; // VIN is now at index 8
+      // Helper: Normalize header name for flexible matching
+      function normalizeHeader(header) {
+        if (!header) return '';
+        return header
+          .replace(/\r/g, '')        // Removes hidden \r from Windows line endings
+          .toLowerCase()
+          .replace(/[-\s]/g, '_')
+          .replace(/[^a-z0-9_]/g, '');
+      }
 
-  const listing = {
-    dealerName: (row[0] || '').toString().trim() || null,
-    address: (row[1] || '').toString().trim() || null,
-    location_city: (row[2] || '').toString().trim() || null,
-    location_state: (row[3] || '').toString().trim() || null,
-    location_country: (row[4] || '').toString().trim() || 'USA',
-    zip: (row[5] || '').toString().trim() || null,
-    phoneNumber: (row[6] || '').toString().trim() || null,
-    stockNumber: (row[7] || '').toString().trim() || null,
-    vin: (row[8] || '').toString().trim(),
-    year: (row[9] || '').toString().trim(),
-    make: (row[10] || '').toString().trim(),
-    model: (row[11] || '').toString().trim(),
-    trim: (row[12] || '').toString().trim() || null,
-    mileage: (row[13] || '').toString().trim() || null,
-    price: (row[14] || '').toString().trim(),
-    exteriorColor: (row[15] || '').toString().trim() || null,
-    interiorColor: (row[16] || '').toString().trim() || null,
-    transmission: (row[17] || '').toString().trim() || null,
-    image_urls: (row[18] || '').toString().trim() || null,
-    description: (row[19] || '').toString().trim() || null,
-    vdpUrl: (row[20] || '').toString().trim() || null,
-    fuelType: (row[21] || '').toString().trim() || null,
-    engine: (row[22] || '').toString().trim() || null,
-    condition: (row[23] || '').toString().trim() || null,
-    type: (row[24] || '').toString().trim() || null, // BodyType → type
-    status: (row[25] || '').toString().trim() || 'Active'
-  };
+      // 2. Parse CSV with flexible header matching
+      const listings = [];
+      let headersMap = null;
 
-  if (!listing.vin) continue;
-  listings.push(listing);
+      const parser = fs.createReadStream(csvPath).pipe(csv())
+        .on('error', (err) => {
+          console.error('🔥 CSV Stream Error:', err.message);
+          throw err;
+        });
+
+      let rowIndex = 0;
+      for await (const row of parser) {
+        rowIndex++;
+
+        if (!headersMap) {
+  headersMap = {};
+  for (const key of Object.keys(row)) {
+    const norm = normalizeHeader(key);
+    headersMap[norm] = key;
+  }
+  console.log('✅ Headers mapped:', Object.keys(headersMap));
+  // ❌ REMOVE this line:
+  // continue;
 }
 
+        // 🔍 DEBUG: Log every parsed row
+        console.log(`🔍 Row ${rowIndex} raw:`, row);
+
+        const getVal = (field) => {
+          const key = headersMap[field];
+          return key ? (row[key] || '').toString().trim() : '';
+        };
+
+        const listing = {
+          dcid:
+               getVal('dcid') ||
+               getVal('dealer_id') ||
+               getVal('dealercode') ||
+               getVal('dealership_id') ||
+               getVal('dealer_code') ||
+               getVal('dealership_code') ||
+               null,
+          dealerName:
+               getVal('dealername') ||
+               getVal('dealer_name') ||
+               getVal('dealership_name') ||
+               getVal('dealer_title') ||
+               null,
+          address:
+               getVal('address') ||
+               getVal('dealer_address') ||
+               getVal('dealership_address') ||
+               getVal('location') ||
+               getVal('street_address') ||
+               getVal('addr') ||
+               getVal('street') ||
+               null,
+          location_city:
+               getVal('city') ||
+               getVal('dealer_city') ||
+               getVal('location_city') ||
+               getVal('city_name') ||
+               getVal('dealer_location') ||
+               getVal('town') ||
+               null,
+          location_state:
+               getVal('state') ||
+               getVal('dealer_state') ||
+               getVal('location_state') ||
+               getVal('province') ||
+               getVal('dealer_province') ||
+               getVal('state_code') ||
+               null,
+          zip:
+               getVal('zip') ||
+               getVal('postal_code') ||
+               getVal('postcode') ||
+               getVal('dealer_zip') ||
+               getVal('zip_code') ||
+              null,
+          phoneNumber:
+  getVal('phone') ||
+  getVal('phone_number') ||
+  getVal('contact_number') ||
+  getVal('contact_phone') ||
+  getVal('dealer_phone') ||
+  null,
+          stockNumber:
+  getVal('stocknumber') ||
+  getVal('stock_number') ||
+  getVal('stock_id') ||
+  getVal('inventory_number') ||
+  getVal('vehicle_id') ||
+  getVal('car_stock_number') ||
+  null,
+          vin:
+  getVal('vin') ||
+  getVal('vehicle_id') ||
+  getVal('vehicle_identification_number') ||
+  getVal('vin_number') ||
+  getVal('car_vin') ||
+  null,
+          year:
+  getVal('year') ||
+  getVal('vehicle_year') ||
+  getVal('model_year') ||
+  getVal('car_year') ||
+  getVal('production_year') ||
+  null,
+          make:
+  getVal('make') ||
+  getVal('vehicle_make') ||
+  getVal('manufacturer') ||
+  getVal('brand') ||
+  getVal('car_make') ||
+  getVal('car_manufacturer') ||
+  null,
+          model:
+  getVal('model') ||
+  getVal('vehicle_model') ||
+  getVal('car_model') ||
+  getVal('car_type') ||
+  getVal('model_type') ||
+  null,
+          trim:
+  getVal('trim') ||
+  getVal('vehicle_trim') ||
+  getVal('car_trim') ||
+  getVal('model_trim') ||
+  getVal('trim_level') ||
+  getVal('trim_name') ||
+  getVal('trim_package') ||
+  getVal('vehicle_trim_level') ||
+  getVal('series') ||
+  getVal('submodel') ||
+  getVal('sub_model') ||
+  getVal('style') ||
+  getVal('variant') ||
+  null,
+          mileage:
+  getVal('odometer') ||
+  getVal('mileage') ||
+  getVal('mileage_reading') ||
+  getVal('odometer_reading') ||
+  getVal('car_mileage') ||
+  null,
+          price:
+  getVal('price') ||
+  getVal('specialprice') ||
+  getVal('special_price') ||
+  getVal('selling_price') ||
+  getVal('sale_price') ||
+  getVal('list_price') ||
+  getVal('msrp') ||
+  getVal('vehicle_price') ||
+  null,
+          exteriorColor: getVal('exteriorcolor') ||
+  getVal('exterior_color') ||
+  getVal('car_exterior_color') ||
+  getVal('paint_color') ||
+  getVal('body_color') ||
+  null,
+          interiorColor: getVal('interiorcolor') ||
+  getVal('interior_color') ||
+  getVal('car_interior_color') ||
+  getVal('upholstery_color') ||
+null,
+          transmission: getVal('transmission') ||
+  getVal('trans_type') ||
+  getVal('gearbox') ||
+  getVal('gear_type') ||
+  getVal('transmission_type') || null,
+          image_urls: getVal('photourls') ||
+  getVal('photo_urls') ||
+  getVal('image_urls') ||
+  getVal('car_photos') ||
+  getVal('vehicle_images') ||
+  getVal('photos') ||
+  getVal('image_links') ||
+  getVal('imageurls') || null,
+          description: getVal('webaddescription') ||
+  getVal('web_description') ||
+  getVal('description') ||
+  getVal('ad_description') ||
+  getVal('car_description') ||
+  getVal('product_description') || null,
+          vdpUrl: getVal('vdpurl') ||
+  getVal('vdurl') ||
+  getVal('vdp_url') ||
+  getVal('vehicle_page_url') ||
+  getVal('car_page_url') ||
+  getVal('dealer_url') ||
+  getVal('product_url') || null,
+          fuelType: getVal('fueltype') ||
+  getVal('fuel_type') ||
+  getVal('fuel') ||
+  getVal('fuel_system') ||
+  getVal('fuel_kind') || null,
+          engine: getVal('engine') ||
+  getVal('engine_type') ||
+  getVal('motor') ||
+  getVal('car_engine') ||
+  getVal('motor_type') ||
+  getVal('engine_capacity') || null,
+          condition: 'Used',
+          type: getVal('type') ||
+  getVal('vehicle_type') ||
+  getVal('car_type') ||
+  getVal('model_type') ||
+  getVal('car_class') ||
+  getVal('car_category') ||
+  getVal('bodytype') ||
+  getVal('vehicle_body_type') ||
+  getVal('car_body_type') ||
+  getVal('body_style') ||
+  getVal('vehicle_body_style') || null, // Supports both "type" and "BodyType"
+          status: getVal('status') ||
+  getVal('availability') ||
+  getVal('car_status') ||
+  getVal('stock_status') ||
+  getVal('vehicle_status') ||
+  getVal('car_availability') || '',
+          updated_at: getVal('updated_at') || null,
+          locationCountry: 'USA'
+        };
+
+        console.log(`📋 Row ${rowIndex} extracted VIN: "${listing.vin}"`);
+
+        // ✅ STATUS LOGIC BASED ON updated_at
+if ((!listing.status || listing.status === '') && listing.updated_at) {
+  try {
+    const today = new Date();
+    
+    // safer parsing for "12-April-2026"
+    const [day, month, year] = listing.updated_at.split('-');
+    const inputDate = new Date(`${day} ${month} ${year}`);
+
+    const todayStr = today.toISOString().split('T')[0];
+    const inputStr = inputDate.toISOString().split('T')[0];
+
+    if (todayStr === inputStr) {
+      listing.status = 'Active';
+    } else {
+      listing.status = 'Archived';
+    }
+
+  } catch (err) {
+    console.warn(`⚠️ Invalid updated_at for VIN ${listing.vin}`);
+  }
+}
+
+        if (!listing.vin) {
+          console.warn(`⚠️ Skipping row ${rowIndex}: VIN is empty`);
+          continue;
+        }
+
+        listings.push(listing);
+        console.log(`✅ Parsed VIN from row ${rowIndex}: ${listing.vin}`);
+      }
+
+      console.log(`📊 Total valid listings: ${listings.length}`);
+      if (listings.length === 0) {
+        console.warn('⚠️ No valid listings found in CSV');
+        fs.renameSync(csvPath, path.join(errorInventory, file));
+        console.log(`⚠️ Empty CSV moved to error folder`);
+        continue;
+      }
+
       // 3. Process each listing
-      let hasErrors = false; 
+      let hasErrors = false;
 
       for (const listing of listings) {
+        console.log(`🔍 Processing VIN: "${listing.vin}" | Make: "${listing.make}"`);
+
         const imageUrls = [];
 
-        // Step 1: Check for local images FIRST (to preserve original filenames)
+        // Local images
         let localImageFiles = [];
         if (fs.existsSync(inboundPhotos)) {
           localImageFiles = fs.readdirSync(inboundPhotos).filter(img =>
@@ -208,7 +454,7 @@ for await (const row of parser) {
           );
         }
 
-        // Step 2: Process images from CSV URLs (if any)
+        // Process image URLs
         if (listing.image_urls) {
           console.log(`  🖼️  Using image URLs for VIN: ${listing.vin}`);
           const urls = listing.image_urls
@@ -222,7 +468,7 @@ for await (const row of parser) {
           }
         }
 
-        // Step 3: Process local images (if any)
+        // Process local images
         if (localImageFiles.length > 0) {
           console.log(`  📁  Using local images for VIN: ${listing.vin}`);
           for (let i = 0; i < localImageFiles.length; i++) {
@@ -243,65 +489,68 @@ for await (const row of parser) {
           }
         }
 
-        // FETCH COORDINATES (if zip provided)
+        // Geocoding
         let coords = null;
-        try {
-          if (listing.zip) {
+        if (listing.zip) {
+          try {
             coords = await fetchCoordinatesFromZip(listing.zip);
             if (coords) {
-              console.log(`  📍 ZIP ${listing.zip} -> lat:${coords.latitude}, lon:${coords.longitude}`);
+              console.log(`  📍 ZIP ${listing.zip} → lat:${coords.latitude}, lon:${coords.longitude}`);
             } else {
-              console.log(`  ⚠️ No coords found for ZIP ${listing.zip}`);
+              console.log(`  ⚠️ No coords for ZIP ${listing.zip}`);
             }
+          } catch (err) {
+            console.error(`  ⚠️ Geocode error for VIN ${listing.vin}:`, err.message);
           }
-        } catch (err) {
-          console.error(`  ⚠️ Geocode error for VIN ${listing.vin}:`, err.message);
         }
 
-        // Upsert vehicle (patch on duplicate VIN)
-const { data: vehicle, error: vehicleErr } = await supabase
-  .from('vehicles')
-  .upsert({
-    dealerId: dealerId,
-    dealerName: listing.dealerName || null,      // ← NEW
-    phoneNumber: listing.phoneNumber || null,     // ← NEW
-    vdpUrl: listing.vdpUrl || null,              // ← NEW
-    vin: listing.vin,
-    stockNumber: listing.stockNumber || null,
-    year: listing.year ? parseInt(listing.year) : null,
-    make: listing.make || '',
-    model: listing.model || '',
-    trim: listing.trim || null,
-    type: listing.type || null,                  // BodyType
-    engine: listing.engine || null,
-    description: listing.description || null,
-    price: listing.price ? parseFloat(listing.price) : 0,
-    mileage: listing.mileage ? parseInt(listing.mileage) : null,
-    condition: listing.condition || null,
-    address: listing.address || null,
-    zip: listing.zip || null,
-    latitude: coords ? coords.latitude : null,
-    longitude: coords ? coords.longitude : null,
-    exterior_color: listing.exteriorColor || null,
-    interior_color: listing.interiorColor || null,
-    transmission: listing.transmission || null,
-    fuel_type: listing.fuelType || null,
-    locationCity: listing.location_city || null,
-    locationState: listing.location_state || null,
-    locationCountry: listing.location_country || 'USA',
-    status: listing.status || 'Active',
-    updatedAt: new Date().toISOString()
-  }, {
-    onConflict: 'vin'
-  })
-  .select('id')
-  .single();
+        // Upsert vehicle
+        const { data: vehicle, error: vehicleErr } = await supabase
+          .from('vehicles')
+          .upsert({
+            dealerId: dealerId,
+            dcid: listing.dcid || null,
+            dealerName: listing.dealerName || null,
+            phoneNumber: listing.phoneNumber || null,
+            vdpUrl: listing.vdpUrl || null,
+            vin: listing.vin,
+            stockNumber: listing.stockNumber || null,
+            year: listing.year ? parseInt(listing.year) : null,
+            make: listing.make || '',
+            model: listing.model || '',
+            trim: listing.trim || null,
+            type: listing.type || null,
+            engine: listing.engine || null,
+            description: listing.description || null,
+            price: listing.price ? parseFloat(listing.price) : 0,
+            mileage: listing.mileage ? parseInt(listing.mileage) : null,
+            condition: listing.condition || null,
+            address: listing.address || null,
+            zip: listing.zip || null,
+            latitude: coords ? coords.latitude : null,
+            longitude: coords ? coords.longitude : null,
+            exterior_color: listing.exteriorColor || null,
+            interior_color: listing.interiorColor || null,
+            transmission: listing.transmission || null,
+            fuel_type: listing.fuelType || null,
+            locationCity: listing.location_city || null,
+            locationState: listing.location_state || null,
+            locationCountry: listing.location_country || 'USA',
+            status: listing.status || 'Active',
+            updatedAt: new Date().toISOString()
+          }, {
+            onConflict: 'vin'
+          })
+          .select('id')
+          .single();
 
         if (vehicleErr) {
           console.error(`❌ Vehicle upsert error:`, vehicleErr.message);
           hasErrors = true;
           continue;
         }
+
+        console.log(`✅ Vehicle upserted: ${vehicle.id}`);
 
         // Insert images
         if (imageUrls.length > 0) {
@@ -315,27 +564,28 @@ const { data: vehicle, error: vehicleErr } = await supabase
           if (imgErr) {
             console.error(`❌ Image insert error:`, imgErr.message);
             hasErrors = true;
+          } else {
+            console.log(`✅ Inserted ${imageUrls.length} images`);
           }
         }
       }
 
-     
-      // Delete CSV after successful processing
-      // AFTER processing all listings: decide what to do with CSV
-if (hasErrors) {
-  // Move to error folder if ANY listing failed
-  fs.renameSync(csvPath, path.join(errorInventory, file));
-  console.log(`⚠️ Partial failure: ${file} moved to error folder`);
-} else {
-  // Move to archive folder on 100% success
-  fs.renameSync(csvPath, path.join(archiveInventory, file));
-  console.log(`✅ Success: ${file} moved to archive folder`);
-}
+      // Final file move
+      if (hasErrors) {
+        fs.renameSync(csvPath, path.join(errorInventory, file));
+        console.log(`⚠️ Partial failure: ${file} moved to error folder`);
+      } else {
+        fs.renameSync(csvPath, path.join(archiveInventory, file));
+        console.log(`✅ Success: ${file} moved to archive folder`);
+      }
 
     } catch (err) {
-      console.error(`🔥 Critical error:`, err.message);
+      console.error(`🔥 Critical error processing ${file}:`, err.message);
       try {
+        const errorInventory = path.join(BASE_DIR, dealerFolderName, 'error');
+        ensureDir(errorInventory);
         fs.renameSync(csvPath, path.join(errorInventory, file));
+        console.log(`⚠️ CSV moved to error folder due to critical error`);
       } catch (e) {
         console.error('Failed to move CSV to error folder:', e.message);
       }

@@ -1057,12 +1057,12 @@ export default function CarCardGridLease({
                                 <div className=" flex flex-col flex-grow mt-3">
                                     {/* Year and Make */}
                                     <div className="text-[15px] text-[#666666] font-medium">
-                                        {car.year || "2025"} {car.make} {car.model && `- ${car.model}`}
+                                        {car.year || "2025"} {car.make}
                                     </div>
 
                                     {/* Title */}
                                     <h2 className="mt-1 text-[20px] font-bold text-[#1A1A1A] leading-tight">
-                                        {car.trim || `${car.model || ''} 4dr 14 Auto LX-P`}
+                                        {car.model && `${car.model}`} {car.trim}
                                     </h2>
 
                                     {/* Pricing Grid */}
@@ -1119,11 +1119,9 @@ export default function CarCardGridLease({
 
                                     {/* Disclaimer Box */}
                                     <div className="mt-5 bg-[#F3E5F5]/90 rounded-[16px] min-h-[60px] px-4 py-3">
-                                        <p className="text-[14px] text-gray-500 font-medium leading-snug">
-                                            {car.disclaimer && car.disclaimer.trim()
-                                                ? truncateDisclaimer(car.disclaimer, 100)
-                                                : `Advertised term ${car.leaseTermMonths || 4} mo with ${car.mileagePerYear ? new Intl.NumberFormat('en-US').format(car.mileagePerYear) : '2,000'} mi/yr. $${car.dueAtSigning ? new Intl.NumberFormat('en-US').format(Math.round(car.dueAtSigning)) : '2,000'} due at signing. After fees, excl. shipping.`
-                                            }
+                                        <p className="text-[12px] text-gray-500 font-medium leading-snug">
+                                            
+                                            State taxes, fees, and shipping are not included. A $200 reservation fee is required to lock in this deal and is separate from the vehicle price and down payment. The fee is refundable only if the deal is not completed. {car.mileagePerYear ? new Intl.NumberFormat('en-US').format(car.mileagePerYear) : '2,000'} miles/year
                                         </p>
                                     </div>
 
