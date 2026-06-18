@@ -1256,7 +1256,10 @@ export default function CarCardGridLease({
                             <div className="lease-details-panel">
                                 <div className="pr-8">
                                     <h3 id={`lease-modal-title-${selectedListing.id}`} className="text-lg sm:text-xl leading-tight font-extrabold text-[#111111]">
-                                        {selectedListing.year ? `${selectedListing.year} ` : ''}{selectedListing.make} {selectedListing.model}{selectedListing.trim ? ` ${selectedListing.trim}` : ''}
+                                       {selectedListing.year ? `${selectedListing.year} ` : ''} {selectedListing.make}
+                                    </h3>
+                                    <h3 id={`lease-modal-title-${selectedListing.id}`} className="text-lg sm:text-xl leading-tight font-extrabold text-[#111111]">
+                                       {selectedListing.model}{selectedListing.trim ? ` ${selectedListing.trim}` : ''}
                                     </h3>
                                 </div>
 
