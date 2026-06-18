@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
+import { fetchLeaseListingById } from '@/lib/api';
 
 export async function POST(req: Request) {
     try {
@@ -8,8 +9,16 @@ export async function POST(req: Request) {
 
         if (!lead) return NextResponse.json({ ok: false, error: 'Missing lead payload' }, { status: 400 });
 
-        // Determine recipients prioritizing configured leadEmail (dealer/broker profile)
-        const listing = lead.leaseListing || lead.listing || null;
+        let listing: any = null;
+        if (lead.leaseListingId) {
+            try {
+                listing = await fetchLeaseListingById(lead.leaseListingId);
+            } catch (error) {
+                console.error('Failed to fetch lease listing by ID:', error);
+                // Continue with null listing if fetching fails
+            }
+        }
+
 
         const recipientSet = new Set<string>();
 
@@ -56,36 +65,90 @@ export async function POST(req: Request) {
         });
 
         const listingDetails = listing ? `${listing.year ?? ''} ${listing.make ?? ''} ${listing.model ?? ''} ${listing.trim ?? ''}`.trim() : 'N/A';
-        const subject = `New lease lead for listing: ${listingDetails}`;
+        const buyerName = lead.name ?? 'Valued Customer';
+        const brokerName = lead.dealer?.name ?? lead.broker?.name ?? lead.dealerId ?? lead.brokerId ?? 'Car Deal Marketplace Partner';
+        
+        const subject = `Deal Reservation: ${listingDetails} - ${buyerName}`;
 
-        const plain = `New lease lead received\n\nName: ${lead.name ?? ''}\nEmail: ${lead.email ?? ''}\nPhone: ${lead.phone ?? ''}\nPostcode: ${lead.postcode ?? lead.postCode ?? lead.address ?? ''}\nMessage: ${lead.message ?? ''}\n\nListing ID: ${listing?.id ?? lead.leaseListingId ?? ''}\nListing: ${listingDetails}\n\nReply to this lead at: ${lead.email ?? ''}`;
+        const plain = `Hello,
+
+A new deal reservation has been submitted through Car Deal Marketplace.
+
+Buyer: ${buyerName}
+Broker: ${brokerName}
+
+Reserved Deal Information
+Vehicle: ${listingDetails}
+Monthly Payment: $${listing?.monthlyPayment ?? 'XXX'}/month
+Term: ${listing?.leaseTermMonths ?? 'XX'} months
+Due at Signing: $${listing?.dueAtSigning ?? 'XXXX'}
+Mileage Allowance: ${listing?.mileagePerYear ?? 'XX,XXX'} miles/year
+Deal Location: ${listing?.location ?? listing?.city ?? 'City, State'}
+
+The buyer has successfully paid the $200 reservation fee required to reserve this deal and initiate the transaction process. This reservation fee is separate from the vehicle price, down payment, taxes, fees, shipping costs, and any other amounts due at signing. The reservation fee does not contribute toward the purchase or lease of the vehicle.
+
+The reservation fee will be refunded if the deal is not completed.
+
+We are connecting both parties through this email so that all communication regarding this transaction can take place within a single email thread.
+
+Broker Action Required
+Please confirm vehicle availability and provide the buyer with the final deal details, including all applicable taxes, registration fees, dealer fees, shipping costs, and any other amounts required to complete the transaction.
+
+Buyer Information
+The deal terms listed above reflect the information provided at the time of reservation. Final pricing may vary based on taxes, registration, state requirements, shipping, credit approval, incentives, and other applicable fees.
+
+If either party has questions regarding the reservation process, please contact Car Deal Marketplace directly.
+
+Thank you,
+Car Deal Marketplace`;
 
         const html = `
-            <h2>New Lease Lead</h2>
-            <h3>Contact</h3>
-            <ul>
-                <li><strong>Name:</strong> ${lead.name ?? ''}</li>
-                <li><strong>Email:</strong> ${lead.email ?? ''}</li>
-                <li><strong>Phone:</strong> ${lead.phone ?? ''}</li>
-                <li><strong>Postcode / Address:</strong> ${lead.postcode ?? lead.postCode ?? lead.address ?? ''}</li>
-            </ul>
-            <h3>Message</h3>
-            <p>${lead.message ?? ''}</p>
-            <h3>Listing</h3>
-            <ul>
-                <li><strong>ID:</strong> ${listing?.id ?? lead.leaseListingId ?? ''}</li>
-                <li><strong>Details:</strong> ${listingDetails}</li>
-                <li><strong>Trim:</strong> ${listing?.trim ?? ''}</li>
-                <li><strong>Mileage:</strong> ${listing?.mileage ?? ''}</li>
-            </ul>
-            <p><strong>Reply to lead:</strong> <a href="mailto:${lead.email ?? ''}">${lead.email ?? ''}</a></p>
+            <p>Hello,</p>
+            <p>A new deal reservation has been submitted through Car Deal Marketplace.</p>
+            <p><strong>Buyer:</strong> ${buyerName}<br>
+            <strong>Broker:</strong> ${brokerName}</p>
+            
+            <h3>Reserved Deal Information</h3>
+            <p><strong>Vehicle:</strong> ${listingDetails}<br>
+            <strong>Monthly Payment:</strong> $${listing?.monthlyPayment ?? 'XXX'}/month<br>
+            <strong>Term:</strong> ${listing?.leaseTermMonths ?? 'XX'} months<br>
+            <strong>Due at Signing:</strong> $${listing?.dueAtSigning ?? 'XXXX'}<br>
+            <strong>Mileage Allowance:</strong> ${listing?.mileagePerYear ?? 'XX,XXX'} miles/year<br>
+            <strong>Deal Location:</strong> ${listing?.location ?? listing?.city ?? 'City, State'}</p>
+
+            <p>The buyer has successfully paid the $200 reservation fee required to reserve this deal and initiate the transaction process. This reservation fee is separate from the vehicle price, down payment, taxes, fees, shipping costs, and any other amounts due at signing. The reservation fee does not contribute toward the purchase or lease of the vehicle.</p>
+            
+            <p>The reservation fee will be refunded if the deal is not completed.</p>
+            
+            <p>We are connecting both parties through this email so that all communication regarding this transaction can take place within a single email thread.</p>
+
+            <h3>Broker Action Required</h3>
+            <p>Please confirm vehicle availability and provide the buyer with the final deal details, including all applicable taxes, registration fees, dealer fees, shipping costs, and any other amounts required to complete the transaction.</p>
+
+            <h3>Buyer Information</h3>
+            <p>The deal terms listed above reflect the information provided at the time of reservation. Final pricing may vary based on taxes, registration, state requirements, shipping, credit approval, incentives, and other applicable fees.</p>
+
+            <p>If either party has questions regarding the reservation process, please contact Car Deal Marketplace directly.</p>
+
+            <p>Thank you,<br>
+            Car Deal Marketplace</p>
         `;
 
+        const adminEmail = process.env.ADMIN_USER_LEAD || process.env.ADMIN_USER;
+        const leadEmail = lead.email;
+        const ccRecipients = [adminEmail, leadEmail].filter(Boolean).join(',');
+
         // Send to broker/dealer
-        await transporter.sendMail({ from, to: recipients.join(','), subject, text: plain, html });
+        await transporter.sendMail({ 
+            from, 
+            to: recipients.join(','), 
+            cc: ccRecipients || undefined,
+            subject, 
+            text: plain, 
+            html 
+        });
 
         // Notify admin with an XML attachment (if configured)
-        const adminEmail = process.env.ADMIN_USER_LEAD || process.env.ADMIN_USER;
         if (adminEmail) {
             try {
                 const adminSubject = `Lease Lead: ${listingDetails}`;
