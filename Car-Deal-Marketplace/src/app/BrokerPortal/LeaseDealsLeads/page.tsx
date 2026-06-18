@@ -163,7 +163,7 @@ export default function LeaseLeadsManagement() {
                                                     <td className="px-4 py-2 align-top text-sm text-gray-500 w-36 whitespace-normal">{(() => { const { date, time } = formatDateParts(lead.createdAt); return <div className="flex flex-col"><span className="text-sm text-gray-900">{date}</span><span className="text-xs text-gray-500 mt-1">{time}</span></div>; })()}</td>
                                                     <td className="px-4 py-2 align-top text-sm text-gray-500">
                                                         <span className="px-2 py-1 text-xs font-medium rounded bg-gray-200 text-gray-800">
-                                                            {lead.status || 'New'}
+                                                            {lead.status || 'Unpaid'}
                                                         </span>
                                                     </td>
                                                 </tr>
@@ -187,7 +187,7 @@ export default function LeaseLeadsManagement() {
                                                 <div className="text-sm font-semibold text-gray-900">{lead.name}</div>
                                                 <div className="text-xs text-gray-500">{lead.email} {lead.phone ? `• ${lead.phone}` : ''}</div>
                                                 <div className="mt-2 text-sm text-gray-700">{lead.leaseListing ? `${lead.leaseListing.year ?? ''} ${lead.leaseListing.make ?? ''} ${lead.leaseListing.model ?? ''}` : '—'}</div>
-                                                <div className="mt-2 text-xs font-medium text-gray-600">Status: {lead.status || 'New'}</div>
+                                                <div className="mt-2 text-xs font-medium text-gray-600">Status: {lead.status || 'Unpaid'}</div>
                                             </div>
                                             <div className="text-right text-xs text-gray-500">
                                                 {(() => { const { date, time } = formatDateParts(lead.createdAt); return (<div><div className="text-sm text-gray-900">{date}</div><div className="text-xs text-gray-500">{time}</div></div>); })()}

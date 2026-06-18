@@ -187,7 +187,7 @@ export class AdminController {
   // PATCH /admin/lease-leads/:id/status -> update lease lead status
   @Patch('lease-leads/:id/status')
   async updateLeaseLeadStatus(@Param('id') id: string, @Body() body: { status: string }) {
-    const allowed = ['New', 'Contacted', 'Paid', 'Open', 'Closed'];
+    const allowed = ['Unpaid', 'Paid'];
     if (!body || !body.status || !allowed.includes(body.status)) throw new BadRequestException('Invalid status');
     const updated = await this.leadsService.updateLeaseLeadStatus(id, body.status);
     return updated;

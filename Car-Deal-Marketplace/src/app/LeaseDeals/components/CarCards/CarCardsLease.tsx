@@ -1258,7 +1258,7 @@ export default function CarCardGridLease({
                                     <h3 id={`lease-modal-title-${selectedListing.id}`} className="text-lg sm:text-xl leading-tight font-extrabold text-[#111111]">
                                        {selectedListing.year ? `${selectedListing.year} ` : ''} {selectedListing.make}
                                     </h3>
-                                    <h3 id={`lease-modal-title-${selectedListing.id}`} className="text-lg sm:text-xl leading-tight font-extrabold text-[#111111]">
+                                    <h3 id={`lease-modal-title-${selectedListing.id}`} className="text-md sm:text-lg leading-tight font-extrabold text-[#111111]">
                                        {selectedListing.model}{selectedListing.trim ? ` ${selectedListing.trim}` : ''}
                                     </h3>
                                 </div>
@@ -1341,7 +1341,7 @@ export default function CarCardGridLease({
                                         <div className="mt-1 text-sm text-[#4f4a57] leading-6">
                                             {selectedListing.disclaimer}
                                         </div>
-                                        <div className="text-sm font-bold text-[#7a33b8]">Disclaimer:</div>
+                                        <div className="text-sm font-bold text-[#7a33b8]">Description:</div>
                                         <div className="mt-1 text-sm text-[#4f4a57] leading-6">
                                             {selectedListing.description?.trim() ? selectedListing.description : 'No description available'}
                                         </div>

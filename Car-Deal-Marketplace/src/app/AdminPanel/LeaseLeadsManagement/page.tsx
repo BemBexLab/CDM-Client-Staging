@@ -229,6 +229,7 @@ export default function LeaseLeadsManagement() {
                                                 <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Name</th>
                                                 <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Email</th>
                                                 <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Phone</th>
+                                                <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Zip</th>
                                                 <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Lease Listing</th>
                                                 <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Dealer/Broker</th>
                                                 <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Date</th>
@@ -243,16 +244,14 @@ export default function LeaseLeadsManagement() {
                                                     <td className="px-4 py-2 align-top text-sm text-gray-900 break-words max-w-[12rem] whitespace-normal">{lead.name}</td>
                                                     <td className="px-4 py-2 align-top text-sm text-gray-500 break-words max-w-[14rem] whitespace-normal">{lead.email}</td>
                                                     <td className="px-4 py-2 align-top text-sm text-gray-500 break-words max-w-[8rem] whitespace-normal">{lead.phone}</td>
+                                                    <td className="px-4 py-2 align-top text-sm text-gray-500 break-words max-w-[8rem] whitespace-normal">{lead.address}</td>
                                                     <td className="px-4 py-2 align-top text-sm text-gray-500 break-words max-w-[16rem] whitespace-normal">{lead.leaseListing ? `${lead.leaseListing.year ?? ''} ${lead.leaseListing.make ?? ''} ${lead.leaseListing.model ?? ''}` : '—'}</td>
                                                     <td className="px-4 py-2 align-top text-sm text-gray-500 break-words max-w-[12rem] whitespace-normal">{lead.dealer?.name ?? lead.broker?.name ?? lead.dealerId ?? lead.brokerId ?? '—'}</td>
                                                     <td className="px-4 py-2 align-top text-sm text-gray-500 w-36 whitespace-normal">{(() => { const { date, time } = formatDateParts(lead.createdAt); return <div className="flex flex-col"><span className="text-sm text-gray-900">{date}</span><span className="text-xs text-gray-500 mt-1">{time}</span></div>; })()}</td>
                                                     <td className="px-4 py-2 align-top text-sm text-gray-500">
-                                                        <select value={lead.status || 'New'} onChange={(e) => handleStatusChange(lead.id, e.target.value)} className="p-2 border rounded">
-                                                            <option>New</option>
-                                                            <option>Contacted</option>
+                                                        <select value={lead.status || 'Unpaid'} onChange={(e) => handleStatusChange(lead.id, e.target.value)} className="p-2 border rounded">
+                                                            <option>Unpaid</option>
                                                             <option>Paid</option>
-                                                            <option>Open</option>
-                                                            <option>Closed</option>
                                                         </select>
                                                     </td>
                                                     <td className="px-4 py-2 align-top text-sm text-gray-500">
@@ -320,18 +319,13 @@ export default function LeaseLeadsManagement() {
                         <div className="mt-4 grid grid-cols-1 gap-3 text-sm text-gray-700">
                             {isEditingId ? (
                                 <>
-                                    <div><label className="text-xs text-[#8F9BB3]">Name</label><input value={editForm.name || ''} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="w-full border p-2 rounded" /></div>
-                                    <div><label className="text-xs text-[#8F9BB3]">Email</label><input value={editForm.email || ''} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="w-full border p-2 rounded" /></div>
+                                    
                                     <div><label className="text-xs text-[#8F9BB3]">Phone</label><input value={editForm.phone || ''} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} className="w-full border p-2 rounded" /></div>
-                                    <div><label className="text-xs text-[#8F9BB3]">Post Code</label><input value={editForm.address || ''} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} className="w-full border p-2 rounded" /></div>
-                                    <div><label className="text-xs text-[#8F9BB3]">Message</label><textarea value={editForm.message || ''} onChange={(e) => setEditForm({ ...editForm, message: e.target.value })} className="w-full border p-2 rounded h-24" /></div>
+                                    <div><label className="text-xs text-[#8F9BB3]">Zip</label><input value={editForm.address || ''} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} className="w-full border p-2 rounded" /></div>
                                     <div><label className="text-xs text-[#8F9BB3]">Status</label>
-                                        <select value={editForm.status || 'New'} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })} className="w-full border p-2 rounded">
-                                            <option>New</option>
-                                            <option>Contacted</option>
+                                        <select value={editForm.status || 'Unpaid'} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })} className="w-full border p-2 rounded">
+                                            <option>Unpaid</option>
                                             <option>Paid</option>
-                                            <option>Open</option>
-                                            <option>Closed</option>
                                         </select>
                                     </div>
                                     <div className="flex justify-end gap-2 pt-4">

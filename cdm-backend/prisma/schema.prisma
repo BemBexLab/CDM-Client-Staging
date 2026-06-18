@@ -322,7 +322,7 @@ model LeaseLead {
   name            String?
   address         String?         @map("address")
   message         String?
-  status          LeaseLeadStatus @default(New)
+  status          LeaseLeadStatus @default(Unpaid)
   isPushed        Boolean         @default(false) @map("is_pushed")
   createdAt       DateTime        @default(now()) @map("created_at")
 
@@ -351,11 +351,8 @@ enum ListingStatus {
 }
 
 enum LeaseLeadStatus {
-  New
-  Contacted
   Paid
-  Open
-  Closed
+  Unpaid
 }
 
 enum InviteStatus {
