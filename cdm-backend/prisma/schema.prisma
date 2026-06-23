@@ -124,6 +124,7 @@ model Listing {
   @@index([year])
   @@index([price])
   @@index([condition])
+  @@index([status, createdAt(sort: Desc)])
   @@map("vehicles")
 }
 
@@ -150,6 +151,7 @@ model ListingImage {
   sortOrder Int     @default(0) @map("sort_order")
   listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
+  @@index([listingId, sortOrder])
   @@map("vehicle_images")
 }
 
