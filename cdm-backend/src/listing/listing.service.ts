@@ -10,7 +10,6 @@ export class ListingService {
   constructor(private prisma: PrismaService, private notifications: NotificationsService) { }
 
   async create(dealerId: string, dto: CreateListingDto) {
-    // Create the listing first (no images stored on the listing table anymore)
     let listing;
     try {
       listing = await this.prisma.listing.create({
@@ -40,18 +39,15 @@ export class ListingService {
           locationState: dto.locationState,
           locationCountry: dto.locationCountry,
           status: dto.status ?? 'Active',
-
         },
       });
     } catch (error: any) {
-      // Catch Prisma unique constraint error and return a friendly 409
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         const fields = (error.meta?.target as string[]) || [];
         const targetStr = fields.join(' ').toLowerCase();
         if (fields.includes('vin') || targetStr.includes('vin')) {
           throw new ConflictException('VIN is already listed');
         }
-        // handle stockNumber unique constraint more gracefully
         if (fields.includes('stockNumber') || targetStr.includes('stock')) {
           throw new ConflictException('Stock number already exists');
         }
@@ -59,27 +55,21 @@ export class ListingService {
       throw new InternalServerErrorException('Failed to create listing');
     }
 
-    // If images were provided, insert them into the ListingImage (vehicle_images) table
     if (dto.images && Array.isArray(dto.images) && dto.images.length > 0) {
       const imageData = dto.images.map((url, idx) => ({
         listingId: listing.id,
         imageUrl: url,
         sortOrder: idx,
       }));
-
-      // Use createMany to insert all image records
       await this.prisma.listingImage.createMany({ data: imageData });
     }
 
-    // Return the listing including images ordered by sortOrder
     const full = await this.prisma.listing.findUnique({
       where: { id: listing.id },
       include: { dealer: true, images: { orderBy: { sortOrder: 'asc' } } },
     });
 
-    // Notify admin about new listing and also notify the seller (owner) as confirmation
     try {
-      // Seller notification (recipientId)
       await this.notifications.createNotification({
         recipientId: full?.dealerId,
         type: 'listing.create',
@@ -87,12 +77,9 @@ export class ListingService {
         data: { listingId: full?.id },
         actorId: full?.dealerId,
       });
-    } catch (e) {
-      console.warn('Failed to create seller listing notification', e);
-    }
+    } catch (e) { console.warn('Failed to create seller listing notification', e); }
 
     try {
-      // Admin notification
       await this.notifications.createNotification({
         recipientRole: 'ADMIN',
         type: 'listing.create',
@@ -100,11 +87,8 @@ export class ListingService {
         data: { listingId: full?.id, dealerId: full?.dealerId },
         actorId: full?.dealerId,
       });
-    } catch (e) {
-      console.warn('Failed to create admin listing notification', e);
-    }
+    } catch (e) { console.warn('Failed to create admin listing notification', e); }
 
-    // Notify buyers (role-based) about new listing
     try {
       await this.notifications.createNotification({
         recipientRole: 'BUYER',
@@ -113,13 +97,14 @@ export class ListingService {
         data: { listingId: full?.id, dealerId: full?.dealerId },
         actorId: full?.dealerId,
       });
-    } catch (e) {
-      console.warn('Failed to create buyer listing notification', e);
-    }
+    } catch (e) { console.warn('Failed to create buyer listing notification', e); }
 
     return full;
   }
 
+  // =====================================================================
+  // UPDATED FINDALL METHOD: Fixes pagination and prevents server crashes
+  // =====================================================================
   async findAll(page: number = 1, limit: number = 12, filters?: any) {
     const skip = (page - 1) * limit;
 
@@ -127,25 +112,13 @@ export class ListingService {
     const where: any = { status: 'Active' };
 
     if (filters) {
-      // Add dealerId filter if provided
-      if (filters.dealerId) {
-        where.dealerId = filters.dealerId;
-      }
-      if (filters.makes && filters.makes.length > 0) {
-        where.make = { in: filters.makes };
-      }
-      if (filters.models && filters.models.length > 0) {
-        where.model = { in: filters.models };
-      }
-      if (filters.conditions && filters.conditions.length > 0) {
-        where.condition = { in: filters.conditions };
-      }
-      if (filters.engines && filters.engines.length > 0) {
-        where.engine = { in: filters.engines };
-      }
-      if (filters.bodyTypes && filters.bodyTypes.length > 0) {
-        where.type = { in: filters.bodyTypes };
-      }
+      if (filters.dealerId) where.dealerId = filters.dealerId;
+      if (filters.makes?.length) where.make = { in: filters.makes };
+      if (filters.models?.length) where.model = { in: filters.models };
+      if (filters.conditions?.length) where.condition = { in: filters.conditions };
+      if (filters.engines?.length) where.engine = { in: filters.engines };
+      if (filters.bodyTypes?.length) where.type = { in: filters.bodyTypes };
+      
       if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
         where.price = {};
         if (filters.minPrice !== undefined) where.price.gte = filters.minPrice;
@@ -161,33 +134,9 @@ export class ListingService {
         if (filters.minYear !== undefined) where.year.gte = filters.minYear;
         if (filters.maxYear !== undefined) where.year.lte = filters.maxYear;
       }
-      // Location filter (lat/lon/radius in miles) -> convert to bounding box to filter in DB first
-      let locationFilter: { lat: number; lon: number; radius: number } | null = null;
-      if (
-        filters.lat !== undefined &&
-        filters.lon !== undefined &&
-        filters.radius !== undefined
-      ) {
-        const lat = Number(filters.lat);
-        const lon = Number(filters.lon);
-        const radius = Number(filters.radius);
-        locationFilter = { lat, lon, radius };
-
-        // Approximate degrees per mile for bounding box (initial filter)
-        const degLat = radius / 69; // ~69 miles per degree latitude
-        const minLat = lat - degLat;
-        const maxLat = lat + degLat;
-        // Longitude degrees vary by latitude
-        const degLon = radius / (Math.cos((lat * Math.PI) / 180) * 69);
-        const minLon = lon - degLon;
-        const maxLon = lon + degLon;
-
-        where.latitude = { gte: minLat, lte: maxLat };
-        where.longitude = { gte: minLon, lte: maxLon };
-      }
     }
 
-    // Helper function to calculate distance between two coordinates (Haversine formula)
+    // Helper function to calculate distance (Haversine formula)
     const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
       const R = 3959; // Earth's radius in miles
       const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -202,73 +151,79 @@ export class ListingService {
       return R * c;
     };
 
-    const [listings, total] = await Promise.all([
-      this.prisma.listing.findMany({
-        where,
-        include: {
-          dealer: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-              phone: true,
-            }
-          },
-          images: {
-            orderBy: { sortOrder: 'asc' },
-            select: {
-              id: true,
-              imageUrl: true,
-              sortOrder: true,
-            }
-          }
-        },
-        orderBy: { createdAt: 'desc' },
-        skip: 0, // Fetch all matching the bounding box first
-        take: 10000, // High limit to apply distance filter
-      }),
-      this.prisma.listing.count({
-        where,
-      }),
-    ]);
+    let listings: any[];
+    let total: number;
 
-    // Apply precise distance filtering if location filter is active
-    let filteredListings = listings;
+    // Check if we are doing a radius/location search
     if (filters?.lat !== undefined && filters?.lon !== undefined && filters?.radius !== undefined) {
       const lat = Number(filters.lat);
       const lon = Number(filters.lon);
       const radius = Number(filters.radius);
 
-      filteredListings = listings.filter(listing => {
-        if (!listing.latitude || !listing.longitude) return false;
-        const distance = calculateDistance(lat, lon, listing.latitude, listing.longitude);
-        return distance <= radius;
+      // Approximate degrees per mile for bounding box (initial DB filter)
+      const degLat = radius / 69;
+      const minLat = lat - degLat;
+      const maxLat = lat + degLat;
+      const degLon = radius / (Math.cos((lat * Math.PI) / 180) * 69);
+      const minLon = lon - degLon;
+      const maxLon = lon + degLon;
+
+      where.latitude = { gte: minLat, lte: maxLat };
+      where.longitude = { gte: minLon, lte: maxLon };
+
+      // IF DOING LOCATION SEARCH: Fetch a capped batch, filter in JS, then paginate
+      const batch = await this.prisma.listing.findMany({
+        where,
+        include: {
+          dealer: { select: { id: true, name: true, email: true, phone: true } },
+          images: { orderBy: { sortOrder: 'asc' }, select: { id: true, imageUrl: true, sortOrder: true } }
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 500, // <--- SAFE CAP FOR RADIUS SEARCH (Prevents memory crashes)
       });
+
+      const filteredListings = batch.filter(listing => {
+        if (!listing.latitude || !listing.longitude) return false;
+        return calculateDistance(lat, lon, listing.latitude, listing.longitude) <= radius;
+      });
+
+      listings = filteredListings.slice(skip, skip + limit);
+      total = filteredListings.length;
+
+    } else {
+      // IF NORMAL BROWSING: Use native, lightning-fast database pagination!
+      [listings, total] = await Promise.all([
+        this.prisma.listing.findMany({
+          where,
+          include: {
+            dealer: { select: { id: true, name: true, email: true, phone: true } },
+            images: { orderBy: { sortOrder: 'asc' }, select: { id: true, imageUrl: true, sortOrder: true } }
+          },
+          orderBy: { createdAt: 'desc' },
+          skip: skip,   // <--- NATIVE DB PAGINATION (e.g., skip 0, 12, 24...)
+          take: limit,  // <--- NATIVE DB PAGINATION (e.g., take exactly 12)
+        }),
+        this.prisma.listing.count({ where }),
+      ]);
     }
 
-    // Apply pagination after distance filtering
-    const paginatedListings = filteredListings.slice(skip, skip + limit);
-    const finalTotal = filteredListings.length;
-
     return {
-      data: paginatedListings,
+      data: listings,
       meta: {
-        total: finalTotal,
+        total,
         page,
         limit,
-        totalPages: Math.ceil(finalTotal / limit),
+        totalPages: Math.ceil(total / limit),
       },
     };
   }
 
-  // Get filter options (available makes, models, etc.) with counts
   async getFilterOptions(conditions?: string[]) {
     const where: any = { status: 'Active' };
     if (conditions && conditions.length > 0) {
       where.condition = { in: conditions };
     }
 
-    // Get distinct values with aggregation
     const [makes, bodyTypes, engines] = await Promise.all([
       this.prisma.listing.groupBy({
         by: ['make'],
@@ -290,7 +245,6 @@ export class ListingService {
       }),
     ]);
 
-    // Get models grouped by make
     const modelsData = await this.prisma.listing.findMany({
       where,
       select: { make: true, model: true },
@@ -315,7 +269,6 @@ export class ListingService {
     };
   }
 
-  // Admin: return all listings regardless of status
   async findAllAdmin() {
     return this.prisma.listing.findMany({
       include: { dealer: true, images: { orderBy: { sortOrder: 'asc' } } },
@@ -329,49 +282,37 @@ export class ListingService {
     });
   }
 
-  // Check if user (buyer) is linked to this dealer
   async isLinkedBuyer(userId: string, dealerId: string): Promise<boolean> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     return user?.dealer_id === dealerId;
   }
 
-  // Get dealer id for a linked buyer
   async getDealerIdForBuyer(buyerId: string): Promise<string | null> {
     const user = await this.prisma.user.findUnique({ where: { id: buyerId } });
     return user?.dealer_id || null;
   }
 
   async findOne(id: string) {
-    // Public method - only return Active listings
     return this.prisma.listing.findFirst({
-      where: {
-        id,
-        status: 'Active'
-      },
+      where: { id, status: 'Active' },
       include: { dealer: true, images: { orderBy: { sortOrder: 'asc' } } },
     });
   }
 
   async update(id: string, dto: UpdateListingDto) {
-    // Remove undefined fields so PATCH works
     const data = Object.fromEntries(
       Object.entries(dto).filter(([, v]) => v !== undefined),
     );
 
-    // Handle images array specially: transform string[] -> Prisma nested update input
     if (Object.prototype.hasOwnProperty.call(data, 'images')) {
       const images = (data as any).images as string[] | undefined;
-      // remove raw images from the scalar data so we don't pass string[] directly
       delete (data as any).images;
 
       if (images && Array.isArray(images)) {
         const imagesNested: Prisma.ListingImageUpdateManyWithoutListingNestedInput = {
-          // delete all existing related images
           deleteMany: {},
-          // create new images preserving order via sortOrder
           create: images.map((url, idx) => ({ imageUrl: url, sortOrder: idx })),
         };
-
         (data as any).images = imagesNested;
       }
     }
@@ -382,7 +323,6 @@ export class ListingService {
       include: { dealer: true, images: { orderBy: { sortOrder: 'asc' } } },
     });
 
-    // Notify the seller that their listing was updated
     try {
       await this.notifications.createNotification({
         recipientId: updated?.dealerId,
@@ -391,11 +331,8 @@ export class ListingService {
         data: { listingId: updated?.id },
         actorId: updated?.dealerId,
       });
-    } catch (e) {
-      console.warn('Failed to create seller listing update notification', e);
-    }
+    } catch (e) { console.warn('Failed to create seller listing update notification', e); }
 
-    // Notify admins about the listing update
     try {
       await this.notifications.createNotification({
         recipientRole: 'ADMIN',
@@ -404,9 +341,7 @@ export class ListingService {
         data: { listingId: updated?.id, dealerId: updated?.dealerId },
         actorId: updated?.dealerId,
       });
-    } catch (e) {
-      console.warn('Failed to create admin listing update notification', e);
-    }
+    } catch (e) { console.warn('Failed to create admin listing update notification', e); }
 
     return updated;
   }
@@ -441,6 +376,7 @@ export class ListingService {
       include: { images: { orderBy: { sortOrder: 'asc' } } },
     });
   }
+
   async findOneById(id: string) {
     return this.prisma.listing.findFirst({
       where: { id },
