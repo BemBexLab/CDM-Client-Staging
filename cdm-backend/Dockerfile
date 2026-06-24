@@ -48,6 +48,8 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/package.json ./
 
+RUN npx prisma generate
+
 # Set correct permissions
 RUN chown -R nestjs:nestjs /app
 
