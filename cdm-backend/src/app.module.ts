@@ -15,6 +15,7 @@ import { FavoritesModule } from './favorites/favorites.module';
 import { FinanceEstimatesModule } from './finance-estimates/finance-estimates.module';
 import { TradeInModule } from './trade-in/trade-in.module';
 import { InvitesModule } from './invites/invites.module';
+import { PaymentsModule } from './payments/payments.module';
 import { RolesGuard } from './common/guards/roles.guard';
 
 @Module({
@@ -37,6 +38,7 @@ import { RolesGuard } from './common/guards/roles.guard';
     FinanceEstimatesModule,
     TradeInModule,
     InvitesModule,
+    PaymentsModule,
   ],
   controllers: [AppController],
   providers: [AppService, RolesGuard],

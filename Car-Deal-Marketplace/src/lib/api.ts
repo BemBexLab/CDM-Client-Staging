@@ -1221,6 +1221,39 @@ export async function getPublicLeaseConfig() {
   return res.json();
 }
 
+export async function createLeaseReservationPayment(data: {
+  leaseListingId: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  address1?: string;
+  city?: string;
+  state?: string;
+  zip?: string;
+}) {
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/payments/lease-reservation`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function confirmLeaseReservationPayment(paymentIntentId: string) {
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/payments/lease-reservation/confirm`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ paymentIntentId }),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
 // ADMIN: Get all leads (admin-only)
 export async function getAdminLeads() {
   const headers = await getAuthHeaders();
