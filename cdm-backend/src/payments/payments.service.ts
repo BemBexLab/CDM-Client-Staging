@@ -14,7 +14,7 @@ import { CreateLeaseReservationDto } from './dto/create-lease-reservation.dto';
 @Injectable()
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
-  private readonly reservationFeeUsd = 200;
+  private readonly reservationFeeCents = 20000;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -39,7 +39,7 @@ export class PaymentsService {
       throw new BadRequestException('This lease listing is not available for checkout');
     }
 
-    const amount = await this.getReservationAmountInCents();
+    const amount = this.reservationFeeCents;
     const addressParts = [dto.address1, dto.city, dto.state, dto.zip].filter(Boolean);
 
     const leaseLead = await this.prisma.leaseLead.create({
@@ -131,10 +131,6 @@ export class PaymentsService {
     }
 
     return { received: true };
-  }
-
-  private async getReservationAmountInCents() {
-    return Math.round(this.reservationFeeUsd * 100);
   }
 
   private getStripeClient() {

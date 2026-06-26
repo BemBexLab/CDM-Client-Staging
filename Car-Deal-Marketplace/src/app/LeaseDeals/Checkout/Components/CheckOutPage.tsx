@@ -46,7 +46,7 @@ interface PaymentFeedback {
     message: string;
 }
 
-const RESERVATION_FEE_USD = 200;
+const RESERVATION_FEE_USD = 200.0;
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "");
 

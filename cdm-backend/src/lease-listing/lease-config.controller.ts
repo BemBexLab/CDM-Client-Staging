@@ -3,7 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 
 @Controller()
 export class LeaseConfigController {
-    private readonly reservationFeeUsd = 200;
+    private readonly reservationFeeUsd = 200.0;
 
     constructor(private readonly prisma: PrismaService) { }
 
