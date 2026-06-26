@@ -1,4 +1,10 @@
-import { Injectable, ConflictException, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  ConflictException,
+  InternalServerErrorException,
+  ServiceUnavailableException,
+  Logger,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { Prisma } from '@prisma/client';
@@ -7,7 +13,52 @@ import { UpdateListingDto } from './dto/update-listing.dto';
 
 @Injectable()
 export class ListingService {
+  private readonly logger = new Logger(ListingService.name);
+  private listingReadQueue: Promise<void> = Promise.resolve();
+
   constructor(private prisma: PrismaService, private notifications: NotificationsService) { }
+
+  private async runListingRead<T>(task: () => Promise<T>): Promise<T> {
+    const previous = this.listingReadQueue;
+    let release!: () => void;
+    this.listingReadQueue = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    await previous;
+    try {
+      return await task();
+    } finally {
+      release();
+    }
+  }
+
+  private isDatabaseUnavailableError(error: unknown) {
+    const candidate = error as { code?: string; name?: string; message?: string };
+    const message = candidate?.message ?? '';
+
+    return (
+      candidate?.code === 'P1001' ||
+      candidate?.name === 'PrismaClientInitializationError' ||
+      candidate?.name === 'PrismaClientUnknownRequestError' ||
+      /can'?t reach database server/i.test(message) ||
+      /database connection unavailable/i.test(message) ||
+      /unable to check out connection from the pool/i.test(message) ||
+      /ecHECKOUTTIMEOUT/i.test(message) ||
+      /transaction mode/i.test(message) ||
+      /connection pool/i.test(message)
+    );
+  }
+
+  private handleReadError(operation: string, error: unknown): never {
+    if (this.isDatabaseUnavailableError(error)) {
+      this.logger.warn(`Database unavailable while attempting to ${operation}`);
+      throw new ServiceUnavailableException('Database temporarily unavailable');
+    }
+
+    this.logger.error(`Failed to ${operation}`, error instanceof Error ? error.stack : undefined);
+    throw new InternalServerErrorException(`Failed to ${operation}`);
+  }
 
   async create(dealerId: string, dto: CreateListingDto) {
     let listing;
@@ -106,167 +157,319 @@ export class ListingService {
   // UPDATED FINDALL METHOD: Fixes pagination and prevents server crashes
   // =====================================================================
   async findAll(page: number = 1, limit: number = 12, filters?: any) {
-    const skip = (page - 1) * limit;
+    try {
+      return await this.runListingRead(async () => {
+        const skip = (page - 1) * limit;
 
-    // Build where clause with filters
-    const where: any = { status: 'Active' };
+        // Build where clause with filters
+        const where: any = { status: 'Active' };
 
-    if (filters) {
-      if (filters.dealerId) where.dealerId = filters.dealerId;
-      if (filters.makes?.length) where.make = { in: filters.makes };
-      if (filters.models?.length) where.model = { in: filters.models };
-      if (filters.conditions?.length) where.condition = { in: filters.conditions };
-      if (filters.engines?.length) where.engine = { in: filters.engines };
-      if (filters.bodyTypes?.length) where.type = { in: filters.bodyTypes };
-      
-      if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
-        where.price = {};
-        if (filters.minPrice !== undefined) where.price.gte = filters.minPrice;
-        if (filters.maxPrice !== undefined) where.price.lte = filters.maxPrice;
-      }
-      if (filters.minMileage !== undefined || filters.maxMileage !== undefined) {
-        where.mileage = {};
-        if (filters.minMileage !== undefined) where.mileage.gte = filters.minMileage;
-        if (filters.maxMileage !== undefined) where.mileage.lte = filters.maxMileage;
-      }
-      if (filters.minYear !== undefined || filters.maxYear !== undefined) {
-        where.year = {};
-        if (filters.minYear !== undefined) where.year.gte = filters.minYear;
-        if (filters.maxYear !== undefined) where.year.lte = filters.maxYear;
-      }
-    }
+        if (filters) {
+          if (filters.dealerId) {
+            where.dealerId = filters.dealerId;
+          }
+          if (filters.makes?.length) {
+            where.make = { in: filters.makes };
+          }
+          if (filters.models?.length) {
+            where.model = { in: filters.models };
+          }
+          if (filters.conditions?.length) {
+            where.condition = { in: filters.conditions };
+          }
+          if (filters.engines?.length) {
+            where.engine = { in: filters.engines };
+          }
+          if (filters.bodyTypes?.length) {
+            where.type = { in: filters.bodyTypes };
+          }
 
-    // Helper function to calculate distance (Haversine formula)
-    const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
-      const R = 3959; // Earth's radius in miles
-      const dLat = ((lat2 - lat1) * Math.PI) / 180;
-      const dLon = ((lon2 - lon1) * Math.PI) / 180;
-      const a =
-        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos((lat1 * Math.PI) / 180) *
-        Math.cos((lat2 * Math.PI) / 180) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      return R * c;
-    };
+          if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+            where.price = {};
+            if (filters.minPrice !== undefined) {
+              where.price.gte = filters.minPrice;
+            }
+            if (filters.maxPrice !== undefined) {
+              where.price.lte = filters.maxPrice;
+            }
+          }
+          if (filters.minMileage !== undefined || filters.maxMileage !== undefined) {
+            where.mileage = {};
+            if (filters.minMileage !== undefined) {
+              where.mileage.gte = filters.minMileage;
+            }
+            if (filters.maxMileage !== undefined) {
+              where.mileage.lte = filters.maxMileage;
+            }
+          }
+          if (filters.minYear !== undefined || filters.maxYear !== undefined) {
+            where.year = {};
+            if (filters.minYear !== undefined) {
+              where.year.gte = filters.minYear;
+            }
+            if (filters.maxYear !== undefined) {
+              where.year.lte = filters.maxYear;
+            }
+          }
+        }
 
-    let listings: any[];
-    let total: number;
+        // Helper function to calculate distance (Haversine formula)
+        const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+          const R = 3959; // Earth's radius in miles
+          const dLat = ((lat2 - lat1) * Math.PI) / 180;
+          const dLon = ((lon2 - lon1) * Math.PI) / 180;
+          const a =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos((lat1 * Math.PI) / 180) *
+            Math.cos((lat2 * Math.PI) / 180) *
+            Math.sin(dLon / 2) *
+            Math.sin(dLon / 2);
+          const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+          return R * c;
+        };
 
-    // Check if we are doing a radius/location search
-    if (filters?.lat !== undefined && filters?.lon !== undefined && filters?.radius !== undefined) {
-      const lat = Number(filters.lat);
-      const lon = Number(filters.lon);
-      const radius = Number(filters.radius);
+        let listings: any[];
+        let total: number;
+        let totalPages: number;
 
-      // Approximate degrees per mile for bounding box (initial DB filter)
-      const degLat = radius / 69;
-      const minLat = lat - degLat;
-      const maxLat = lat + degLat;
-      const degLon = radius / (Math.cos((lat * Math.PI) / 180) * 69);
-      const minLon = lon - degLon;
-      const maxLon = lon + degLon;
+        // Check if we are doing a radius/location search
+        if (filters?.lat !== undefined && filters?.lon !== undefined && filters?.radius !== undefined) {
+          const lat = Number(filters.lat);
+          const lon = Number(filters.lon);
+          const radius = Number(filters.radius);
 
-      where.latitude = { gte: minLat, lte: maxLat };
-      where.longitude = { gte: minLon, lte: maxLon };
+          // Approximate degrees per mile for bounding box (initial DB filter)
+          const degLat = radius / 69;
+          const minLat = lat - degLat;
+          const maxLat = lat + degLat;
+          const degLon = radius / (Math.cos((lat * Math.PI) / 180) * 69);
+          const minLon = lon - degLon;
+          const maxLon = lon + degLon;
 
-      // IF DOING LOCATION SEARCH: Fetch a capped batch, filter in JS, then paginate
-      const batch = await this.prisma.listing.findMany({
-        where,
-        include: {
-          dealer: { select: { id: true, name: true, email: true, phone: true } },
-          images: { orderBy: { sortOrder: 'asc' }, select: { id: true, imageUrl: true, sortOrder: true } }
-        },
-        orderBy: { createdAt: 'desc' },
-        take: 500, // <--- SAFE CAP FOR RADIUS SEARCH (Prevents memory crashes)
-      });
+          where.latitude = { gte: minLat, lte: maxLat };
+          where.longitude = { gte: minLon, lte: maxLon };
 
-      const filteredListings = batch.filter(listing => {
-        if (!listing.latitude || !listing.longitude) return false;
-        return calculateDistance(lat, lon, listing.latitude, listing.longitude) <= radius;
-      });
+          // IF DOING LOCATION SEARCH: Fetch a capped batch, filter in JS, then paginate
+          const batch = await this.prisma.listing.findMany({
+            where,
+            include: {
+              dealer: { select: { id: true, name: true, email: true, phone: true } },
+              images: { orderBy: { sortOrder: 'asc' }, select: { id: true, imageUrl: true, sortOrder: true } }
+            },
+            orderBy: { createdAt: 'desc' },
+            take: 500,
+          });
 
-      listings = filteredListings.slice(skip, skip + limit);
-      total = filteredListings.length;
+          const filteredListings = batch.filter(listing => {
+            if (!listing.latitude || !listing.longitude) return false;
+            return calculateDistance(lat, lon, listing.latitude, listing.longitude) <= radius;
+          });
 
-    } else {
-      // IF NORMAL BROWSING: Use native, lightning-fast database pagination!
-      [listings, total] = await Promise.all([
-        this.prisma.listing.findMany({
-          where,
-          include: {
-            dealer: { select: { id: true, name: true, email: true, phone: true } },
-            images: { orderBy: { sortOrder: 'asc' }, select: { id: true, imageUrl: true, sortOrder: true } }
+          listings = filteredListings.slice(skip, skip + limit);
+          total = filteredListings.length;
+          totalPages = Math.ceil(total / limit);
+
+        } else {
+          const [pageResults, count] = await Promise.all([
+            this.prisma.listing.findMany({
+              where,
+              include: {
+                dealer: { select: { id: true, name: true, email: true, phone: true } },
+                images: { orderBy: { sortOrder: 'asc' }, select: { id: true, imageUrl: true, sortOrder: true } },
+              },
+              orderBy: { createdAt: 'desc' },
+              skip,
+              take: limit,
+            }),
+            this.prisma.listing.count({ where }),
+          ]);
+
+          listings = pageResults;
+          total = count;
+          totalPages = Math.max(1, Math.ceil(total / limit));
+        }
+
+        return {
+          data: listings,
+          meta: {
+            total,
+            page,
+            limit,
+            totalPages,
           },
-          orderBy: { createdAt: 'desc' },
-          skip: skip,   // <--- NATIVE DB PAGINATION (e.g., skip 0, 12, 24...)
-          take: limit,  // <--- NATIVE DB PAGINATION (e.g., take exactly 12)
-        }),
-        this.prisma.listing.count({ where }),
-      ]);
+        };
+      });
+    } catch (error) {
+      this.handleReadError('load listings', error);
     }
+  }
 
-    return {
-      data: listings,
-      meta: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-      },
-    };
+  async countAll(filters?: any) {
+    try {
+      return await this.runListingRead(async () => {
+        const where: Prisma.ListingWhereInput = { status: 'Active' };
+
+        if (filters) {
+          if (filters.dealerId) {
+            where.dealerId = filters.dealerId;
+          }
+          if (filters.makes?.length) {
+            where.make = { in: filters.makes };
+          }
+          if (filters.models?.length) {
+            where.model = { in: filters.models };
+          }
+          if (filters.conditions?.length) {
+            where.condition = { in: filters.conditions };
+          }
+          if (filters.engines?.length) {
+            where.engine = { in: filters.engines };
+          }
+          if (filters.bodyTypes?.length) {
+            where.type = { in: filters.bodyTypes };
+          }
+          if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+            where.price = {};
+            if (filters.minPrice !== undefined) {
+              (where.price as Prisma.FloatFilter).gte = filters.minPrice;
+            }
+            if (filters.maxPrice !== undefined) {
+              (where.price as Prisma.FloatFilter).lte = filters.maxPrice;
+            }
+          }
+          if (filters.minMileage !== undefined || filters.maxMileage !== undefined) {
+            where.mileage = {};
+            if (filters.minMileage !== undefined) {
+              (where.mileage as Prisma.IntNullableFilter).gte = filters.minMileage;
+            }
+            if (filters.maxMileage !== undefined) {
+              (where.mileage as Prisma.IntNullableFilter).lte = filters.maxMileage;
+            }
+          }
+          if (filters.minYear !== undefined || filters.maxYear !== undefined) {
+            where.year = {};
+            if (filters.minYear !== undefined) {
+              (where.year as Prisma.IntFilter).gte = filters.minYear;
+            }
+            if (filters.maxYear !== undefined) {
+              (where.year as Prisma.IntFilter).lte = filters.maxYear;
+            }
+          }
+        }
+
+        if (filters?.lat !== undefined && filters?.lon !== undefined && filters?.radius !== undefined) {
+          const lat = Number(filters.lat);
+          const lon = Number(filters.lon);
+          const radius = Number(filters.radius);
+          const degLat = radius / 69;
+          const minLat = lat - degLat;
+          const maxLat = lat + degLat;
+          const degLon = radius / (Math.cos((lat * Math.PI) / 180) * 69);
+          const minLon = lon - degLon;
+          const maxLon = lon + degLon;
+
+          where.latitude = { gte: minLat, lte: maxLat };
+          where.longitude = { gte: minLon, lte: maxLon };
+
+          const batch = await this.prisma.listing.findMany({
+            where,
+            select: { latitude: true, longitude: true },
+            take: 500,
+          });
+          const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+            const R = 3959;
+            const dLat = ((lat2 - lat1) * Math.PI) / 180;
+            const dLon = ((lon2 - lon1) * Math.PI) / 180;
+            const a =
+              Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos((lat1 * Math.PI) / 180) *
+              Math.cos((lat2 * Math.PI) / 180) *
+              Math.sin(dLon / 2) *
+              Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+          };
+
+          const total = batch.filter((listing) => {
+            if (!listing.latitude || !listing.longitude) return false;
+            return calculateDistance(lat, lon, listing.latitude, listing.longitude) <= radius;
+          }).length;
+
+          return { total };
+        }
+
+        const total = await this.prisma.listing.count({ where });
+        return { total };
+      });
+    } catch (error) {
+      this.handleReadError('count listings', error);
+    }
   }
 
   async getFilterOptions(conditions?: string[]) {
-    const where: any = { status: 'Active' };
-    if (conditions && conditions.length > 0) {
-      where.condition = { in: conditions };
+    try {
+      return await this.runListingRead(async () => {
+        const where: Prisma.ListingWhereInput = { status: 'Active' };
+        if (conditions && conditions.length > 0) {
+          where.condition = { in: conditions };
+        }
+
+        const sampleListings = await this.prisma.listing.findMany({
+          where,
+          select: {
+            make: true,
+            model: true,
+            type: true,
+            engine: true,
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 5000,
+        });
+
+        const makeCounts = new Map<string, number>();
+        const bodyTypeCounts = new Map<string, number>();
+        const engineCounts = new Map<string, number>();
+        const modelsByMake: Record<string, string[]> = {};
+
+        sampleListings.forEach(({ make, model, type, engine }) => {
+          if (make) {
+            makeCounts.set(make, (makeCounts.get(make) || 0) + 1);
+          }
+          if (type) {
+            bodyTypeCounts.set(type, (bodyTypeCounts.get(type) || 0) + 1);
+          }
+          if (engine) {
+            engineCounts.set(engine, (engineCounts.get(engine) || 0) + 1);
+          }
+          if (!make || !model) return;
+          if (!modelsByMake[make]) modelsByMake[make] = [];
+          if (!modelsByMake[make].includes(model)) {
+            modelsByMake[make].push(model);
+          }
+        });
+
+        const makes = Array.from(makeCounts.entries())
+          .map(([value, count]) => ({ value, count }))
+          .sort((a, b) => a.value.localeCompare(b.value));
+
+        const bodyTypes = Array.from(bodyTypeCounts.entries())
+          .map(([value, count]) => ({ value, count }))
+          .sort((a, b) => a.value.localeCompare(b.value));
+
+        const engines = Array.from(engineCounts.entries())
+          .map(([value, count]) => ({ value, count }))
+          .sort((a, b) => a.value.localeCompare(b.value));
+
+        return {
+          makes: makes.filter(m => m.value),
+          bodyTypes: bodyTypes.filter(b => b.value),
+          engines: engines.filter(e => e.value),
+          modelsByMake,
+        };
+      });
+    } catch (error) {
+      this.handleReadError('load listing filter options', error);
     }
-
-    const [makes, bodyTypes, engines] = await Promise.all([
-      this.prisma.listing.groupBy({
-        by: ['make'],
-        where,
-        _count: { make: true },
-        orderBy: { make: 'asc' },
-      }),
-      this.prisma.listing.groupBy({
-        by: ['type'],
-        where,
-        _count: { type: true },
-        orderBy: { type: 'asc' },
-      }),
-      this.prisma.listing.groupBy({
-        by: ['engine'],
-        where,
-        _count: { engine: true },
-        orderBy: { engine: 'asc' },
-      }),
-    ]);
-
-    const modelsData = await this.prisma.listing.findMany({
-      where,
-      select: { make: true, model: true },
-      distinct: ['make', 'model'],
-      orderBy: [{ make: 'asc' }, { model: 'asc' }],
-    });
-
-    const modelsByMake: Record<string, string[]> = {};
-    modelsData.forEach(({ make, model }) => {
-      if (!make || !model) return;
-      if (!modelsByMake[make]) modelsByMake[make] = [];
-      if (!modelsByMake[make].includes(model)) {
-        modelsByMake[make].push(model);
-      }
-    });
-
-    return {
-      makes: makes.map(m => ({ value: m.make, count: m._count.make })).filter(m => m.value),
-      bodyTypes: bodyTypes.map(b => ({ value: b.type, count: b._count.type })).filter(b => b.value),
-      engines: engines.map(e => ({ value: e.engine, count: e._count.engine })).filter(e => e.value),
-      modelsByMake,
-    };
   }
 
   async findAllAdmin() {

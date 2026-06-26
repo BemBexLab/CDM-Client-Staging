@@ -119,6 +119,9 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
   const [appliedMakes, setAppliedMakes] = useState<string[]>(initAppliedMakesArr);
   const [appliedModels, setAppliedModels] = useState<string[]>(initAppliedModelsArr);
   const [availableMakes, setAvailableMakes] = useState<string[]>([]);
+  const [availableMakeOptions, setAvailableMakeOptions] = useState<Array<{ label: string; count: number }> | null>(null);
+  const [availableBodyTypeOptions, setAvailableBodyTypeOptions] = useState<Array<{ label: string; count: number }> | null>(null);
+  const [availableEngineOptions, setAvailableEngineOptions] = useState<Array<{ label: string; count: number }> | null>(null);
   const [allListingsForFilters, setAllListingsForFilters] = useState<Record<string, string[]>>({});
   const [bodyTypeCounts, setBodyTypeCounts] = useState<Record<string, number>>({});
   const [filteredCount, setFilteredCount] = useState<number | null>(null);
@@ -196,25 +199,45 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
         if (!mounted) return;
 
         // Update available makes
+        const makeOptions = filterOptions.makes
+          .map((m: any) => ({ label: m.value, count: m.count }))
+          .filter((m: any) => m.label)
+          .sort((a: any, b: any) => a.label.localeCompare(b.label));
+
+        setAvailableMakeOptions(makeOptions);
         setAvailableMakes(
-          filterOptions.makes
-            .map((m: any) => m.value)
-            .filter(Boolean)
-            .sort()
+          makeOptions.map((m: any) => m.label)
         );
 
         // Update body type counts
         const counts: Record<string, number> = {};
         BODY_TYPES.forEach((b) => (counts[b.label] = 0));
 
-        filterOptions.bodyTypes.forEach((bt: any) => {
-          const rawType = String(bt.value || '').toLowerCase();
+        const bodyTypeOptions = filterOptions.bodyTypes
+          .map((bt: any) => ({ label: bt.value, count: bt.count }))
+          .filter((bt: any) => bt.label)
+          .sort((a: any, b: any) => b.count - a.count);
+
+        bodyTypeOptions.forEach((bt: any) => {
+          const rawType = String(bt.label || '').toLowerCase();
           BODY_TYPES.forEach((b) => {
             if (rawType.includes(b.label.toLowerCase())) {
               counts[b.label] += bt.count || 0;
             }
           });
         });
+
+        const normalizedBodyTypeOptions = bodyTypeOptions.map((bt: any) => ({
+          label: bt.label,
+          count: bt.count,
+        }));
+        setAvailableBodyTypeOptions(normalizedBodyTypeOptions);
+
+        const engineOptions = filterOptions.engines
+          .map((e: any) => ({ label: e.value, count: e.count }))
+          .filter((e: any) => e.label)
+          .sort((a: any, b: any) => b.count - a.count);
+        setAvailableEngineOptions(engineOptions);
 
         setBodyTypeCounts(counts);
 
@@ -796,9 +819,9 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
             maxYear={yearRange.max}
             onChange={setYearRange}
           />
-          <Make value={makes} onChange={setMakes} conditions={conditions} />
-          <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} conditions={conditions} />
-          <Engine value={engines} onChange={setEngines} conditions={conditions} />
+          <Make value={makes} onChange={setMakes} conditions={conditions} availableOptions={availableMakeOptions} />
+          <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} conditions={conditions} availableOptions={availableBodyTypeOptions} />
+          <Engine value={engines} onChange={setEngines} conditions={conditions} availableOptions={availableEngineOptions} />
         </div>
       </div>
 
@@ -1021,9 +1044,9 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                 onChange={setYearRange}
                 onApply={() => closeFilterPanel()}
               />
-              <Make value={makes} onChange={setMakes} conditions={conditions} onApply={() => closeFilterPanel()} />
-              <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} conditions={conditions} onApply={() => closeFilterPanel()} />
-              <Engine value={engines} onChange={setEngines} conditions={conditions} onApply={() => closeFilterPanel()} />
+              <Make value={makes} onChange={setMakes} conditions={conditions} availableOptions={availableMakeOptions} onApply={() => closeFilterPanel()} />
+              <BodyType value={bodyTypes} onChange={setBodyTypes} counts={bodyTypeCounts} initialOpen={bodyFilterOpen} conditions={conditions} availableOptions={availableBodyTypeOptions} onApply={() => closeFilterPanel()} />
+              <Engine value={engines} onChange={setEngines} conditions={conditions} availableOptions={availableEngineOptions} onApply={() => closeFilterPanel()} />
             </div>
 
             {/* Apply Button - Sticky at bottom */}

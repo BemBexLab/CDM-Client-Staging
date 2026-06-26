@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
+import { API_URL } from '@/lib/api';
 
 export default function AuthCallback() {
     const router = useRouter();
@@ -48,10 +49,12 @@ export default function AuthCallback() {
                             name: user.user_metadata?.name || user.email?.split('@')[0] || 'User',
                             is_dealer: urlIsDealer !== null ? urlIsDealer === 'true' : (user.user_metadata?.is_dealer !== undefined ? Boolean(user.user_metadata.is_dealer) : false),
                             role: (urlRole || (user.user_metadata?.user_type as string) || 'BUYER'),
+                            is_broker: ((urlRole || (user.user_metadata?.user_type as string) || '')).toUpperCase() === 'BROKER',
                             phone: user.user_metadata?.phone || null,
+                            profilePicture: (user.user_metadata as any)?.avatar_url || null,
                         };
 
-                        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+                        const apiUrl = API_URL;
                         const response = await fetch(`${apiUrl}/users/profile`, {
                             method: 'POST',
                             headers: {

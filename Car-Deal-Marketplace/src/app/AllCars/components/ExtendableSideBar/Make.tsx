@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { fetchAllListings, fetchListingsPaginated } from "@/lib/api";
+import { fetchFilterOptions } from "@/lib/api";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 
 type MakeOption = { label: string; count: number };
@@ -79,39 +79,15 @@ export default function Make({ value, onChange, conditions = [], onApply, availa
     async function load() {
       try {
         if (!mounted) return;
+        const filterOptions = await fetchFilterOptions(conditions.length > 0 ? conditions : undefined);
+        if (!mounted) return;
 
-        // Fetch all paginated listings by iterating pages
-        const perPage = 100;
-        let page = 1;
-        let allListings: Array<Record<string, unknown>> = [];
+        const list: MakeOption[] = (filterOptions?.makes || [])
+          .map((option: any) => ({ label: option.value, count: option.count }))
+          .filter((option: MakeOption) => option.label)
+          .sort((a: MakeOption, b: MakeOption) => b.count - a.count);
 
-        while (mounted) {
-          const res = await fetchListingsPaginated(page, perPage);
-          if (!mounted) return;
-          const data = res?.data || [];
-          allListings = allListings.concat(Array.isArray(data) ? data : []);
-
-          const totalPages = res?.meta?.totalPages || 1;
-          if (page >= totalPages) break;
-          page += 1;
-        }
-
-        // Filter listings by conditions if any are provided
-        const filteredListings = conditions.length > 0
-          ? allListings.filter((l) => {
-            const listingCondition = l?.condition ? String(l.condition).toLowerCase() : '';
-            return conditions.some(c => c.toLowerCase() === listingCondition);
-          })
-          : allListings;
-
-        const map = new Map<string, number>();
-        filteredListings.forEach((r) => {
-          const mk = r?.make ? String(r.make) : null;
-          if (mk) map.set(mk, (map.get(mk) || 0) + 1);
-        });
-        const list: MakeOption[] = Array.from(map.entries()).map(([label, count]) => ({ label, count }));
-        list.sort((a, b) => b.count - a.count);
-        if (mounted) setAvailableMakes(list);
+        setAvailableMakes(list);
       } catch (e) {
         console.error("Failed to populate makes:", e);
         if (mounted) setAvailableMakes([]);

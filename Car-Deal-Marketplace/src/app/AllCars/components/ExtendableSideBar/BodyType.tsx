@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { fetchListingsPaginated } from "@/lib/api";
 import { ChevronDownIcon } from "@heroicons/react/24/outline"
 
 type BodyOption = {
@@ -27,10 +26,11 @@ type Props = {
     onChange: (vals: string[]) => void
     counts?: Record<string, number>
     conditions?: string[]
+    availableOptions?: BodyOption[] | null
     onApply?: () => void;
 }
 
-export default function BodyType({ value, onChange, counts, initialOpen, conditions = [], onApply }: Props & { initialOpen?: boolean }) {
+export default function BodyType({ value, onChange, counts, initialOpen, conditions = [], availableOptions, onApply }: Props & { initialOpen?: boolean }) {
     const [open, setOpen] = useState<boolean>(initialOpen ?? false)
 
     // Local selection (applied on Apply)
@@ -44,50 +44,17 @@ export default function BodyType({ value, onChange, counts, initialOpen, conditi
 
     useEffect(() => {
         let mounted = true
+        if (availableOptions !== undefined) {
+            setAvailableBodyTypes(availableOptions)
+            return () => { mounted = false }
+        }
+
         async function load() {
-            try {
-                if (!mounted) return
-                const perPage = 100
-                let page = 1
-                let allListings: Array<Record<string, unknown>> = []
-                while (mounted) {
-                    const res = await fetchListingsPaginated(page, perPage)
-                    if (!mounted) return
-                    const data = res?.data || []
-                    if (!Array.isArray(data) || data.length === 0) break
-                    allListings = allListings.concat(data as Array<Record<string, unknown>>)
-                    const totalPages = res?.meta?.totalPages || 1
-                    if (page >= totalPages) break
-                    page += 1
-                }
-
-                const filteredListings = conditions.length > 0
-                    ? allListings.filter((l) => {
-                        const listingCondition = l?.condition ? String(l.condition).toLowerCase() : ''
-                        return conditions.some(c => c.toLowerCase() === listingCondition)
-                    })
-                    : allListings
-
-                const map = new Map<string, number>()
-                filteredListings.forEach((l) => {
-                    const raw = (l.type ?? (l as any).overview?.bodyType ?? "")
-                    if (!raw) return
-                    const label = String(raw).trim()
-                    if (!label) return
-                    map.set(label, (map.get(label) || 0) + 1)
-                })
-
-                const list: BodyOption[] = Array.from(map.entries()).map(([label, count]) => ({ label, count }))
-                list.sort((a, b) => b.count! - a.count!)
-                if (mounted) setAvailableBodyTypes(list)
-            } catch (e) {
-                console.error('Failed to load body types:', e)
-                if (mounted) setAvailableBodyTypes([])
-            }
+            if (mounted) setAvailableBodyTypes([])
         }
         load()
         return () => { mounted = false }
-    }, [conditions])
+    }, [conditions, availableOptions])
 
     const toggle = (label: string) => {
         const labelLower = label.toLowerCase()

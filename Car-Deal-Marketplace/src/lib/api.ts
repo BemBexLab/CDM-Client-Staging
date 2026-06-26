@@ -1,7 +1,57 @@
 // src/lib/api.ts
 import { supabase } from './supabaseClient';
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL as string;
+function normalizeApiUrl(rawUrl?: string) {
+  const fallbackUrl = 'http://localhost:3000';
+  const value = rawUrl?.trim();
+
+  if (!value) {
+    return fallbackUrl;
+  }
+
+  try {
+    const url = new URL(value);
+
+    // Guard against a common typo like http://localhost:3000.com
+    if (
+      url.hostname === 'localhost' &&
+      url.port === '' &&
+      url.pathname === '' &&
+      /\.(com|net|org)$/i.test(url.host)
+    ) {
+      return fallbackUrl;
+    }
+
+    return url.origin.replace(/\/$/, '') + url.pathname.replace(/\/$/, '');
+  } catch {
+    return fallbackUrl;
+  }
+}
+
+export const API_URL = normalizeApiUrl(process.env.NEXT_PUBLIC_API_URL);
+
+function emptyListingsResponse(page: number, limit: number) {
+  return {
+    data: [],
+    meta: {
+      total: 0,
+      page,
+      limit,
+      totalPages: 0,
+    },
+    unavailable: true,
+  };
+}
+
+function emptyFilterOptionsResponse() {
+  return {
+    makes: [],
+    bodyTypes: [],
+    engines: [],
+    modelsByMake: {},
+    unavailable: true,
+  };
+}
 
 // Helper to get authorization headers with fresh session
 async function getAuthHeaders() {
@@ -385,7 +435,14 @@ export async function fetchListingsPaginated(
     headers: { 'Content-Type': 'application/json' },
     cache: 'no-store', // Don't cache paginated requests to ensure fresh data
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) {
+    const errorText = await res.text();
+    if (res.status >= 500) {
+      console.warn('fetchListingsPaginated: backend unavailable, returning empty result', errorText);
+      return emptyListingsResponse(page, limit);
+    }
+    throw new Error(errorText);
+  }
   return res.json();
 }
 
@@ -462,7 +519,14 @@ export async function fetchFilterOptions(conditions?: string[]) {
     headers: { 'Content-Type': 'application/json' },
     next: { revalidate: 300 }, // Cache for 5 minutes
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) {
+    const errorText = await res.text();
+    if (res.status >= 500) {
+      console.warn('fetchFilterOptions: backend unavailable, returning empty filters', errorText);
+      return emptyFilterOptionsResponse();
+    }
+    throw new Error(errorText);
+  }
   return res.json();
 }
 

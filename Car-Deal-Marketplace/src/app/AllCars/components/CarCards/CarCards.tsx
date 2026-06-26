@@ -92,6 +92,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
   const [modalCar, setModalCar] = useState<CarListing | null>(null);
   const [closingEstModal, setClosingEstModal] = useState(false);
   const closeTimeoutRef = useRef<number | null>(null);
+  const lastRequestedPageRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
@@ -160,6 +161,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
     async function loadListings() {
       try {
         setLoading(true);
+        setError(null);
 
         // Build filters object
         const filters: any = {};
@@ -190,49 +192,31 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
 
         console.debug('[CarCardGrid] fetching listings', { currentPage, filters: finalFilters, sortBy });
 
-        // If sorting is applied, fetch ALL results from the server (using multiple requests if needed)
-        // Otherwise, fetch paginated results for the current page only
-        let allListings: CarListing[] = [];
-        let totalCountFromServer = 0;
+        // Always fetch a single backend page so /AllCars only loads 12 listings at a time.
+        const response = await fetchListingsPaginated(
+          currentPage,
+          CARDS_PER_PAGE,
+          Object.keys(finalFilters).length > 0 ? finalFilters : undefined
+        );
+        let allListings: CarListing[] = response?.data || [];
+        const totalCountFromServer = response?.meta?.total || 0;
+        const totalPagesFromServer = Math.max(1, response?.meta?.totalPages || 1);
 
-        if (sortBy && sortBy !== 'Best match') {
-          // For sorting: fetch all available results by making multiple requests
-          let page = 1;
-          let hasMore = true;
-          const resultsPerRequest = 100; // Reasonable page size for most APIs
+        setTotalPages(totalPagesFromServer);
+        setTotalCount(totalCountFromServer);
 
-          while (hasMore) {
-            const response = await fetchListingsPaginated(
-              page,
-              resultsPerRequest,
-              Object.keys(finalFilters).length > 0 ? finalFilters : undefined
-            );
-
-            const listings = response?.data || [];
-            allListings = allListings.concat(listings);
-            totalCountFromServer = response?.meta?.total || 0;
-
-            // Check if there are more pages
-            const totalPages = response?.meta?.totalPages || 1;
-            if (page >= totalPages) {
-              hasMore = false;
-            } else {
-              page++;
-            }
+        // If someone lands directly on an out-of-range page like ?page=8 while only
+        // a smaller number of public pages exists, move them to the last valid page.
+        if (totalCountFromServer > 0 && currentPage > totalPagesFromServer) {
+          if (lastRequestedPageRef.current !== totalPagesFromServer) {
+            lastRequestedPageRef.current = totalPagesFromServer;
+            setCurrentPage(totalPagesFromServer);
+            onPageChange?.(totalPagesFromServer);
           }
-        } else {
-          // For normal pagination: fetch only the current page
-          const response = await fetchListingsPaginated(
-            currentPage,
-            CARDS_PER_PAGE,
-            Object.keys(finalFilters).length > 0 ? finalFilters : undefined
-          );
-          allListings = response?.data || [];
-          totalCountFromServer = response?.meta?.total || 0;
-
-          setTotalPages(response?.meta?.totalPages || 1);
-          setTotalCount(totalCountFromServer);
+          return;
         }
+
+        lastRequestedPageRef.current = currentPage;
 
         console.debug('[CarCardGrid] received listings', { count: allListings.length, totalCount: totalCountFromServer, sortBy });
 
@@ -253,7 +237,8 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
           });
         }
 
-        // Apply sorting based on sortBy parameter (applies to ALL listings)
+        // Apply sorting to the current page only. We intentionally avoid fetching
+        // every page from the backend so the grid stays on paginated 12-item requests.
         if (sortBy && sortBy !== 'Best match') {
           allListings = [...allListings].sort((a, b) => {
             switch (sortBy) {
@@ -273,20 +258,9 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                 return 0;
             }
           });
-
-          // For sorted results, paginate the combined sorted results
-          const totalCount = allListings.length;
-          const startIdx = (currentPage - 1) * CARDS_PER_PAGE;
-          const endIdx = startIdx + CARDS_PER_PAGE;
-          const paginatedListings = allListings.slice(startIdx, endIdx);
-
-          setCarListings(paginatedListings);
-          setTotalPages(Math.ceil(totalCount / CARDS_PER_PAGE));
-          setTotalCount(totalCount);
-        } else {
-          // No sorting applied - use the paginated results as-is
-          setCarListings(allListings);
         }
+
+        setCarListings(allListings);
       } catch (err: any) {
         console.error('[CarCardGrid] error loading listings:', err);
         setError(err?.message || "Failed to load listings.");
@@ -415,6 +389,9 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
 
   if (loading) return <CarCardGridSkeleton count={12} />;
   if (error) return <div className="p-6 text-red-500">{error}</div>;
+  if (totalCount > 0 && currentPage > totalPages) {
+    return <CarCardGridSkeleton count={12} />;
+  }
   if (!carListings || !carListings.length)
     return <div className="p-6 text-gray-500">No listings available.</div>;
 

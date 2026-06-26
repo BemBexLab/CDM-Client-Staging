@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react"
 import { ChevronDownIcon } from "@heroicons/react/24/outline"
-import { fetchListingsPaginated } from "@/lib/api";
 
 type MakeOption = {
   label: string
@@ -26,10 +25,11 @@ type Props = {
   value: string[]
   onChange: (vals: string[]) => void
   conditions?: string[]
+  availableOptions?: MakeOption[] | null
   onApply?: () => void;
 }
 
-export default function Engine({ value, onChange, conditions = [], onApply }: Props) {
+export default function Engine({ value, onChange, conditions = [], availableOptions, onApply }: Props) {
   const [open, setOpen] = useState<boolean>(false)
   const [availableEngines, setAvailableEngines] = useState<MakeOption[] | null>(null);
   // Local selection applied only when user clicks Apply
@@ -40,48 +40,17 @@ export default function Engine({ value, onChange, conditions = [], onApply }: Pr
   }, [value])
   useEffect(() => {
     let mounted = true;
+    if (availableOptions !== undefined) {
+      setAvailableEngines(availableOptions);
+      return () => { mounted = false; };
+    }
+
     async function load() {
-      try {
-        if (!mounted) return;
-
-        const perPage = 100
-        let page = 1
-        let allListings: Array<Record<string, unknown>> = []
-
-        while (mounted) {
-          const res = await fetchListingsPaginated(page, perPage)
-          if (!mounted) return
-          const data = res?.data || []
-          if (!Array.isArray(data) || data.length === 0) break
-          allListings = allListings.concat(data as Array<Record<string, unknown>>)
-          const totalPages = res?.meta?.totalPages || 1
-          if (page >= totalPages) break
-          page += 1
-        }
-
-        const filteredListings = conditions.length > 0
-          ? allListings.filter((l) => {
-            const listingCondition = l?.condition ? String(l.condition).toLowerCase() : ''
-            return conditions.some(c => c.toLowerCase() === listingCondition)
-          })
-          : allListings
-
-        const map = new Map<string, number>()
-        filteredListings.forEach((r) => {
-          const eng = r?.engine ? String(r.engine) : (r?.overview && (r.overview as any).engine ? String((r.overview as any).engine) : null)
-          if (eng) map.set(eng, (map.get(eng) || 0) + 1)
-        })
-        const list: MakeOption[] = Array.from(map.entries()).map(([label, count]) => ({ label, count }))
-        list.sort((a, b) => b.count - a.count)
-        if (mounted) setAvailableEngines(list)
-      } catch (e) {
-        console.error("Failed to populate engines:", e)
-        if (mounted) setAvailableEngines([])
-      }
+      if (mounted) setAvailableEngines([])
     }
     load()
     return () => { mounted = false }
-  }, [conditions])
+  }, [conditions, availableOptions])
 
   const toggle = (label: string) => {
     if (localSelected.includes(label)) setLocalSelected(localSelected.filter((v) => v !== label))

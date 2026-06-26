@@ -1,5 +1,6 @@
 // src/lib/auth.ts
 import { supabase } from './supabaseClient';
+import { API_URL } from './api';
 
 export interface AuthUser {
     id: string;
@@ -136,7 +137,9 @@ async function upsertUserProfile(user: { id: string; email?: string; user_metada
         name: user.user_metadata?.name || user.email?.split('@')[0] || 'User',
         is_dealer: user.user_metadata?.is_dealer !== undefined ? Boolean(user.user_metadata.is_dealer) : false, // Use metadata or default to false
         role: (user.user_metadata?.user_type as string) || 'BUYER', // Use user_type from metadata or default to BUYER
+        is_broker: ((user.user_metadata?.user_type as string) || '').toUpperCase() === 'BROKER',
         phone: user.user_metadata?.phone || null,
+        profilePicture: (user.user_metadata as any)?.avatar_url || null,
     };
 
     // Call your backend API to upsert the profile
@@ -149,7 +152,7 @@ async function upsertUserProfile(user: { id: string; email?: string; user_metada
             return;
         }
 
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+        const apiUrl = API_URL;
         // Upsert via users/profile (POST) remains, but reading is via /dealer/profile
         const response = await fetch(`${apiUrl}/users/profile`, {
             method: 'POST',

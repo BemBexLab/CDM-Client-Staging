@@ -1,14 +1,14 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { NotificationsService } from './notifications.service';
 import { NotificationsController } from './notifications.controller';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaModule } from '../../prisma/prisma.module';
 import { DealerModule } from '../dealer/dealer.module';
 import { NotificationsUserController } from './notifications.user.controller';
 
 @Module({
-    imports: [forwardRef(() => DealerModule)],
+    imports: [PrismaModule, forwardRef(() => DealerModule)],
     controllers: [NotificationsController, NotificationsUserController],
-    providers: [NotificationsService, PrismaService],
+    providers: [NotificationsService],
     exports: [NotificationsService],
 })
 export class NotificationsModule { }

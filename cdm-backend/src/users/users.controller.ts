@@ -16,15 +16,21 @@ export class UsersController {
     async upsertProfile(@Body() profileData: any, @Req() req: any) {
         // The user ID from Supabase token
         const userId = req.user.id;
+        const email = profileData.email ?? req.user.email;
+        const name =
+            profileData.name ??
+            req.user.email?.split('@')[0] ??
+            'User';
 
         return this.usersService.upsertProfile({
             id: userId,
-            email: profileData.email,
-            name: profileData.name,
+            email,
+            name,
             // preserve undefined so service can decide whether to update
             phone: profileData.phone !== undefined ? profileData.phone : undefined,
             role: profileData.role !== undefined ? profileData.role : undefined,
             is_dealer: profileData.is_dealer !== undefined ? profileData.is_dealer : undefined,
+            is_broker: profileData.is_broker !== undefined ? profileData.is_broker : undefined,
             // IMPORTANT: pass through profilePicture as-is (do NOT coerce undefined -> null)
             profilePicture: profileData.profilePicture,
         });

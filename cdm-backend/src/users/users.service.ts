@@ -7,6 +7,14 @@ import { Prisma, Role } from '@prisma/client';
 export class UsersService {
     constructor(private prisma: PrismaService) { }
 
+    private normalizeRole(role?: string): Role {
+        const normalized = String(role || 'BUYER').toUpperCase();
+        if ((Object.values(Role) as string[]).includes(normalized)) {
+            return normalized as Role;
+        }
+        return Role.BUYER;
+    }
+
     // Create a regular user (buyer/admin)
     async createUser(data: {
         id?: string;
@@ -108,8 +116,18 @@ export class UsersService {
         is_broker?: boolean;
         profilePicture?: string | null;
     }) {
+        if (!data.email) {
+            throw new BadRequestException('Email is required to create a profile');
+        }
+
+        if (!data.name) {
+            throw new BadRequestException('Name is required to create a profile');
+        }
+
+        const normalizedRole = this.normalizeRole(data.role);
+
         // If this profile belongs to a dealer (seller), ensure we create/update dealer record only
-        const isDealer = data.is_dealer === true || (data.role && String(data.role).toUpperCase() === 'SELLER');
+        const isDealer = data.is_dealer === true || normalizedRole === Role.SELLER;
 
         if (isDealer) {
             // If there is an accidental user record with same id, remove it to avoid duplicates
@@ -130,7 +148,7 @@ export class UsersService {
             };
             if (data.phone !== undefined) updateData.phone = data.phone;
             if (data.profilePicture !== undefined) updateData.profilePicture = data.profilePicture;
-            if (data.role !== undefined) updateData.role = data.role;
+            updateData.role = normalizedRole;
 
             if (existingDealer) {
                 return this.prisma.dealer.update({ where: { id: data.id }, data: updateData });
@@ -144,14 +162,14 @@ export class UsersService {
                     name: data.name,
                     phone: data.phone,
                     password: '',
-                    role: (data.role as any) || 'BUYER',
+                    role: normalizedRole,
                     profilePicture: data.profilePicture || null,
                 },
             });
         }
 
         // If this profile belongs to a broker, create/update broker record only
-        const isBroker = data.is_broker === true || (data.role && String(data.role).toUpperCase() === 'BROKER');
+        const isBroker = data.is_broker === true || normalizedRole === Role.BROKER;
 
         if (isBroker) {
             // If there is an accidental user record with same id, remove it to avoid duplicates
@@ -172,31 +190,13 @@ export class UsersService {
             };
             if (data.phone !== undefined) updateData.phone = data.phone;
             if (data.profilePicture !== undefined) updateData.profilePicture = data.profilePicture;
-            if (data.role !== undefined) {
-                const normalizedRole = String(data.role).toUpperCase();
-                if ((Object.values(Role) as string[]).includes(normalizedRole)) {
-                    updateData.role = normalizedRole as any;
-                } else if (normalizedRole === 'BROKER') {
-                    // Fallback if enum not yet in client
-                    updateData.role = 'BROKER' as any;
-                }
-            }
+            updateData.role = normalizedRole;
 
             if (existingBroker) {
                 return this.prisma.broker.update({ where: { id: data.id }, data: updateData });
             }
 
             // Create new broker record (no password for Supabase-auth users)
-            let brokerRole: any = (data.role as any) || 'BUYER';
-            if (data.role) {
-                const normalizedRole = String(data.role).toUpperCase();
-                if ((Object.values(Role) as string[]).includes(normalizedRole)) {
-                    brokerRole = normalizedRole;
-                } else if (normalizedRole === 'BROKER') {
-                    brokerRole = 'BROKER' as any;
-                }
-            }
-
             return this.prisma.broker.create({
                 data: {
                     id: data.id,
@@ -204,7 +204,7 @@ export class UsersService {
                     name: data.name,
                     phone: data.phone,
                     password: '',
-                    role: brokerRole,
+                    role: normalizedRole,
                     profilePicture: data.profilePicture || null,
                 },
             });
@@ -219,7 +219,7 @@ export class UsersService {
                 lastLogin: new Date(),
             };
             if (data.phone !== undefined) updateData.phone = data.phone;
-            if (data.role !== undefined) updateData.role = data.role;
+            updateData.role = normalizedRole;
             if (data.profilePicture !== undefined) updateData.profilePicture = data.profilePicture;
 
             return this.prisma.user.update({ where: { id: data.id }, data: updateData });
@@ -232,7 +232,7 @@ export class UsersService {
                 name: data.name,
                 phone: data.phone,
                 password: '',
-                role: (data.role as any) || 'BUYER',
+                role: normalizedRole,
                 profilePicture: data.profilePicture || null,
             },
         });

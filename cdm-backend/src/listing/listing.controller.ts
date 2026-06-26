@@ -29,6 +29,42 @@ export class ListingController {
     private readonly dealerService: DealerService,
   ) { }
 
+  private parseFilters(query: {
+    dealerId?: string;
+    makes?: string;
+    models?: string;
+    conditions?: string;
+    engines?: string;
+    bodyTypes?: string;
+    minPrice?: string;
+    maxPrice?: string;
+    minMileage?: string;
+    maxMileage?: string;
+    minYear?: string;
+    maxYear?: string;
+    lat?: string;
+    lon?: string;
+    radius?: string;
+  }) {
+    const filters: any = {};
+    if (query.dealerId) filters.dealerId = query.dealerId;
+    if (query.makes) filters.makes = query.makes.split(',').map(s => s.trim()).filter(Boolean);
+    if (query.models) filters.models = query.models.split(',').map(s => s.trim()).filter(Boolean);
+    if (query.conditions) filters.conditions = query.conditions.split(',').map(s => s.trim()).filter(Boolean);
+    if (query.engines) filters.engines = query.engines.split(',').map(s => s.trim()).filter(Boolean);
+    if (query.bodyTypes) filters.bodyTypes = query.bodyTypes.split(',').map(s => s.trim()).filter(Boolean);
+    if (query.minPrice) filters.minPrice = parseFloat(query.minPrice);
+    if (query.maxPrice) filters.maxPrice = parseFloat(query.maxPrice);
+    if (query.minMileage) filters.minMileage = parseInt(query.minMileage, 10);
+    if (query.maxMileage) filters.maxMileage = parseInt(query.maxMileage, 10);
+    if (query.minYear) filters.minYear = parseInt(query.minYear, 10);
+    if (query.maxYear) filters.maxYear = parseInt(query.maxYear, 10);
+    if (query.lat) filters.lat = parseFloat(query.lat);
+    if (query.lon) filters.lon = parseFloat(query.lon);
+    if (query.radius) filters.radius = parseFloat(query.radius);
+    return Object.keys(filters).length > 0 ? filters : undefined;
+  }
+
   @Post()
   @UseGuards(SupabaseAuthGuard, RolesGuard)
   @Roles('SELLER', 'ADMIN', 'BUYER')
@@ -86,26 +122,63 @@ export class ListingController {
   ) {
     const pageNum = page ? parseInt(page, 10) : 1;
     const limitNum = limit ? parseInt(limit, 10) : 12;
+    const filters = this.parseFilters({
+      dealerId,
+      makes,
+      models,
+      conditions,
+      engines,
+      bodyTypes,
+      minPrice,
+      maxPrice,
+      minMileage,
+      maxMileage,
+      minYear,
+      maxYear,
+      lat,
+      lon,
+      radius,
+    });
 
-    // Parse filter arrays (comma-separated strings)
-    const filters: any = {};
-    if (dealerId) filters.dealerId = dealerId;
-    if (makes) filters.makes = makes.split(',').map(s => s.trim()).filter(Boolean);
-    if (models) filters.models = models.split(',').map(s => s.trim()).filter(Boolean);
-    if (conditions) filters.conditions = conditions.split(',').map(s => s.trim()).filter(Boolean);
-    if (engines) filters.engines = engines.split(',').map(s => s.trim()).filter(Boolean);
-    if (bodyTypes) filters.bodyTypes = bodyTypes.split(',').map(s => s.trim()).filter(Boolean);
-    if (minPrice) filters.minPrice = parseFloat(minPrice);
-    if (maxPrice) filters.maxPrice = parseFloat(maxPrice);
-    if (minMileage) filters.minMileage = parseInt(minMileage, 10);
-    if (maxMileage) filters.maxMileage = parseInt(maxMileage, 10);
-    if (minYear) filters.minYear = parseInt(minYear, 10);
-    if (maxYear) filters.maxYear = parseInt(maxYear, 10);
-    if (lat) filters.lat = parseFloat(lat);
-    if (lon) filters.lon = parseFloat(lon);
-    if (radius) filters.radius = parseFloat(radius);
+    return this.listingService.findAll(pageNum, limitNum, filters);
+  }
 
-    return this.listingService.findAll(pageNum, limitNum, Object.keys(filters).length > 0 ? filters : undefined);
+  @Get('count')
+  @Header('Cache-Control', 'public, max-age=60, s-maxage=60')
+  countAll(
+    @Query('dealerId') dealerId?: string,
+    @Query('makes') makes?: string,
+    @Query('models') models?: string,
+    @Query('conditions') conditions?: string,
+    @Query('engines') engines?: string,
+    @Query('bodyTypes') bodyTypes?: string,
+    @Query('minPrice') minPrice?: string,
+    @Query('maxPrice') maxPrice?: string,
+    @Query('minMileage') minMileage?: string,
+    @Query('maxMileage') maxMileage?: string,
+    @Query('minYear') minYear?: string,
+    @Query('maxYear') maxYear?: string,
+    @Query('lat') lat?: string,
+    @Query('lon') lon?: string,
+    @Query('radius') radius?: string,
+  ) {
+    return this.listingService.countAll(this.parseFilters({
+      dealerId,
+      makes,
+      models,
+      conditions,
+      engines,
+      bodyTypes,
+      minPrice,
+      maxPrice,
+      minMileage,
+      maxMileage,
+      minYear,
+      maxYear,
+      lat,
+      lon,
+      radius,
+    }));
   }
 
   @Get('filter-options')

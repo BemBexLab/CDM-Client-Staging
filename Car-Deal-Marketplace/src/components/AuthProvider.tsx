@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabaseClient';
 import { saveAccount } from '@/lib/savedAccounts';
-import { fetchMyFavorites } from '@/lib/api';
+import { API_URL, fetchMyFavorites } from '@/lib/api';
 
 interface AuthContextType {
     user: User | null;
@@ -85,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Ensure profile exists on backend and load it into `profile` state
     async function ensureProfileExistsAndLoad(user: User, accessToken: string) {
         try {
-            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+            const apiUrl = API_URL;
 
             // Try to GET the profile first (dealer endpoint returns role/isDealer)
             const dealerResp = await fetch(`${apiUrl}/dealer/profile`, {
@@ -124,7 +124,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     name: user.user_metadata?.name || user.email?.split('@')[0] || 'User',
                     is_dealer: user.user_metadata?.is_dealer !== undefined ? Boolean(user.user_metadata?.is_dealer) : false,
                     role: (user.user_metadata?.user_type as string) || 'BUYER',
+                    is_broker: ((user.user_metadata?.user_type as string) || '').toUpperCase() === 'BROKER',
                     phone: user.user_metadata?.phone || null,
+                    profilePicture: (user.user_metadata as any)?.avatar_url || null,
                 };
 
                 const createResponse = await fetch(`${apiUrl}/users/profile`, {
