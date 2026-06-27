@@ -48,7 +48,8 @@ interface PaymentFeedback {
 
 const RESERVATION_FEE_USD = 200.0;
 
-const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "");
+const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() || "";
+const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
 
 const resolveImage = (l?: Listing) => {
     if (!l) return "/AllCars/carskeletonimage.webp";
@@ -256,6 +257,10 @@ export default function CheckoutPage() {
                                 {!paymentSession ? (
                                     <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 text-sm text-gray-600">
                                         Stripe's secure card form will appear here after you continue to checkout.
+                                    </div>
+                                ) : !stripePromise ? (
+                                    <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                                        Secure card checkout is not configured right now. Please contact support.
                                     </div>
                                 ) : (
                                     <Elements
