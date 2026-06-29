@@ -206,7 +206,7 @@ export class PaymentsService {
           dealerId: existingLead.dealerId || null,
           brokerId: existingLead.brokerId || null,
           leaseLeadId: existingLead.id,
-          status: 'Completed',
+          status: 'Paid',
         },
       });
       this.logger.log(`LeaseDealReservation created for lead ${existingLead.id}`);

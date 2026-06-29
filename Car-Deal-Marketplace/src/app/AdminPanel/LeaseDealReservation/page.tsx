@@ -207,6 +207,7 @@ export default function LeaseDealReservationsManagement() {
                                                 <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Phone</th>
                                                 <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Lease Listing</th>
                                                 <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Amount Paid</th>
+                                                <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Status</th>
                                                 <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Date</th>
                                                 <th className="px-4 py-2 text-left text-xs font-bold text-[#8F9BB3] uppercase tracking-wider">Actions</th>
                                             </tr>
@@ -223,6 +224,11 @@ export default function LeaseDealReservationsManagement() {
                                                     </td>
                                                     <td className="px-4 py-2 align-top text-sm text-gray-900 font-semibold break-words max-w-[10rem] whitespace-normal">{res.amountPaid.toFixed(2)} {res.currency.toUpperCase()}</td>
                                                     <td className="px-4 py-2 align-top text-sm text-gray-500 w-36 whitespace-normal">{(() => { const { date, time } = formatTableDate(res.createdAt); return <div className="flex flex-col"><span className="text-sm text-gray-900">{date}</span><span className="text-xs text-gray-500 mt-1">{time}</span></div>; })()}</td>
+                                                    <td className="px-4 py-2 align-top">
+                                                        <span className="inline-block rounded-xl bg-green-100 px-2.5 py-0.5 text-sm font-medium text-green-700">
+                                                            {res.status}
+                                                        </span>
+                                                    </td>
                                                     <td className="px-4 py-2 align-top text-sm text-gray-500">
                                                         <div className="flex items-center space-x-2">
                                                             <button onClick={() => setSelectedReservation(res)} className="p-1" title="View details"><MdInfo className="w-6 h-6 text-[#444444] hover:text-[#7800B0]" /></button>
@@ -276,7 +282,7 @@ export default function LeaseDealReservationsManagement() {
             {selectedReservation && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
                     <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setSelectedReservation(null)} />
-                    
+
                     <div className="relative bg-white rounded-2xl shadow-2xl max-w-3xl w-full mx-4 z-10 overflow-hidden flex flex-col max-h-[90vh]">
                         {/* Header */}
                         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
@@ -287,7 +293,7 @@ export default function LeaseDealReservationsManagement() {
                                 </svg>
                             </button>
                         </div>
-                        
+
                         {/* Body */}
                         <div className="p-6 overflow-y-auto bg-white">
                             {(() => {

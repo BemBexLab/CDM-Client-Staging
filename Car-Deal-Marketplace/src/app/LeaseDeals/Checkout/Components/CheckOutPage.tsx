@@ -20,6 +20,7 @@ interface Listing {
     trim?: string;
     monthlyPayment?: number | string;
     price?: number | string;
+    mileagePerYear?: number;
     image?: string;
     images?: any[];
     photos?: any[];
@@ -354,10 +355,7 @@ export default function CheckoutPage() {
                                 <div className="flex justify-between"><div>Secure processing</div><div>Included</div></div>
                                 <div className="flex justify-between text-lg font-bold pt-2"><div>Pay now</div><div>${reservationFee.toFixed(2)}</div></div>
                                 <p className="pt-2 text-xs text-gray-500">
-                                    This checkout charges only the reservation fee. Final paperwork and lease completion stay with the dealer or broker.
-                                </p>
-                                <p className="text-xs text-gray-500">
-                                    Only card payments are accepted on this checkout page.
+                                    State taxes, fees, and shipping are not included. A $200 reservation fee is required to lock in this deal and is separate from the vehicle price and down payment. The fee is refundable only if the deal is not completed. {listing.mileagePerYear ? new Intl.NumberFormat("en-US").format(listing.mileagePerYear) : "2,000"} miles/year
                                 </p>
                             </div>
                         </aside>

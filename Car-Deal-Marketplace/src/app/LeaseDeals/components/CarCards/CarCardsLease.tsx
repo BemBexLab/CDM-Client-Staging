@@ -1062,7 +1062,7 @@ export default function CarCardGridLease({
 
                                     {/* Title */}
                                     <h2 className="mt-1 text-[20px] font-bold text-[#1A1A1A] leading-tight">
-                                        {car.model && `${car.model}`} {car.trim}
+                                        {car.model && `${car.model}`} <br /> <span className="text-[16px]">{car.trim}</span>
                                     </h2>
 
                                     {/* Pricing Grid */}
