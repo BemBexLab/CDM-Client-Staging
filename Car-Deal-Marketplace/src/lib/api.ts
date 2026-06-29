@@ -848,6 +848,32 @@ export async function getAdminLeaseLeads() {
   return res.json();
 }
 
+// ADMIN: Get all lease deal reservations
+export async function getAdminLeaseDealReservations() {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/admin/lease-deal-reservations`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ADMIN: Delete a lease deal reservation
+export async function deleteAdminLeaseDealReservation(id: string) {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/admin/lease-deal-reservations/${id}`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
 // ADMIN: Update lease lead status
 export async function adminUpdateLeaseLeadStatus(id: string, status: string) {
   const headers = await getAuthHeaders();

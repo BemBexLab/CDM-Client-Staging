@@ -68,6 +68,11 @@ export class PaymentsService {
           leaseListingId: listing.id,
           dealerId: listing.dealerId ?? '',
           brokerId: listing.brokerId ?? '',
+          // Store granular address fields so confirmation doesn't need to split the joined string
+          customerAddress1: dto.address1?.trim() ?? '',
+          customerCity: dto.city?.trim() ?? '',
+          customerState: dto.state?.trim() ?? '',
+          customerZip: dto.zip?.trim() ?? '',
         },
         description: `Lease reservation for ${listing.year} ${listing.make} ${listing.model}`.trim(),
       });
@@ -173,6 +178,68 @@ export class PaymentsService {
       },
       include: { leaseListing: true },
     });
+
+    // Create a LeaseDealReservation record with customer details.
+    // Prefer granular fields stored in Stripe metadata; fall back to splitting the joined address string.
+    try {
+      const meta = paymentIntent.metadata ?? {};
+      const addressParts = existingLead.address?.split(', ') ?? [];
+
+      const customerAddress = meta.customerAddress1 || addressParts[0] || null;
+      const customerCity = meta.customerCity || addressParts[1] || null;
+      const customerState = meta.customerState || addressParts[2] || null;
+      const customerZip = meta.customerZip || addressParts[3] || null;
+
+      await this.prisma.leaseDealReservation.create({
+        data: {
+          customerName: existingLead.name || '',
+          customerEmail: existingLead.email,
+          customerPhone: existingLead.phone || null,
+          customerAddress,
+          customerCity,
+          customerState,
+          customerZip,
+          amountPaid: paymentIntent.amount / 100, // Convert cents to dollars
+          currency: paymentIntent.currency,
+          stripePaymentId: paymentIntent.id,
+          leaseListingId: existingLead.leaseListingId,
+          dealerId: existingLead.dealerId || null,
+          brokerId: existingLead.brokerId || null,
+          leaseLeadId: existingLead.id,
+          status: 'Completed',
+        },
+      });
+      this.logger.log(`LeaseDealReservation created for lead ${existingLead.id}`);
+    } catch (reservationError: any) {
+      this.logger.error(
+        `Failed to create LeaseDealReservation for lead ${existingLead.id}: ${reservationError?.message || reservationError}`,
+      );
+    }
+
+    // Decrement dealsAvailable on the lease listing (stored as a string number).
+    // We guard against null, non-numeric values, and going below 0.
+    try {
+      const listingForCount = await this.prisma.leaseListing.findUnique({
+        where: { id: existingLead.leaseListingId },
+        select: { dealsAvailable: true },
+      });
+      if (listingForCount) {
+        const current = parseInt(listingForCount.dealsAvailable ?? '0', 10);
+        if (!isNaN(current) && current > 0) {
+          await this.prisma.leaseListing.update({
+            where: { id: existingLead.leaseListingId },
+            data: { dealsAvailable: String(current - 1) },
+          });
+          this.logger.log(
+            `dealsAvailable decremented to ${current - 1} for listing ${existingLead.leaseListingId}`,
+          );
+        }
+      }
+    } catch (decrementError: any) {
+      this.logger.error(
+        `Failed to decrement dealsAvailable for listing ${existingLead.leaseListingId}: ${decrementError?.message || decrementError}`,
+      );
+    }
 
     await this.notifyReservationPaid(updatedLead).catch((error) => {
       this.logger.warn(`Failed to create reservation-paid notifications: ${error?.message || error}`);

@@ -9,6 +9,7 @@ import { ListingService } from '../listing/listing.service';
 import { LeaseListingService } from '../lease-listing/lease-listing.service';
 import { LeadsService } from '../leads/leads.service';
 import { GlobalLeaseConfigService } from './global-lease-config.service';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Controller('admin')
 @UseGuards(SupabaseAuthGuard, RolesGuard)
@@ -22,12 +23,36 @@ export class AdminController {
     private readonly leadsService: LeadsService,
     private readonly usersService: UsersService,
     private readonly globalLeaseConfigService: GlobalLeaseConfigService,
+    private readonly prisma: PrismaService,
   ) { }
 
   // GET /admin/lease-config -> global lease settings shared by all lease listings
   @Get('lease-config')
   async getLeaseConfig() {
     return this.globalLeaseConfigService.getConfig();
+  }
+
+  // GET /admin/lease-deal-reservations -> list all lease deal reservations (admin-only)
+  @Get('lease-deal-reservations')
+  async getLeaseDealReservations() {
+    return this.prisma.leaseDealReservation.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: {
+        leaseListing: { select: { year: true, make: true, model: true, trim: true } },
+        dealer: { select: { id: true, name: true, email: true, phone: true } },
+        broker: { select: { id: true, name: true, email: true, phone: true } },
+      },
+    });
+  }
+
+  // DELETE /admin/lease-deal-reservations/:id -> delete a single reservation (admin-only)
+  @Delete('lease-deal-reservations/:id')
+  @HttpCode(200)
+  async deleteLeaseDealReservation(@Param('id') id: string) {
+    const existing = await this.prisma.leaseDealReservation.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Reservation not found');
+    await this.prisma.leaseDealReservation.delete({ where: { id } });
+    return { ok: true };
   }
 
   // PATCH /admin/lease-config -> update global lease settings

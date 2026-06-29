@@ -13,6 +13,7 @@ const navigationItems = [
   { name: "Listing Management", link: "/AdminPanel/ListingManagement" },
   { name: "Lease Listings", link: "/AdminPanel/LeaseListingManagement" },
   { name: "Lease Leads", link: "/AdminPanel/LeaseLeadsManagement" },
+  { name: "Lease Deal Reservation", link: "/AdminPanel/LeaseDealReservation" },
   { name: "User Management", link: "/AdminPanel/UserManagement" },
   { name: "Leads Management", link: "/AdminPanel/LeadsManagement" },
   { name: "Contact Management", link: "/AdminPanel/ContactManagement" },

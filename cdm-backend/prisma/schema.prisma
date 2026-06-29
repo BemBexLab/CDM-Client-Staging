@@ -3,60 +3,62 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
 
 model Dealer {
-  id               String            @id @default(uuid())
-  name             String
-  email            String            @unique
-  password         String            @default("")
-  phone            String?
-  fakePhone        String?           @default("+1 786 673 9161")
-  description     String?
-  adress           String?
-  zip              String?
-  role             Role              @default(BUYER)
-  createdAt        DateTime          @default(now()) @map("created_at")
-  lastLogin        DateTime          @default(now()) @map("last_login")
-  profilePicture   String?           @map("profile_picture")
-  sftpUsername     String?           @unique @map("sftp_username")
-  sftpPassword     String?           @map("sftp_password")
-  leadEmail        String?           @default("leads@cardealmarketplace.com") @map("lead_email") @db.VarChar
-  leads            Lead[]
-  favorites        Favorite[]
-  financeEstimates FinanceEstimate[]
-  invites          Invite[]
-  notifications    Notification[]
-  listings         Listing[]
-  leaseListings    LeaseListing[]
-  leaseLeads       LeaseLead[]
+  id                    String                 @id @default(uuid())
+  name                  String
+  email                 String                 @unique
+  password              String                 @default("")
+  phone                 String?
+  role                  Role                   @default(BUYER)
+  createdAt             DateTime               @default(now()) @map("created_at")
+  lastLogin             DateTime               @default(now()) @map("last_login")
+  profilePicture        String?                @map("profile_picture")
+  sftpUsername          String?                @unique @map("sftp_username")
+  adress                String?
+  sftpPassword          String?                @map("sftp_password")
+  zip                   String?
+  leadEmail             String?                @default("leads@cardealmarketplace.com") @map("lead_email") @db.VarChar
+  fakePhone             String?                @default("+1 786 673 9161")
+  description           String?
+  leads                 Lead[]
+  favorites             Favorite[]
+  financeEstimates      FinanceEstimate[]
+  invites               Invite[]
+  leaseLeads            LeaseLead[]
+  leaseListings         LeaseListing[]
+  notifications         Notification[]
+  listings              Listing[]
+  leaseDealReservations LeaseDealReservation[]
 
   @@map("dealers")
 }
 
 model Broker {
-  id               String            @id @default(uuid())
-  name             String
-  email            String            @unique
-  password         String            @default("")
-  phone            String?
-  fakePhone        String?           @default("+1 786 673 9161")
-  brokerListingLimit Int              @default(5) @map("broker_listing_limit")
-  description      String?
-  adress           String?
-  zip              String?
-  role             Role              @default(BUYER)
-  createdAt        DateTime          @default(now()) @map("created_at")
-  lastLogin        DateTime          @default(now()) @map("last_login")
-  profilePicture   String?           @map("profile_picture")
-  leadEmail        String?           @default("leads@cardealmarketplace.com") @map("lead_email") @db.VarChar
-  leads            Lead[]
-  favorites        Favorite[]
-  leaseListings    LeaseListing[]
-  leaseLeads       LeaseLead[]
+  id                    String                 @id @default(uuid())
+  name                  String
+  email                 String                 @unique
+  password              String                 @default("")
+  phone                 String?
+  fakePhone             String?                @default("+1 786 673 9161")
+  description           String?
+  adress                String?
+  zip                   String?
+  role                  Role                   @default(BUYER)
+  createdAt             DateTime               @default(now()) @map("created_at")
+  lastLogin             DateTime               @default(now()) @map("last_login")
+  profilePicture        String?                @map("profile_picture")
+  leadEmail             String?                @default("leads@cardealmarketplace.com") @map("lead_email") @db.VarChar
+  brokerListingLimit    Int                    @default(5) @map("broker_listing_limit")
+  leads                 Lead[]
+  favorites             Favorite[]
+  leaseLeads            LeaseLead[]
+  leaseListings         LeaseListing[]
+  leaseDealReservations LeaseDealReservation[]
 
   @@map("brokers")
 }
@@ -67,23 +69,20 @@ model User {
   email          String   @unique
   password       String   @default("")
   phone          String?
-  zip            String?
   role           Role     @default(BUYER)
   createdAt      DateTime @default(now()) @map("created_at")
   lastLogin      DateTime @default(now()) @map("last_login")
   profilePicture String?  @map("profile_picture")
   dealer_id      String?
+  zip            String?
   invites        Invite[]
 
   @@map("users")
 }
 
 model Listing {
-  id               String            @id @default(uuid())
+  id               String            @id @default(dbgenerated("gen_random_uuid()"))
   dealerId         String
-  dealerName       String? 
-  phoneNumber      String?
-  vdpUrl           String?
   year             Int
   make             String
   model            String
@@ -110,6 +109,9 @@ model Listing {
   zip              String?           @map("zip")
   latitude         Float?            @map("latitude")
   longitude        Float?            @map("longitude")
+  dealerName       String?
+  phoneNumber      String?
+  vdpUrl           String?
   dcid             String?
   leads            Lead[]
   favorites        Favorite[]
@@ -126,6 +128,7 @@ model Listing {
   @@index([price])
   @@index([condition])
   @@index([status, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)], map: "idx_vehicles_status_created_at")
   @@map("vehicles")
 }
 
@@ -153,6 +156,7 @@ model ListingImage {
   listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
   @@index([listingId, sortOrder])
+  @@index([listingId, sortOrder], map: "idx_vehicle_images_car_id_sort")
   @@map("vehicle_images")
 }
 
@@ -169,19 +173,19 @@ model Contact {
 }
 
 model Favorite {
-  id        String   @id @default(uuid())
-  listingId String   @map("listing_id")
-  createdAt DateTime @default(now()) @map("created_at")
-  buyerId   String   @map("buyer_id")
-  buyer     Dealer   @relation(fields: [buyerId], references: [id], onDelete: Cascade)
-  buyerBrokerId String? @map("buyer_broker_id")
-  buyerBroker   Broker? @relation(fields: [buyerBrokerId], references: [id], onDelete: Cascade)
-  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  id            String   @id @default(uuid())
+  listingId     String   @map("listing_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  buyerId       String   @map("buyer_id")
+  buyerBrokerId String?  @map("buyer_broker_id")
+  buyerBroker   Broker?  @relation(fields: [buyerBrokerId], references: [id], onDelete: Cascade)
+  buyer         Dealer   @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  listing       Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
+  @@unique([buyerId, listingId])
   @@index([buyerId])
   @@index([buyerBrokerId])
   @@index([listingId])
-  @@unique([buyerId, listingId])
   @@map("favorites")
 }
 
@@ -278,65 +282,95 @@ model Invite {
 }
 
 model GlobalLeaseConfig {
-  id                      String   @id @default(uuid())
-  contactNumber           String   @default("") @map("contact_number")
-  reservePrice            Float    @default(0) @map("reserve_price")
-  updatedAt               DateTime @updatedAt @map("updated_at")
-  updatedBy               String?  @map("updated_by") // Admin ID who made the update
+  id            String   @id @default(uuid())
+  contactNumber String   @default("") @map("contact_number")
+  reservePrice  Float    @default(0) @map("reserve_price")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  updatedBy     String?  @map("updated_by")
 
   @@map("global_lease_config")
 }
 
 model LeaseListing {
-  id                String   @id @default(uuid())
-  dealerId          String?
-  brokerId          String?  @map("broker_id")
-  year              Int
-  make              String
-  model             String
-  trim              String?
-  monthlyPayment    Float    @map("monthly_payment")
-  dueAtSigning      Float    @map("due_at_signing")
-  leaseTermMonths   Int      @map("lease_term_months")
-  mileagePerYear    Int      @map("mileage_per_year")
-  dealsAvailable    String?  @map("deals_available")
-  description       String?
-  photos            String[] @default([])
-  disclaimer        String?  @default("Taxes and shipping not included") @map("disclaimer")
-  // Status: Pending -> requires admin approval to become Active
-  status            ListingStatus @default(Pending)
-  createdAt         DateTime @default(now()) @map("created_at")
-  updatedAt         DateTime @updatedAt @map("updated_at")
-  broker            Broker?  @relation(fields: [brokerId], references: [id], onDelete: Cascade)
-  dealer            Dealer?   @relation(fields: [dealerId], references: [id], onDelete: Cascade)
-  leaseLeads        LeaseLead[]
+  id                    String                 @id @default(uuid())
+  dealerId              String?
+  year                  Int
+  make                  String
+  model                 String
+  trim                  String?
+  monthlyPayment        Float                  @map("monthly_payment")
+  dueAtSigning          Float                  @map("due_at_signing")
+  leaseTermMonths       Int                    @map("lease_term_months")
+  mileagePerYear        Int                    @map("mileage_per_year")
+  dealsAvailable        String?                @map("deals_available")
+  description           String?
+  photos                String[]               @default([])
+  disclaimer            String?                @default("Taxes and shipping not included") @map("disclaimer")
+  createdAt             DateTime               @default(now()) @map("created_at")
+  updatedAt             DateTime               @updatedAt @map("updated_at")
+  brokerId              String?                @map("broker_id")
+  status                ListingStatus          @default(Pending)
+  leaseLeads            LeaseLead[]
+  broker                Broker?                @relation(fields: [brokerId], references: [id], onDelete: Cascade)
+  dealer                Dealer?                @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+  leaseDealReservations LeaseDealReservation[]
 
   @@index([status])
   @@map("lease_listings")
 }
 
 model LeaseLead {
-  id              String          @id @default(uuid())
-  leaseListingId  String          @map("lease_listing_id")
-  dealerId        String?         @map("dealer_id")
-  brokerId        String?         @map("broker_id")
-  email           String
-  phone           String?
-  name            String?
-  address         String?         @map("address")
-  message         String?
-  status          LeaseLeadStatus @default(Unpaid)
-  isPushed        Boolean         @default(false) @map("is_pushed")
-  createdAt       DateTime        @default(now()) @map("created_at")
-
-  leaseListing    LeaseListing    @relation(fields: [leaseListingId], references: [id], onDelete: Cascade)
-  dealer          Dealer?         @relation(fields: [dealerId], references: [id], onDelete: Cascade)
-  broker          Broker?         @relation(fields: [brokerId], references: [id], onDelete: Cascade)
+  id             String          @id @default(uuid())
+  leaseListingId String          @map("lease_listing_id")
+  dealerId       String?         @map("dealer_id")
+  brokerId       String?         @map("broker_id")
+  email          String
+  phone          String?
+  name           String?
+  address        String?         @map("address")
+  message        String?
+  status         LeaseLeadStatus @default(Unpaid)
+  createdAt      DateTime        @default(now()) @map("created_at")
+  isPushed       Boolean         @default(false) @map("is_pushed")
+  broker         Broker?         @relation(fields: [brokerId], references: [id], onDelete: Cascade)
+  dealer         Dealer?         @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+  leaseListing   LeaseListing    @relation(fields: [leaseListingId], references: [id], onDelete: Cascade)
 
   @@index([dealerId])
   @@index([brokerId])
   @@index([leaseListingId])
   @@map("lease_leads")
+}
+
+model LeaseDealReservation {
+  id              String   @id @default(uuid())
+  customerName    String   @map("customer_name")
+  customerEmail   String   @map("customer_email")
+  customerPhone   String?  @map("customer_phone")
+  customerAddress String?  @map("customer_address")
+  customerCity    String?  @map("customer_city")
+  customerState   String?  @map("customer_state")
+  customerZip     String?  @map("customer_zip")
+  amountPaid      Float    @map("amount_paid")
+  currency        String   @default("usd")
+  stripePaymentId String?  @map("stripe_payment_id")
+  leaseListingId  String   @map("lease_listing_id")
+  dealerId        String?  @map("dealer_id")
+  brokerId        String?  @map("broker_id")
+  leaseLeadId     String?  @map("lease_lead_id")
+  status          String   @default("Completed")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  leaseListing LeaseListing @relation(fields: [leaseListingId], references: [id], onDelete: Cascade)
+  dealer       Dealer?      @relation(fields: [dealerId], references: [id], onDelete: SetNull)
+  broker       Broker?      @relation(fields: [brokerId], references: [id], onDelete: SetNull)
+
+  @@index([leaseListingId])
+  @@index([dealerId])
+  @@index([brokerId])
+  @@index([customerEmail])
+  @@map("lease_deal_reservations")
 }
 
 enum Role {
@@ -347,10 +381,10 @@ enum Role {
 }
 
 enum ListingStatus {
-  Pending
   Active
   Archived
   Sold
+  Pending
 }
 
 enum LeaseLeadStatus {

@@ -1,4 +1,0 @@
--- Manual migration: lead_email was added manually to database
--- This migration is empty because the column already exists
--- AlterTable
--- ALTER TABLE "dealers" ADD COLUMN "lead_email" VARCHAR;
