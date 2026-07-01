@@ -14,23 +14,11 @@ import { UpdateListingDto } from './dto/update-listing.dto';
 @Injectable()
 export class ListingService {
   private readonly logger = new Logger(ListingService.name);
-  private listingReadQueue: Promise<void> = Promise.resolve();
 
   constructor(private prisma: PrismaService, private notifications: NotificationsService) { }
 
   private async runListingRead<T>(task: () => Promise<T>): Promise<T> {
-    const previous = this.listingReadQueue;
-    let release!: () => void;
-    this.listingReadQueue = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-
-    await previous;
-    try {
-      return await task();
-    } finally {
-      release();
-    }
+    return task();
   }
 
   private isDatabaseUnavailableError(error: unknown) {
@@ -253,7 +241,7 @@ export class ListingService {
           const batch = await this.prisma.listing.findMany({
             where,
             include: {
-              dealer: { select: { id: true, name: true, email: true, phone: true } },
+              dealer: { select: { id: true, name: true, email: true, phone: true, fakePhone: true } },
               images: { orderBy: { sortOrder: 'asc' }, select: { id: true, imageUrl: true, sortOrder: true } }
             },
             orderBy: { createdAt: 'desc' },
@@ -274,7 +262,7 @@ export class ListingService {
             this.prisma.listing.findMany({
               where,
               include: {
-                dealer: { select: { id: true, name: true, email: true, phone: true } },
+                dealer: { select: { id: true, name: true, email: true, phone: true, fakePhone: true } },
                 images: { orderBy: { sortOrder: 'asc' }, select: { id: true, imageUrl: true, sortOrder: true } },
               },
               orderBy: { createdAt: 'desc' },
@@ -474,14 +462,28 @@ export class ListingService {
 
   async findAllAdmin() {
     return this.prisma.listing.findMany({
-      include: { dealer: true, images: { orderBy: { sortOrder: 'asc' } } },
+      include: {
+        dealer: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            fakePhone: true,
+            role: true,
+          },
+        },
+        images: { orderBy: { sortOrder: 'asc' }, select: { id: true, imageUrl: true, sortOrder: true } },
+      },
+      orderBy: { createdAt: 'desc' },
     });
   }
 
   async findByDealer(dealerId: string) {
     return this.prisma.listing.findMany({
       where: { dealerId },
-      include: { images: { orderBy: { sortOrder: 'asc' } } },
+      include: { images: { orderBy: { sortOrder: 'asc' }, select: { id: true, imageUrl: true, sortOrder: true } } },
+      orderBy: { createdAt: 'desc' },
     });
   }
 

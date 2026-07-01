@@ -3,18 +3,19 @@
 import { useEffect, useState } from "react";
 import { Bell } from "lucide-react";
 import Image from "next/image";
-import { getBrokerProfile } from "@/lib/api";
 import {
   getMyNotifications,
   markMyNotificationRead,
   deleteMyNotification,
   clearMyNotifications,
 } from "@/lib/api";
+import { useBrokerPortal } from "../BrokerPortalContext";
 
 type BrokerProfile = { name?: string; email?: string; profileImage?: string };
 
 const Header = () => {
-  const [brokerInfo, setBrokerInfo] = useState<BrokerProfile>({});
+  const { brokerProfile } = useBrokerPortal();
+  const brokerInfo: BrokerProfile = brokerProfile || {};
   const [notifications, setNotifications] = useState<any[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
 
@@ -74,17 +75,6 @@ const Header = () => {
   };
 
   useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        const profile = await getBrokerProfile();
-        if (mounted) setBrokerInfo(profile);
-      } catch (err: any) {
-        if (process.env.NODE_ENV !== "production") {
-          console.warn("Broker profile not available:", err?.message || err);
-        }
-      }
-    })();
     loadNotifications();
 
     // Poll for notifications every 30 seconds
@@ -94,7 +84,6 @@ const Header = () => {
     }, 30000);
 
     return () => {
-      mounted = false;
       clearInterval(pollInterval);
     };
   }, []);

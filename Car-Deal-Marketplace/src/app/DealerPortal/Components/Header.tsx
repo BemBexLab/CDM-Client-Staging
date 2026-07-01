@@ -3,18 +3,19 @@
 import { useEffect, useState } from "react";
 import { Bell, MessageSquare } from "lucide-react";
 import Image from "next/image";
-import { getDealerProfile } from "@/lib/api";
 import {
   getMyNotifications,
   markMyNotificationRead,
   deleteMyNotification,
   clearMyNotifications,
 } from "@/lib/api";
+import { useDealerPortal } from "../DealerPortalContext";
 
 type DealerProfile = { name?: string; email?: string; profileImage?: string };
 
 const Header = () => {
-  const [dealerInfo, setDealerInfo] = useState<DealerProfile>({});
+  const { dealerProfile } = useDealerPortal();
+  const dealerInfo: DealerProfile = dealerProfile || {};
   const [notifications, setNotifications] = useState<any[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
 
@@ -74,18 +75,6 @@ const Header = () => {
   };
 
   useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        const profile = await getDealerProfile(); // cookie is sent by the fetch in api.ts
-        if (mounted) setDealerInfo(profile);
-      } catch (err: any) {
-        // Likely 401 when not logged in; keep header usable
-        if (process.env.NODE_ENV !== "production") {
-          console.warn("Dealer profile not available:", err?.message || err);
-        }
-      }
-    })();
     // load dealer notifications on mount
     loadNotifications();
 
@@ -96,7 +85,6 @@ const Header = () => {
     }, 30000);
 
     return () => {
-      mounted = false;
       clearInterval(pollInterval);
     };
   }, []);

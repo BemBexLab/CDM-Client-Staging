@@ -140,6 +140,28 @@ export class AdminController {
     return { sellers, buyers, admins };
   }
 
+  // GET /admin/dashboard-data -> compact data for dashboard cards/charts
+  @Get('dashboard-data')
+  async getDashboardData() {
+    const [dealers, brokers, users, leads, listings] = await Promise.all([
+      this.prisma.dealer.findMany({ select: { id: true, role: true, createdAt: true } }),
+      this.prisma.broker.findMany({ select: { id: true, createdAt: true } }),
+      this.prisma.user.findMany({ select: { id: true, role: true, createdAt: true } }),
+      this.prisma.lead.findMany({ select: { id: true, createdAt: true } }),
+      this.prisma.listing.findMany({ select: { id: true, createdAt: true } }),
+    ]);
+
+    return {
+      users: [
+        ...dealers.map((u) => ({ id: u.id, role: u.role, createdAt: u.createdAt })),
+        ...brokers.map((u) => ({ id: u.id, role: 'BROKER', createdAt: u.createdAt })),
+        ...users.map((u) => ({ id: u.id, role: u.role, createdAt: u.createdAt })),
+      ],
+      leads,
+      listings,
+    };
+  }
+
   // GET /admin/listings -> list all listings with dealer info
   @Get('listings')
   async getListings() {

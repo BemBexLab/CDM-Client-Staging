@@ -56,6 +56,7 @@ export class NotificationsService {
         const result = await this.prisma.notification.findMany({
             where: { recipientRole: 'ADMIN' },
             orderBy: { createdAt: 'desc' },
+            take: 50,
         });
         console.log('[Service:getAdminNotifications] Found', result?.length || 0, 'admin notifications');
         return result;
@@ -94,7 +95,7 @@ export class NotificationsService {
             console.log('[Service:getNotificationsForDealer] Query with recipientId only (no role provided):', dealerId);
         }
 
-        const res = await this.prisma.notification.findMany({ where, orderBy: { createdAt: 'desc' } });
+        const res = await this.prisma.notification.findMany({ where, orderBy: { createdAt: 'desc' }, take: 50 });
         console.log(`[Service:getNotificationsForDealer] dealerId=${dealerId} role=${role} -> ${res?.length || 0} items`);
         return res;
     }

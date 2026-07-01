@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
 import { FaHeart, FaPhone, FaCheckCircle, FaMapMarkerAlt, FaEnvelope } from "react-icons/fa";
 import { FiMoreHorizontal } from "react-icons/fi";
-import { fetchListingsPaginated, fetchMyFavorites, createFavorite, removeFavoriteByListing, fetchDealerPublicProfile } from "@/lib/api";
+import { fetchListingsPaginated, fetchMyFavorites, createFavorite, removeFavoriteByListing } from "@/lib/api";
 import { supabase } from '@/lib/supabaseClient';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
@@ -85,7 +85,6 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
   const [togglingFavorite, setTogglingFavorite] = useState<string | null>(null);
   const [pendingAddIds, setPendingAddIds] = useState<Set<string>>(new Set());
-  const [dealerProfiles, setDealerProfiles] = useState<Record<string, any>>({});
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
   const [showEstModal, setShowEstModal] = useState(false);
@@ -289,32 +288,6 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
     })();
   }, []);
 
-  // Fetch public dealer profiles for listings (cache by dealerId)
-  useEffect(() => {
-    if (!carListings || carListings.length === 0) return;
-    let cancelled = false;
-
-    const uniqueIds = Array.from(new Set(carListings.map((c) => c.dealerId).filter(Boolean)));
-    const idsToFetch = uniqueIds.filter((id) => !dealerProfiles[id]);
-    if (idsToFetch.length === 0) return;
-
-    (async () => {
-      for (const id of idsToFetch) {
-        if (cancelled) break;
-        try {
-          const profile = await fetchDealerPublicProfile(id);
-          if (cancelled) break;
-          setDealerProfiles((prev) => ({ ...prev, [id]: profile }));
-        } catch (err) {
-          // ignore individual fetch errors
-          console.warn('Failed to fetch dealer profile', id, err);
-        }
-      }
-    })();
-
-    return () => { cancelled = true; };
-  }, [carListings, dealerProfiles]);
-
   // Responsive layout is handled by the grid (auto-fit / minmax)
 
   // Apply only client-side-only filters (those not yet supported by backend)
@@ -440,7 +413,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
       `}</style>
       {/* Card Grid: fluid responsive columns with max columns on larger screens */}
       <div className="grid gap-6 w-full items-stretch car-grid">
-        {filteredListings.map((car) => {
+        {filteredListings.map((car, index) => {
           // ✅ NEW: Extract imageUrl from first image
           const firstImage = car.images?.[0];
           const imageUrl = firstImage
@@ -458,15 +431,14 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
           const FAKE_DEALER_DISPLAY = '(833) 726-1126';
           const FAKE_DEALER_TEL = '8337261126';
           const dealer = (car as any).dealer || {};
-          const profileFromMap = dealerProfiles[car.dealerId] || {};
-          const dealerFakeDisplay = dealer.fakePhone || dealer.fake_phone || profileFromMap.fakePhone || profileFromMap.fake_phone || null;
+          const dealerFakeDisplay = dealer.fakePhone || dealer.fake_phone || null;
           // Normalize tel (digits only) when coming from a formatted display
           const normalizeTel = (s: string | undefined | null) => s ? String(s).replace(/[^0-9+]/g, '') : '';
           const telFromFake = dealerFakeDisplay ? normalizeTel(dealerFakeDisplay) : '';
-          const telFromReal = dealer.phone ? normalizeTel(dealer.phone) : (profileFromMap.phone ? normalizeTel(profileFromMap.phone) : '');
+          const telFromReal = dealer.phone ? normalizeTel(dealer.phone) : '';
           const telNumber = telFromFake || telFromReal || FAKE_DEALER_TEL;
           const displayPhone = dealerFakeDisplay || FAKE_DEALER_DISPLAY;
-          const dealerEmail = dealer.email || profileFromMap.email || 'Not provided';
+          const dealerEmail = dealer.email || 'Not provided';
           return (
             <div
               key={car.id}
@@ -488,7 +460,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                     fill
                     className="object-cover "
                     sizes="(min-width:1280px) 33vw, (min-width:1024px) 50vw, 100vw"
-                    priority
+                    priority={index < 2}
                   />
                   <div className="absolute left-3 top-3 bg-white/90 text-xs text-gray-600 px-3 py-1 rounded-full flex items-center gap-1">
                     <FaMapMarkerAlt className="text-gray-500 h-4 w-4" /> {formatLocation(car)}

@@ -1168,6 +1168,18 @@ export async function getAdminUsersCount() {
   return res.json();
 }
 
+// ADMIN: Compact dashboard data (dates/roles only)
+export async function getAdminDashboardData() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/admin/dashboard-data`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
 // ADMIN: Get all listings (admin-only)
 export async function getAdminListings() {
   const headers = await getAuthHeaders();

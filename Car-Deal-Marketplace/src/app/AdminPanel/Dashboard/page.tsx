@@ -18,7 +18,7 @@ import {
   Pie,
   Cell,
 } from 'recharts';
-import { getAdminLeads, getAdminUsers, getAdminListings } from '../../../lib/api';
+import { getAdminDashboardData } from '../../../lib/api';
 
 const FILTERS = ['yearly', 'monthly', 'weekly', 'daily'];
 
@@ -36,6 +36,11 @@ const Dashboard = () => {
   const [listingsFilter, setListingsFilter] = useState<'yearly' | 'monthly' | 'weekly' | 'daily'>('monthly');
   const [listingsSeries, setListingsSeries] = useState<any[]>([]);
   const [sellersPie, setSellersPie] = useState<any[]>([]);
+  const [dashboardData, setDashboardData] = useState<{ users: any[]; leads: any[]; listings: any[] }>({
+    users: [],
+    leads: [],
+    listings: [],
+  });
 
   // Fetch admin data and build series
   useEffect(() => {
@@ -44,16 +49,18 @@ const Dashboard = () => {
       setLoading(true);
       setError(null);
       try {
-        const [leads, users, listings] = await Promise.all([
-          getAdminLeads().catch(() => []),
-          getAdminUsers().catch(() => []),
-          getAdminListings().catch(() => []),
-        ]);
+        const data = await getAdminDashboardData();
 
         if (!mounted) return;
 
+        const users = Array.isArray(data?.users) ? data.users : [];
+        const leads = Array.isArray(data?.leads) ? data.leads : [];
+        const listings = Array.isArray(data?.listings) ? data.listings : [];
+
+        setDashboardData({ users, leads, listings });
+
         // Count buyers and sellers only (exclude admins) for totalUsers
-        const allUsers = Array.isArray(users) ? users : [];
+        const allUsers = users;
         let buyersCount = 0;
         let sellersCount = 0;
         allUsers.forEach((u: any) => {
@@ -64,9 +71,9 @@ const Dashboard = () => {
 
         // Basic summary stats (totalUsers = buyers + sellers)
         setStats({
-          totalListings: Array.isArray(listings) ? listings.length : 0,
+          totalListings: listings.length,
           totalUsers: buyersCount + sellersCount,
-          leads: Array.isArray(leads) ? leads.length : 0,
+          leads: leads.length,
           revenue: 0,
         });
 
@@ -90,34 +97,12 @@ const Dashboard = () => {
 
   // Rebuild series when filters change
   useEffect(() => {
-    async function rebuild() {
-      try {
-        const [users, leads, listings] = await Promise.all([
-          getAdminUsers().catch(() => []),
-          getAdminLeads().catch(() => []),
-          getAdminListings().catch(() => []),
-        ]);
-        // Update buyer/seller counts for the summary stats
-        const allUsers = Array.isArray(users) ? users : [];
-        let buyersCount = 0;
-        let sellersCount = 0;
-        allUsers.forEach((u: any) => {
-          const r = (u.role || '').toUpperCase();
-          if (r === 'BUYER') buyersCount += 1;
-          else if (r === 'SELLER') sellersCount += 1;
-        });
-        setStats(prev => ({ ...prev, totalUsers: buyersCount + sellersCount }));
-
-        setBuyersSeries(buildSeriesFromUsers(users, buyerFilter));
-        setLeadsSeries(buildSeriesFromItems(leads, leadsFilter));
-        setListingsSeries(buildSeriesFromItems(listings, listingsFilter));
-        setSellersPie(buildSellersPie(users));
-      } catch (err) {
-        console.error(err);
-      }
-    }
-    rebuild();
-  }, [buyerFilter, leadsFilter, listingsFilter]);
+    const { users, leads, listings } = dashboardData;
+    setBuyersSeries(buildSeriesFromUsers(users, buyerFilter));
+    setLeadsSeries(buildSeriesFromItems(leads, leadsFilter));
+    setListingsSeries(buildSeriesFromItems(listings, listingsFilter));
+    setSellersPie(buildSellersPie(users));
+  }, [buyerFilter, leadsFilter, listingsFilter, dashboardData]);
 
   if (error) return <div className="p-6 text-red-600">{error}</div>;
 

@@ -79,8 +79,10 @@ export const BrokerPortalProvider = ({ children }: { children: ReactNode }) => {
 
     useEffect(() => {
         (async () => {
-            if (!listingsFetched) await refetchListings();
-            if (!brokerProfileFetched) await refetchBrokerProfile();
+            await Promise.all([
+                !listingsFetched && refetchListings(),
+                !brokerProfileFetched && refetchBrokerProfile(),
+            ]);
         })();
     }, []);
 
