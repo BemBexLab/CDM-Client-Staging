@@ -26,6 +26,26 @@ export class AdminController {
     private readonly prisma: PrismaService,
   ) { }
 
+  private async getRoleRecords(id: string) {
+    const [dealer, user, broker] = await Promise.all([
+      this.dealerService.findById(id).catch(() => null),
+      this.usersService.findById(id).catch(() => null),
+      this.brokerService.findById(id).catch(() => null),
+    ]);
+
+    return { dealer, user, broker };
+  }
+
+  private async cleanupDuplicateRoleRows(id: string, keep: 'DEALER' | 'BROKER' | 'USER') {
+    const deletes: Promise<any>[] = [];
+
+    if (keep !== 'USER') deletes.push(this.prisma.user.deleteMany({ where: { id } }));
+    if (keep !== 'DEALER') deletes.push(this.prisma.dealer.deleteMany({ where: { id } }));
+    if (keep !== 'BROKER') deletes.push(this.prisma.broker.deleteMany({ where: { id } }));
+
+    await Promise.all(deletes);
+  }
+
   // GET /admin/lease-config -> global lease settings shared by all lease listings
   @Get('lease-config')
   async getLeaseConfig() {
@@ -272,62 +292,73 @@ export class AdminController {
     // allow SELLER, BUYER, BROKER and ADMIN role transitions via admin API
     if (!['SELLER', 'BUYER', 'BROKER', 'ADMIN'].includes(role)) throw new BadRequestException('Invalid role');
 
-    // Try to find record in both tables
-    let dealer: any = null;
-    let user: any = null;
-    try { dealer = await this.dealerService.findById(id); } catch (e) { dealer = null; }
-    try { user = await this.usersService.findById(id); } catch (e) { user = null; }
+    const { dealer, user, broker } = await this.getRoleRecords(id);
 
     if (role === 'SELLER') {
-      if (dealer) {
-        // already a dealer, just update role flag if necessary
-        await this.dealerService.updateRole(id, role);
-        return { ok: true };
-      }
       if (user) {
         await this.usersService.promoteToDealer(id);
-        return { ok: true };
+      } else if (dealer) {
+        await this.dealerService.updateRole(id, role);
+      } else if (broker) {
+        await this.brokerService.demoteToUser(id);
+        await this.usersService.promoteToDealer(id);
+      } else {
+        throw new NotFoundException('User not found');
       }
-      throw new NotFoundException('User not found');
+
+      await this.cleanupDuplicateRoleRows(id, 'DEALER');
+      return { ok: true };
     }
 
     if (role === 'BROKER') {
       if (user) {
         await this.brokerService.promoteToBroker(id, body?.leadEmail || body?.lead_email || null);
-        return { ok: true };
-      }
-      if (dealer) {
+      } else if (broker) {
+        await this.brokerService.updateRole(id, role);
+        if (body?.leadEmail || body?.lead_email) {
+          await this.brokerService.updateProfile(id, { leadEmail: body?.leadEmail || body?.lead_email });
+        }
+      } else if (dealer) {
         await this.dealerService.demoteToUser(id);
         await this.brokerService.promoteToBroker(id, body?.leadEmail || body?.lead_email || null);
-        return { ok: true };
+      } else {
+        throw new NotFoundException('User not found');
       }
-      if (await this.brokerService.findById(id)) {
-        await this.brokerService.updateProfile(id, { leadEmail: body?.leadEmail || body?.lead_email });
-        return { ok: true };
-      }
-      throw new NotFoundException('User not found');
+
+      await this.cleanupDuplicateRoleRows(id, 'BROKER');
+      return { ok: true };
     }
 
     if (role === 'BUYER') {
-      if (user) {
-        await this.usersService.updateRole(id, role);
-        return { ok: true };
-      }
       if (dealer) {
         await this.dealerService.demoteToUser(id);
-        return { ok: true };
+      } else if (user) {
+        await this.usersService.updateRole(id, role);
+      } else if (broker) {
+        await this.brokerService.demoteToUser(id);
+      } else {
+        throw new NotFoundException('User not found');
       }
-      throw new NotFoundException('User not found');
+
+      await this.cleanupDuplicateRoleRows(id, 'USER');
+      return { ok: true };
     }
 
     // Support promoting/demoting to ADMIN: update role on existing record (dealer or user)
     if (role === 'ADMIN') {
+      if (broker) {
+        await this.brokerService.updateRole(id, role);
+        await this.cleanupDuplicateRoleRows(id, 'BROKER');
+        return { ok: true };
+      }
       if (dealer) {
         await this.dealerService.updateRole(id, role);
+        await this.cleanupDuplicateRoleRows(id, 'DEALER');
         return { ok: true };
       }
       if (user) {
         await this.usersService.updateRole(id, role);
+        await this.cleanupDuplicateRoleRows(id, 'USER');
         return { ok: true };
       }
       throw new NotFoundException('User not found');

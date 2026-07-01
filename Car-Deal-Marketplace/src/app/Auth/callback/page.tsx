@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 import { API_URL } from '@/lib/api';
+import { resolveAuthProfile } from '@/lib/resolveAuthProfile';
 
 export default function AuthCallback() {
     const router = useRouter();
@@ -68,38 +69,20 @@ export default function AuthCallback() {
                             console.error('Failed to upsert profile:', await response.text());
                         }
 
-                        // Try to load profile to decide redirect
+                        // Try to resolve profile to decide redirect
                         try {
-                            const profileResp = await fetch(`${apiUrl}/dealer/profile`, {
-                                method: 'GET',
-                                headers: { 'Authorization': `Bearer ${data.session.access_token}` },
-                            });
-                            if (profileResp.ok) {
-                                const profile = await profileResp.json();
-                                const role = (profile.role || '').toString().toUpperCase();
-                                if (role === 'ADMIN') {
-                                    router.push('/AdminPanel');
-                                } else if (role === 'SELLER') {
-                                    router.push('/DealerPortal');
-                                } else {
-                                    router.push('/');
-                                }
+                            const resolved = await resolveAuthProfile(data.session.access_token);
+                            const role = (resolved.role || resolved.profile?.role || '').toString().toUpperCase();
+                            if (role === 'ADMIN') {
+                                router.push('/AdminPanel');
+                            } else if (role === 'BROKER') {
+                                router.push('/BrokerPortal/Profile');
+                            } else if (role === 'SELLER') {
+                                router.push('/DealerPortal');
+                            } else if (role === 'BUYER') {
+                                router.push('/MyProfile');
                             } else {
-                                // try broker profile
-                                try {
-                                    const brokerResp = await fetch(`${apiUrl}/broker/profile`, {
-                                        method: 'GET',
-                                        headers: { 'Authorization': `Bearer ${data.session.access_token}` },
-                                    });
-                                    if (brokerResp.ok) {
-                                        router.push('/BrokerPortal/Profile');
-                                    } else {
-                                        router.push('/');
-                                    }
-                                } catch (brokerErr) {
-                                    console.error('Failed to fetch broker profile after OAuth:', brokerErr);
-                                    router.push('/');
-                                }
+                                router.push('/');
                             }
                         } catch (err) {
                             console.error('Failed to fetch profile after OAuth:', err);

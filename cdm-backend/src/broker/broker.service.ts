@@ -92,19 +92,29 @@ export class BrokerService {
 
     try {
       const result = await this.prisma.$transaction(async (tx) => {
-        const createdBroker = await tx.broker.create({
-          data: {
-            id: user.id,
-            email: user.email,
-            name: user.name,
-            password: user.password || '',
-            phone: user.phone,
-            profilePicture: user.profilePicture || null,
-            leadEmail: leadEmail || 'leads@cardealmarketplace.com',
-            role: 'BROKER' as any,
-            brokerListingLimit: 5,
-          },
-        });
+        const existingBroker = await tx.broker.findUnique({ where: { id } });
+        const existingDealer = await tx.dealer.findUnique({ where: { id } });
+        const password = user.password || existingBroker?.password || existingDealer?.password || '';
+
+        const brokerData = {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          password,
+          phone: user.phone,
+          profilePicture: user.profilePicture || existingBroker?.profilePicture || existingDealer?.profilePicture || null,
+          zip: user.zip || existingBroker?.zip || existingDealer?.zip || null,
+          leadEmail: leadEmail || existingBroker?.leadEmail || existingDealer?.leadEmail || 'leads@cardealmarketplace.com',
+          role: Role.BROKER,
+          brokerListingLimit: existingBroker?.brokerListingLimit ?? 5,
+        };
+
+        const createdBroker = existingBroker
+          ? await tx.broker.update({
+            where: { id },
+            data: brokerData,
+          })
+          : await tx.broker.create({ data: brokerData });
 
         await tx.user.delete({ where: { id } });
         return createdBroker;
@@ -122,17 +132,27 @@ export class BrokerService {
 
     try {
       const result = await this.prisma.$transaction(async (tx) => {
-        const createdUser = await tx.user.create({
-          data: {
-            id: broker.id,
-            email: broker.email,
-            name: broker.name,
-            password: broker.password || '',
-            phone: broker.phone,
-            profilePicture: broker.profilePicture || null,
-            role: 'BUYER',
-          },
-        });
+        const existingUser = await tx.user.findUnique({ where: { id } });
+        const existingDealer = await tx.dealer.findUnique({ where: { id } });
+        const password = broker.password || existingUser?.password || existingDealer?.password || '';
+
+        const userData = {
+          id: broker.id,
+          email: broker.email,
+          name: broker.name,
+          password,
+          phone: broker.phone,
+          profilePicture: broker.profilePicture || existingUser?.profilePicture || existingDealer?.profilePicture || null,
+          zip: broker.zip || existingUser?.zip || existingDealer?.zip || null,
+          role: Role.BUYER,
+        };
+
+        const createdUser = existingUser
+          ? await tx.user.update({
+            where: { id },
+            data: userData,
+          })
+          : await tx.user.create({ data: userData });
 
         await tx.broker.delete({ where: { id } });
         return createdUser;
@@ -229,6 +249,12 @@ export class BrokerService {
     const where: any = {};
     if (filter?.role) where.role = filter.role;
     return this.prisma.broker.findMany({ where });
+  }
+
+  async updateRole(id: string, role: string) {
+    const existing = await this.findById(id);
+    if (!existing) throw new NotFoundException('Broker not found');
+    return this.prisma.broker.update({ where: { id }, data: { role: role as any } });
   }
 
   async countByRole(role: Role | string) {

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { signInWithEmail, signInWithGoogle } from "@/lib/auth";
 import { getSavedAccounts, getSelectedAccount, setSelectedAccount } from '@/lib/savedAccounts';
 import { supabase } from '@/lib/supabaseClient';
+import { resolveAuthProfile } from '@/lib/resolveAuthProfile';
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 
 export default function LoginForm() {
@@ -70,36 +71,19 @@ export default function LoginForm() {
       try {
         const { data } = await supabase.auth.getSession();
         const token = data.session?.access_token;
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
         if (token) {
-          // try dealer profile
-          let resp = await fetch(`${apiUrl}/dealer/profile`, {
-            method: 'GET',
-            headers: { 'Authorization': `Bearer ${token}` },
-          });
-          if (resp.ok) {
-            const profile = await resp.json();
-            const role = (profile.role || '').toString().toUpperCase();
-            if (role === 'ADMIN') {
-              router.push('/AdminPanel');
-            } else if (role === 'SELLER') {
-              router.push('/DealerPortal');
-            } else if (role === 'BUYER') {
-              router.push('/MyProfile');
-            } else {
-              router.push('/');
-            }
+          const resolved = await resolveAuthProfile(token);
+          const role = (resolved.role || resolved.profile?.role || '').toString().toUpperCase();
+          if (role === 'ADMIN') {
+            router.push('/AdminPanel');
+          } else if (role === 'BROKER') {
+            router.push('/BrokerPortal/Profile');
+          } else if (role === 'SELLER') {
+            router.push('/DealerPortal');
+          } else if (role === 'BUYER') {
+            router.push('/MyProfile');
           } else {
-            // try broker profile
-            resp = await fetch(`${apiUrl}/broker/profile`, {
-              method: 'GET',
-              headers: { 'Authorization': `Bearer ${token}` },
-            });
-            if (resp.ok) {
-              router.push('/BrokerPortal/Profile');
-            } else {
-              router.push('/');
-            }
+            router.push('/');
           }
         } else {
           router.push('/');
@@ -154,27 +138,14 @@ export default function LoginForm() {
               // redirect using same logic as login
               const sessionData = await supabase.auth.getSession();
               const token = sessionData.data.session?.access_token;
-              const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
               if (token) {
-                let resp = await fetch(`${apiUrl}/dealer/profile`, {
-                  method: 'GET',
-                  headers: { 'Authorization': `Bearer ${token}` },
-                });
-                if (resp.ok) {
-                  const profile = await resp.json();
-                  const role = (profile.role || '').toString().toUpperCase();
-                  if (role === 'ADMIN') window.location.href = '/AdminPanel';
-                  else if (role === 'SELLER') window.location.href = '/DealerPortal';
-                  else if (role === 'BUYER') window.location.href = '/MyProfile';
-                  else window.location.href = '/';
-                } else {
-                  resp = await fetch(`${apiUrl}/broker/profile`, {
-                    method: 'GET',
-                    headers: { 'Authorization': `Bearer ${token}` },
-                  });
-                  if (resp.ok) window.location.href = '/BrokerPortal/Profile';
-                  else window.location.href = '/';
-                }
+                const resolved = await resolveAuthProfile(token);
+                const role = (resolved.role || resolved.profile?.role || '').toString().toUpperCase();
+                if (role === 'ADMIN') window.location.href = '/AdminPanel';
+                else if (role === 'BROKER') window.location.href = '/BrokerPortal/Profile';
+                else if (role === 'SELLER') window.location.href = '/DealerPortal';
+                else if (role === 'BUYER') window.location.href = '/MyProfile';
+                else window.location.href = '/';
               } else {
                 window.location.href = '/';
               }
@@ -211,37 +182,18 @@ export default function LoginForm() {
 
               // Role-based navigation after successful restore
               try {
-                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-
-                // Try dealer profile first
-                let profileResp = await fetch(`${apiUrl}/dealer/profile`, {
-                  method: 'GET',
-                  headers: { 'Authorization': `Bearer ${access_token}` },
-                });
-
-                if (profileResp.ok) {
-                  const profile = await profileResp.json();
-                  const userRole = (profile.role || '').toString().toUpperCase();
-                  if (userRole === 'ADMIN') {
-                    window.location.href = '/AdminPanel';
-                  } else if (userRole === 'SELLER') {
-                    window.location.href = '/DealerPortal';
-                  } else if (userRole === 'BUYER') {
-                    window.location.href = '/MyProfile';
-                  } else {
-                    window.location.href = '/';
-                  }
+                const resolved = await resolveAuthProfile(access_token);
+                const userRole = (resolved.role || resolved.profile?.role || '').toString().toUpperCase();
+                if (userRole === 'ADMIN') {
+                  window.location.href = '/AdminPanel';
+                } else if (userRole === 'BROKER') {
+                  window.location.href = '/BrokerPortal/Profile';
+                } else if (userRole === 'SELLER') {
+                  window.location.href = '/DealerPortal';
+                } else if (userRole === 'BUYER') {
+                  window.location.href = '/MyProfile';
                 } else {
-                  // Try broker profile
-                  profileResp = await fetch(`${apiUrl}/broker/profile`, {
-                    method: 'GET',
-                    headers: { 'Authorization': `Bearer ${access_token}` },
-                  });
-                  if (profileResp.ok) {
-                    window.location.href = '/BrokerPortal/Profile';
-                  } else {
-                    window.location.href = '/';
-                  }
+                  window.location.href = '/';
                 }
               } catch (e) {
                 console.error('Login page: role-based redirect error', e);

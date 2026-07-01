@@ -125,79 +125,120 @@ export class UsersService {
         }
 
         const normalizedRole = this.normalizeRole(data.role);
+        // Existing broker/dealer records should win over metadata so migrated
+        // accounts do not get recreated as regular users on every login.
+        const [existingBrokerById, existingBrokerByEmail, existingDealerById, existingDealerByEmail, existingUserById, existingUserByEmail] = await Promise.all([
+            this.prisma.broker.findUnique({ where: { id: data.id } }),
+            data.email ? this.prisma.broker.findUnique({ where: { email: data.email } }) : Promise.resolve(null),
+            this.prisma.dealer.findUnique({ where: { id: data.id } }),
+            data.email ? this.prisma.dealer.findUnique({ where: { email: data.email } }) : Promise.resolve(null),
+            this.prisma.user.findUnique({ where: { id: data.id } }),
+            data.email ? this.prisma.user.findUnique({ where: { email: data.email } }) : Promise.resolve(null),
+        ]);
 
-        // If this profile belongs to a dealer (seller), ensure we create/update dealer record only
-        const isDealer = data.is_dealer === true || normalizedRole === Role.SELLER;
+        const existingBroker = existingBrokerById || existingBrokerByEmail;
+        const existingDealer = existingDealerById || existingDealerByEmail;
+        const existingUser = existingUserById || existingUserByEmail;
 
-        if (isDealer) {
-            // If there is an accidental user record with same id, remove it to avoid duplicates
-            try {
-                const existingUser = await this.prisma.user.findUnique({ where: { id: data.id } });
-                if (existingUser) {
-                    await this.prisma.user.delete({ where: { id: data.id } });
+        return this.prisma.$transaction(async (tx) => {
+            // Broker accounts take precedence over dealer/user fallbacks so a
+            // stale buyer row cannot shadow a migrated broker.
+            if (existingBroker) {
+                const updatedBroker = await tx.broker.update({
+                    where: { id: existingBroker.id },
+                    data: {
+                        email: data.email,
+                        name: data.name,
+                        lastLogin: new Date(),
+                        ...(data.phone !== undefined ? { phone: data.phone } : {}),
+                        ...(data.profilePicture !== undefined ? { profilePicture: data.profilePicture } : {}),
+                    },
+                });
+
+                if (existingUser && existingUser.id !== updatedBroker.id) {
+                    await tx.user.deleteMany({
+                        where: {
+                            OR: [
+                                { id: updatedBroker.id },
+                                { email: data.email },
+                            ],
+                        },
+                    });
+                } else {
+                    await tx.user.deleteMany({ where: { id: updatedBroker.id } });
                 }
-            } catch (e) {
-                // swallow: deletion failure shouldn't block dealer upsert
-            }
 
-            const existingDealer = await this.prisma.dealer.findUnique({ where: { id: data.id } });
-            const updateData: any = {
-                email: data.email,
-                name: data.name,
-                lastLogin: new Date(),
-            };
-            if (data.phone !== undefined) updateData.phone = data.phone;
-            if (data.profilePicture !== undefined) updateData.profilePicture = data.profilePicture;
-            updateData.role = normalizedRole;
+                return updatedBroker;
+            }
 
             if (existingDealer) {
-                return this.prisma.dealer.update({ where: { id: data.id }, data: updateData });
-            }
+                const updatedDealer = await tx.dealer.update({
+                    where: { id: existingDealer.id },
+                    data: {
+                        email: data.email,
+                        name: data.name,
+                        lastLogin: new Date(),
+                        ...(data.phone !== undefined ? { phone: data.phone } : {}),
+                        ...(data.profilePicture !== undefined ? { profilePicture: data.profilePicture } : {}),
+                    },
+                });
 
-            // Create new dealer record (no password for Supabase-auth users)
-            return this.prisma.dealer.create({
-                data: {
-                    id: data.id,
-                    email: data.email,
-                    name: data.name,
-                    phone: data.phone,
-                    password: '',
-                    role: normalizedRole,
-                    profilePicture: data.profilePicture || null,
-                },
-            });
-        }
-
-        // If this profile belongs to a broker, create/update broker record only
-        const isBroker = data.is_broker === true || normalizedRole === Role.BROKER;
-
-        if (isBroker) {
-            // If there is an accidental user record with same id, remove it to avoid duplicates
-            try {
-                const existingUser = await this.prisma.user.findUnique({ where: { id: data.id } });
                 if (existingUser) {
-                    await this.prisma.user.delete({ where: { id: data.id } });
+                    await tx.user.deleteMany({
+                        where: {
+                            OR: [
+                                { id: updatedDealer.id },
+                                { email: data.email },
+                            ],
+                        },
+                    });
                 }
-            } catch (e) {
-                // swallow: deletion failure shouldn't block broker upsert
+
+                return updatedDealer;
             }
 
-            const existingBroker = await this.prisma.broker.findUnique({ where: { id: data.id } });
-            const updateData: any = {
-                email: data.email,
-                name: data.name,
-                lastLogin: new Date(),
-            };
-            if (data.phone !== undefined) updateData.phone = data.phone;
-            if (data.profilePicture !== undefined) updateData.profilePicture = data.profilePicture;
-            updateData.role = normalizedRole;
-
-            if (existingBroker) {
-                return this.prisma.broker.update({ where: { id: data.id }, data: updateData });
+            if (existingUser) {
+                return tx.user.update({
+                    where: { id: existingUser.id },
+                    data: {
+                        email: data.email,
+                        name: data.name,
+                        lastLogin: new Date(),
+                        ...(data.phone !== undefined ? { phone: data.phone } : {}),
+                        ...(data.profilePicture !== undefined ? { profilePicture: data.profilePicture } : {}),
+                    },
+                });
             }
 
-            // Create new broker record (no password for Supabase-auth users)
-            return this.prisma.broker.create({
+            if (data.is_broker === true || normalizedRole === Role.BROKER) {
+                return tx.broker.create({
+                    data: {
+                        id: data.id,
+                        email: data.email,
+                        name: data.name,
+                        phone: data.phone,
+                        password: '',
+                        role: Role.BROKER,
+                        profilePicture: data.profilePicture || null,
+                    },
+                });
+            }
+
+            if (data.is_dealer === true || normalizedRole === Role.SELLER) {
+                return tx.dealer.create({
+                    data: {
+                        id: data.id,
+                        email: data.email,
+                        name: data.name,
+                        phone: data.phone,
+                        password: '',
+                        role: Role.SELLER,
+                        profilePicture: data.profilePicture || null,
+                    },
+                });
+            }
+
+            return tx.user.create({
                 data: {
                     id: data.id,
                     email: data.email,
@@ -208,33 +249,6 @@ export class UsersService {
                     profilePicture: data.profilePicture || null,
                 },
             });
-        }
-
-        // Regular (non-dealer) user upsert
-        const existing = await this.findById(data.id);
-        if (existing) {
-            const updateData: any = {
-                email: data.email,
-                name: data.name,
-                lastLogin: new Date(),
-            };
-            if (data.phone !== undefined) updateData.phone = data.phone;
-            updateData.role = normalizedRole;
-            if (data.profilePicture !== undefined) updateData.profilePicture = data.profilePicture;
-
-            return this.prisma.user.update({ where: { id: data.id }, data: updateData });
-        }
-
-        return this.prisma.user.create({
-            data: {
-                id: data.id,
-                email: data.email,
-                name: data.name,
-                phone: data.phone,
-                password: '',
-                role: normalizedRole,
-                profilePicture: data.profilePicture || null,
-            },
         });
     }
 
@@ -245,17 +259,27 @@ export class UsersService {
 
         try {
             const result = await this.prisma.$transaction(async (tx) => {
-                const createdDealer = await tx.dealer.create({
-                    data: {
-                        id: user.id,
-                        email: user.email,
-                        name: user.name,
-                        password: user.password || '',
-                        phone: user.phone,
-                        profilePicture: user.profilePicture || null,
-                        role: 'SELLER',
-                    },
-                });
+                const existingDealer = await tx.dealer.findUnique({ where: { id } });
+                const existingBroker = await tx.broker.findUnique({ where: { id } });
+                const password = user.password || existingDealer?.password || existingBroker?.password || '';
+
+                const dealerData = {
+                    id: user.id,
+                    email: user.email,
+                    name: user.name,
+                    password,
+                    phone: user.phone,
+                    profilePicture: user.profilePicture || existingDealer?.profilePicture || existingBroker?.profilePicture || null,
+                    zip: user.zip || existingDealer?.zip || existingBroker?.zip || null,
+                    role: Role.SELLER,
+                };
+
+                const createdDealer = existingDealer
+                    ? await tx.dealer.update({
+                        where: { id },
+                        data: dealerData,
+                    })
+                    : await tx.dealer.create({ data: dealerData });
 
                 await tx.user.delete({ where: { id } });
                 return createdDealer;

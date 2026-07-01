@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { signInWithGoogle, signInWithEmail } from "@/lib/auth";
 import { supabase } from '@/lib/supabaseClient';
 import { registerBroker } from "@/lib/api";
+import { resolveAuthProfile } from "@/lib/resolveAuthProfile";
 import { FaUser, FaEye, FaEyeSlash } from "react-icons/fa";
 
 export default function BrokerRegisterForm() {
@@ -80,16 +81,17 @@ export default function BrokerRegisterForm() {
                 // After sign-in, fetch broker profile via Supabase session token
                 const { data } = await supabase.auth.getSession();
                 const token = data.session?.access_token;
-                const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
                 if (token) {
-                    const resp = await fetch(`${apiUrl}/broker/profile`, {
-                        method: 'GET',
-                        headers: { 'Authorization': `Bearer ${token}` },
-                    });
-                    if (resp.ok) {
+                    const resolved = await resolveAuthProfile(token);
+                    const role = (resolved.role || resolved.profile?.role || '').toString().toUpperCase();
+                    if (role === 'ADMIN') {
+                        router.push('/AdminPanel');
+                    } else if (role === 'BROKER') {
                         router.push('/BrokerPortal/Profile');
+                    } else if (role === 'SELLER') {
+                        router.push('/DealerPortal');
                     } else {
-                        router.push('/Auth/login');
+                        router.push('/MyProfile');
                     }
                 } else {
                     router.push('/Auth/login');

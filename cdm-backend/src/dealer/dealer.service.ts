@@ -207,17 +207,27 @@ export class DealerService {
 
     try {
       const result = await this.prisma.$transaction(async (tx) => {
-        const createdUser = await tx.user.create({
-          data: {
-            id: dealer.id,
-            email: dealer.email,
-            name: dealer.name,
-            password: dealer.password || '',
-            phone: dealer.phone,
-            profilePicture: dealer.profilePicture || null,
-            role: 'BUYER',
-          },
-        });
+        const existingUser = await tx.user.findUnique({ where: { id } });
+        const existingBroker = await tx.broker.findUnique({ where: { id } });
+        const password = dealer.password || existingUser?.password || existingBroker?.password || '';
+
+        const userData = {
+          id: dealer.id,
+          email: dealer.email,
+          name: dealer.name,
+          password,
+          phone: dealer.phone,
+          profilePicture: dealer.profilePicture || existingUser?.profilePicture || existingBroker?.profilePicture || null,
+          zip: dealer.zip || existingUser?.zip || existingBroker?.zip || null,
+          role: Role.BUYER,
+        };
+
+        const createdUser = existingUser
+          ? await tx.user.update({
+            where: { id },
+            data: userData,
+          })
+          : await tx.user.create({ data: userData });
 
         await tx.dealer.delete({ where: { id } });
         return createdUser;
