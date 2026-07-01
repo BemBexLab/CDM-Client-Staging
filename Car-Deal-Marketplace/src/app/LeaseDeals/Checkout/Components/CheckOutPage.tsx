@@ -3,7 +3,14 @@
 import React, { FormEvent, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CardElement, Elements, useElements, useStripe } from "@stripe/react-stripe-js";
+import {
+    CardCvcElement,
+    CardExpiryElement,
+    CardNumberElement,
+    Elements,
+    useElements,
+    useStripe,
+} from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import Swal from "sweetalert2";
 import {
@@ -407,7 +414,7 @@ function StripePaymentForm({
 
         setIsSubmitting(true);
         onError("");
-        const cardElement = elements.getElement(CardElement);
+        const cardElement = elements.getElement(CardNumberElement);
 
         if (!cardElement) {
             onError("Card form is not ready yet.");
@@ -474,25 +481,75 @@ function StripePaymentForm({
             <div className="rounded-md border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
                 Card payment only. Enter your debit or credit card details below.
             </div>
-            <div className="rounded-lg border border-gray-200 p-4">
-                <CardElement
-                    options={{
-                        hidePostalCode: true,
-                        style: {
-                            base: {
-                                fontSize: "16px",
-                                color: "#111827",
-                                fontFamily: "Arial, sans-serif",
-                                "::placeholder": {
-                                    color: "#9CA3AF",
+            <div className="space-y-4 rounded-lg border border-gray-200 p-4">
+                <div className="space-y-2">
+                    <div className="text-xs font-medium uppercase tracking-wide text-gray-500">Card number</div>
+                    <div className="rounded-md border border-gray-200 bg-white px-3 py-3">
+                        <CardNumberElement
+                            options={{
+                                style: {
+                                    base: {
+                                        fontSize: "16px",
+                                        color: "#111827",
+                                        fontFamily: "Arial, sans-serif",
+                                        "::placeholder": {
+                                            color: "#9CA3AF",
+                                        },
+                                    },
+                                    invalid: {
+                                        color: "#DC2626",
+                                    },
                                 },
-                            },
-                            invalid: {
-                                color: "#DC2626",
-                            },
-                        },
-                    }}
-                />
+                            }}
+                        />
+                    </div>
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                        <div className="text-xs font-medium uppercase tracking-wide text-gray-500">Expiry date</div>
+                        <div className="rounded-md border border-gray-200 bg-white px-3 py-3">
+                            <CardExpiryElement
+                                options={{
+                                    style: {
+                                        base: {
+                                            fontSize: "16px",
+                                            color: "#111827",
+                                            fontFamily: "Arial, sans-serif",
+                                            "::placeholder": {
+                                                color: "#9CA3AF",
+                                            },
+                                        },
+                                        invalid: {
+                                            color: "#DC2626",
+                                        },
+                                    },
+                                }}
+                            />
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <div className="text-xs font-medium uppercase tracking-wide text-gray-500">CVC</div>
+                        <div className="rounded-md border border-gray-200 bg-white px-3 py-3">
+                            <CardCvcElement
+                                options={{
+                                    style: {
+                                        base: {
+                                            fontSize: "16px",
+                                            color: "#111827",
+                                            fontFamily: "Arial, sans-serif",
+                                            "::placeholder": {
+                                                color: "#9CA3AF",
+                                            },
+                                        },
+                                        invalid: {
+                                            color: "#DC2626",
+                                        },
+                                    },
+                                }}
+                            />
+                        </div>
+                    </div>
+                </div>
             </div>
             <button
                 type="submit"
