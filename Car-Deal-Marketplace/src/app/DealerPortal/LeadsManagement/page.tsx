@@ -37,6 +37,8 @@ export default function LeadsManagement() {
     leadsError,
     listings,
     listingsLoading,
+    refetchListings,
+    refetchLeads,
     dealerProfile,
     dealerProfileLoading,
     dealerProfileError
@@ -56,6 +58,11 @@ export default function LeadsManagement() {
   const [modalListing, setModalListing] = useState<Listing | null>(null);
   const [modalListingLoading, setModalListingLoading] = useState(false);
   const [modalListingError, setModalListingError] = useState<string | null>(null);
+
+  useEffect(() => {
+    refetchLeads();
+    refetchListings();
+  }, [refetchLeads, refetchListings]);
 
   // Extract dealer name from context
   const dealerName = useMemo(() => {

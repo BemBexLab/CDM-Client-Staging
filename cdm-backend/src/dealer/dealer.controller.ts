@@ -13,10 +13,23 @@ import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
 import { DealerService } from './dealer.service';
 import { UsersService } from '../users/users.service';
 import { UpdateDealerDto } from './dto/update-dealer.dto';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Controller('dealer')
 export class DealerController {
-  constructor(private dealerService: DealerService, private usersService: UsersService) { }
+  constructor(
+    private dealerService: DealerService,
+    private usersService: UsersService,
+    private prisma: PrismaService,
+  ) { }
+
+  private async resolveDealerId(userId: string) {
+    const dealer = await this.dealerService.findById(userId);
+    if (dealer) return dealer.id;
+
+    const user = await this.usersService.findById(userId);
+    return user?.dealer_id ?? null;
+  }
 
   // ----------------------------
   // PROTECTED: Fetch own profile
@@ -60,6 +73,29 @@ export class DealerController {
       sftpUsername: null,
       role: user.role ?? null,
     };
+  }
+
+  // ----------------------------
+  // PROTECTED: Compact dashboard data
+  // ----------------------------
+  @UseGuards(SupabaseAuthGuard)
+  @Get('dashboard-data')
+  async getDashboardData(@Request() req) {
+    const dealerId = await this.resolveDealerId(req.user.id);
+    if (!dealerId) throw new NotFoundException('Dealer not found');
+
+    const [listings, leads] = await Promise.all([
+      this.prisma.listing.findMany({
+        where: { dealerId },
+        select: { id: true, createdAt: true },
+      }),
+      this.prisma.lead.findMany({
+        where: { dealerId },
+        select: { id: true, createdAt: true },
+      }),
+    ]);
+
+    return { listings, leads };
   }
 
   // ----------------------------

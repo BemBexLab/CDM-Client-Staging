@@ -460,31 +460,144 @@ export class ListingService {
     }
   }
 
-  async findAllAdmin() {
-    return this.prisma.listing.findMany({
-      include: {
-        dealer: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            phone: true,
-            fakePhone: true,
-            role: true,
-          },
+  async findAllAdmin(
+    page?: number,
+    limit?: number,
+    options: { search?: string; sort?: 'new' | 'old' } = {},
+  ) {
+    const search = options.search?.trim();
+    const orderBy: Prisma.ListingOrderByWithRelationInput = {
+      createdAt: options.sort === 'old' ? 'asc' : 'desc',
+    };
+    const searchableFields: Array<keyof Prisma.ListingWhereInput> = [
+      'make',
+      'model',
+      'trim',
+      'type',
+      'engine',
+      'vin',
+      'stockNumber',
+      'locationCity',
+      'locationState',
+      'dealerName',
+    ];
+    const where: Prisma.ListingWhereInput = search
+      ? {
+        OR: searchableFields.map((field) => ({
+          [field]: { contains: search, mode: 'insensitive' },
+        })),
+      }
+      : {};
+    const include = {
+      dealer: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          fakePhone: true,
+          role: true,
         },
-        images: { orderBy: { sortOrder: 'asc' }, select: { id: true, imageUrl: true, sortOrder: true } },
       },
-      orderBy: { createdAt: 'desc' },
-    });
+      images: { orderBy: { sortOrder: 'asc' as const }, select: { id: true, imageUrl: true, sortOrder: true } },
+    };
+
+    if (!page || !limit) {
+      return this.prisma.listing.findMany({
+        where,
+        include,
+        orderBy,
+      });
+    }
+
+    const skip = (page - 1) * limit;
+    const [data, total] = await Promise.all([
+      this.prisma.listing.findMany({
+        where,
+        include,
+        orderBy,
+        skip,
+        take: limit,
+      }),
+      this.prisma.listing.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    };
   }
 
-  async findByDealer(dealerId: string) {
-    return this.prisma.listing.findMany({
-      where: { dealerId },
-      include: { images: { orderBy: { sortOrder: 'asc' }, select: { id: true, imageUrl: true, sortOrder: true } } },
-      orderBy: { createdAt: 'desc' },
-    });
+  async findByDealer(
+    dealerId: string,
+    page?: number,
+    limit?: number,
+    options: { search?: string; sort?: 'new' | 'old' } = {},
+  ) {
+    const search = options.search?.trim();
+    const orderBy: Prisma.ListingOrderByWithRelationInput = {
+      createdAt: options.sort === 'old' ? 'asc' : 'desc',
+    };
+    const searchableFields: Array<keyof Prisma.ListingWhereInput> = [
+      'make',
+      'model',
+      'trim',
+      'type',
+      'engine',
+      'vin',
+      'stockNumber',
+      'locationCity',
+      'locationState',
+      'dealerName',
+    ];
+    const where: Prisma.ListingWhereInput = {
+      dealerId,
+      ...(search
+        ? {
+          OR: searchableFields.map((field) => ({
+            [field]: { contains: search, mode: 'insensitive' },
+          })),
+        }
+        : {}),
+    };
+    const include = {
+      images: { orderBy: { sortOrder: 'asc' as const }, select: { id: true, imageUrl: true, sortOrder: true } },
+    };
+
+    if (!page || !limit) {
+      return this.prisma.listing.findMany({
+        where,
+        include,
+        orderBy,
+      });
+    }
+
+    const skip = (page - 1) * limit;
+    const [data, total] = await Promise.all([
+      this.prisma.listing.findMany({
+        where,
+        include,
+        orderBy,
+        skip,
+        take: limit,
+      }),
+      this.prisma.listing.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    };
   }
 
   async isLinkedBuyer(userId: string, dealerId: string): Promise<boolean> {

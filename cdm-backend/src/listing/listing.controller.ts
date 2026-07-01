@@ -193,18 +193,34 @@ export class ListingController {
   @Get('my-listings')
   @UseGuards(SupabaseAuthGuard, RolesGuard)
   @Roles('SELLER', 'BUYER')
-  async getDealerListings(@Req() req: any) {
+  async getDealerListings(
+    @Req() req: any,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('search') search?: string,
+    @Query('sort') sort?: string,
+  ) {
+    const pageNum = page ? Math.max(1, parseInt(page, 10) || 1) : undefined;
+    const limitNum = limit ? Math.max(1, Math.min(100, parseInt(limit, 10) || 12)) : undefined;
+    const sortOrder = sort === 'old' ? 'old' : 'new';
+
     const dealer = await this.dealerService.findById(req.user.id);
     if (dealer) {
       // User is a dealer/seller
-      return this.listingService.findByDealer(req.user.id);
+      return this.listingService.findByDealer(req.user.id, pageNum, limitNum, {
+        search,
+        sort: sortOrder,
+      });
     }
     // Check if user is a linked buyer
     const buyerDealerId = await this.listingService.getDealerIdForBuyer(req.user.id);
     if (!buyerDealerId) {
       throw new ForbiddenException('You must be linked to a dealer to view listings');
     }
-    return this.listingService.findByDealer(buyerDealerId);
+    return this.listingService.findByDealer(buyerDealerId, pageNum, limitNum, {
+      search,
+      sort: sortOrder,
+    });
   }
 
   @Get(':id')

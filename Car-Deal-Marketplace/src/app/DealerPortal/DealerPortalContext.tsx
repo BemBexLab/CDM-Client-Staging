@@ -45,13 +45,11 @@ export const DealerPortalProvider = ({ children }: { children: ReactNode }) => {
     const [listings, setListings] = useState<Listing[]>([]);
     const [listingsLoading, setListingsLoading] = useState(false);
     const [listingsError, setListingsError] = useState<string | null>(null);
-    const [listingsFetched, setListingsFetched] = useState(false);
 
     // Leads state
     const [leads, setLeads] = useState<Lead[]>([]);
     const [leadsLoading, setLeadsLoading] = useState(false);
     const [leadsError, setLeadsError] = useState<string | null>(null);
-    const [leadsFetched, setLeadsFetched] = useState(false);
 
     // Dealer Profile state
     const [dealerProfile, setDealerProfile] = useState<DealerProfile | null>(null);
@@ -66,7 +64,6 @@ export const DealerPortalProvider = ({ children }: { children: ReactNode }) => {
             setListingsError(null);
             const data = await fetchMyListings();
             setListings(Array.isArray(data) ? data : []);
-            setListingsFetched(true);
         } catch (err: any) {
             console.error("Failed to fetch listings:", err);
             setListingsError(err?.message || "Failed to load listings.");
@@ -83,7 +80,6 @@ export const DealerPortalProvider = ({ children }: { children: ReactNode }) => {
             setLeadsError(null);
             const data = await fetchDealerLeads();
             setLeads(Array.isArray(data) ? data : []);
-            setLeadsFetched(true);
         } catch (err: any) {
             console.error("Failed to fetch leads:", err);
             setLeadsError(err?.message || "Failed to load leads.");
@@ -119,15 +115,12 @@ export const DealerPortalProvider = ({ children }: { children: ReactNode }) => {
         ]);
     }, [refetchListings, refetchLeads, refetchDealerProfile]);
 
-    // Initial data fetch (only once on mount)
+    // Initial data fetch (only once on mount). Keep heavy lists lazy so dashboard/listing pages stay fast.
     useEffect(() => {
         const fetchInitialData = async () => {
-            // Fetch all data in parallel on first load
-            await Promise.all([
-                !listingsFetched && refetchListings(),
-                !leadsFetched && refetchLeads(),
-                !dealerProfileFetched && refetchDealerProfile(),
-            ]);
+            if (!dealerProfileFetched) {
+                await refetchDealerProfile();
+            }
         };
 
         fetchInitialData();

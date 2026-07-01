@@ -1,4 +1,4 @@
-import { Controller, Get, Param, UseGuards, Delete, HttpCode, Patch, Body, BadRequestException, NotFoundException, Req } from '@nestjs/common';
+import { Controller, Get, Param, UseGuards, Delete, HttpCode, Patch, Body, BadRequestException, NotFoundException, Req, Query } from '@nestjs/common';
 import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -164,8 +164,20 @@ export class AdminController {
 
   // GET /admin/listings -> list all listings with dealer info
   @Get('listings')
-  async getListings() {
-    const listings = await this.listingService.findAllAdmin();
+  async getListings(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('search') search?: string,
+    @Query('sort') sort?: string,
+  ) {
+    const pageNum = page ? Math.max(1, parseInt(page, 10) || 1) : undefined;
+    const limitNum = limit ? Math.max(1, Math.min(100, parseInt(limit, 10) || 12)) : undefined;
+    const sortOrder = sort === 'old' ? 'old' : 'new';
+
+    const listings = await this.listingService.findAllAdmin(pageNum, limitNum, {
+      search,
+      sort: sortOrder,
+    });
     return listings;
   }
 

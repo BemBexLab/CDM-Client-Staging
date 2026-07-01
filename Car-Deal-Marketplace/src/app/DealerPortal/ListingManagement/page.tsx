@@ -21,8 +21,10 @@ import {
   activateListing,
   archiveListing,
   markListingAsSold,
+  fetchMyListings,
 } from "@/lib/api";
-import { useDealerPortal } from "../DealerPortalContext";
+
+const LISTINGS_PER_PAGE = 12;
 
 type ListingFormProps = {
   mode: "create" | "edit";
@@ -1065,21 +1067,56 @@ function DealerListingTable({
 }
 
 export default function ListingManagement() {
-  // Use context data instead of fetching directly
-  const { listings, listingsLoading: loadingListings, refetchListings } = useDealerPortal();
+  const [listings, setListings] = useState<any[]>([]);
+  const [loadingListings, setLoadingListings] = useState(true);
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalListings, setTotalListings] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [searchInput, setSearchInput] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortOrder, setSortOrder] = useState<"new" | "old">("new");
 
-  const loadListings = async () => {
+  const loadListings = async (page = currentPage) => {
+    setLoadingListings(true);
     try {
-      await refetchListings();
+      const res = await fetchMyListings(page, LISTINGS_PER_PAGE, {
+        search: searchQuery,
+        sort: sortOrder,
+      });
+      const nextListings = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      const meta = res?.meta;
+
+      setListings(nextListings);
+      setTotalListings(meta?.total ?? nextListings.length);
+      setTotalPages(Math.max(1, meta?.totalPages ?? 1));
+
+      if (meta?.page && meta.page !== currentPage) {
+        setCurrentPage(meta.page);
+      }
     } catch (e: any) {
       if (typeof window !== "undefined" && e.message?.toLowerCase().includes("unauthorized")) {
         window.location.href = "/Auth/login";
         return;
       }
       alert("Failed to fetch listings: " + (e.message || "Unknown error"));
+    } finally {
+      setLoadingListings(false);
     }
   };
+
+  useEffect(() => {
+    loadListings(currentPage);
+  }, [currentPage, searchQuery, sortOrder]);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setSearchQuery(searchInput.trim());
+      setCurrentPage(1);
+    }, 350);
+
+    return () => window.clearTimeout(timeout);
+  }, [searchInput]);
 
   const handleDeleteListing = async (listingId: string) => {
     // ✅ Show confirmation popup
@@ -1088,7 +1125,11 @@ export default function ListingManagement() {
 
     try {
       await deleteListing(String(listingId));
-      await loadListings();
+      if (listings.length === 1 && currentPage > 1) {
+        setCurrentPage((page) => page - 1);
+      } else {
+        await loadListings(currentPage);
+      }
       alert("Listing deleted!");
     } catch (err: any) {
       if (err?.message?.toLowerCase().includes("unauthorized")) {
@@ -1124,7 +1165,11 @@ export default function ListingManagement() {
             mode="create"
             onCancel={() => setShowCreateForm(false)}
             onSaved={async () => {
-              await loadListings();
+              if (currentPage === 1) {
+                await loadListings(1);
+              } else {
+                setCurrentPage(1);
+              }
               setShowCreateForm(false);
             }}
           />
@@ -1137,14 +1182,26 @@ export default function ListingManagement() {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
                 <input
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search listings..."
                   className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-purple-500"
                 />
               </div>
-              <button className="flex items-center gap-2 px-4 py-3 border border-slate-300 rounded-xl hover:bg-slate-50">
-                <span className="text-sm font-medium text-slate-700">Sort by</span>
-                <ChevronDown className="w-4 h-4 text-slate-400" />
-              </button>
+              <div className="relative">
+                <select
+                  value={sortOrder}
+                  onChange={(e) => {
+                    setSortOrder(e.target.value as "new" | "old");
+                    setCurrentPage(1);
+                  }}
+                  className="appearance-none rounded-xl border border-slate-300 bg-white py-3 pl-4 pr-10 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                >
+                  <option value="new">New</option>
+                  <option value="old">Old</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              </div>
             </div>
           </div>
           <div className="p-6">
@@ -1154,6 +1211,34 @@ export default function ListingManagement() {
               onDelete={handleDeleteListing}
               onReload={loadListings}
             />
+            <div className="mt-6 flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-slate-600">
+                Showing {totalListings === 0 ? 0 : (currentPage - 1) * LISTINGS_PER_PAGE + 1}
+                {"-"}
+                {Math.min(currentPage * LISTINGS_PER_PAGE, totalListings)} of {totalListings} listings
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                  disabled={loadingListings || currentPage <= 1}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Previous
+                </button>
+                <span className="rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+                  disabled={loadingListings || currentPage >= totalPages}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

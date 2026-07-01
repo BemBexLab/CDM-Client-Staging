@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
-import { useDealerPortal } from "../DealerPortalContext";
+import { getDealerDashboardData } from "@/lib/api";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -18,13 +18,48 @@ import {
 const FILTERS = ['yearly', 'monthly', 'weekly', 'daily'];
 
 const DealerDashboard = () => {
-  // Use context data instead of fetching directly
-  const { listings, listingsLoading, leads, leadsLoading } = useDealerPortal();
-
+  const [dashboardData, setDashboardData] = useState<{ listings: any[]; leads: any[] }>({
+    listings: [],
+    leads: [],
+  });
+  const [loading, setLoading] = useState(true);
   const [listingsFilter, setListingsFilter] = useState<'yearly' | 'monthly' | 'weekly' | 'daily'>('monthly');
   const [leadsFilter, setLeadsFilter] = useState<'yearly' | 'monthly' | 'weekly' | 'daily'>('daily');
 
-  // Calculate stats from context data
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadDashboard() {
+      try {
+        setLoading(true);
+        const data = await getDealerDashboardData();
+        if (cancelled) return;
+        setDashboardData({
+          listings: Array.isArray(data?.listings) ? data.listings : [],
+          leads: Array.isArray(data?.leads) ? data.leads : [],
+        });
+      } catch (err: any) {
+        if (typeof window !== "undefined" && err?.message?.toLowerCase().includes("unauthorized")) {
+          window.location.href = "/Auth/login";
+          return;
+        }
+        console.error("Failed to load dealer dashboard:", err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadDashboard();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const listings = dashboardData.listings;
+  const leads = dashboardData.leads;
+
+  // Calculate stats from compact dashboard data
   const stats = useMemo(() => ({
     totalListings: listings.length,
     leads: leads.length,
@@ -39,8 +74,6 @@ const DealerDashboard = () => {
   const leadsSeries = useMemo(() => {
     return buildSeriesFromItems(leads, leadsFilter);
   }, [leads, leadsFilter]);
-
-  const loading = listingsLoading || leadsLoading;
 
   return (
     <div className="p-3">

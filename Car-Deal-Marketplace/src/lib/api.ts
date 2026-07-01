@@ -598,10 +598,32 @@ export async function fetchListingById(id: string) {
   return res.json();
 }
 
-// MY LISTINGS (token-based)
-export async function fetchMyListings() {
+// MY LISTINGS (token-based). Pass page/limit/filter params for fast dealer listing pages.
+export async function fetchMyListings(
+  page?: number,
+  limit?: number,
+  filters?: { search?: string; sort?: 'new' | 'old' },
+) {
   const headers = await getAuthHeaders();
-  const res = await fetch(`${API_URL}/listing/my-listings`, {
+  const params = new URLSearchParams();
+  if (page !== undefined) params.set('page', String(page));
+  if (limit !== undefined) params.set('limit', String(limit));
+  if (filters?.search) params.set('search', filters.search);
+  if (filters?.sort) params.set('sort', filters.sort);
+  const query = params.toString();
+  const res = await fetch(`${API_URL}/listing/my-listings${query ? `?${query}` : ''}`, {
+    method: 'GET',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// DEALER: Compact dashboard data (dates only for fast cards/charts)
+export async function getDealerDashboardData() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/dealer/dashboard-data`, {
     method: 'GET',
     credentials: 'include',
     headers,
@@ -1180,11 +1202,21 @@ export async function getAdminDashboardData() {
   return res.json();
 }
 
-// ADMIN: Get all listings (admin-only)
-export async function getAdminListings() {
+// ADMIN: Get listings (admin-only). Pass filters to avoid loading/filtering the full inventory client-side.
+export async function getAdminListings(
+  page?: number,
+  limit?: number,
+  filters?: { search?: string; sort?: 'new' | 'old' },
+) {
   const headers = await getAuthHeaders();
   const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-  const res = await fetch(`${apiUrl}/admin/listings`, {
+  const params = new URLSearchParams();
+  if (page !== undefined) params.set('page', String(page));
+  if (limit !== undefined) params.set('limit', String(limit));
+  if (filters?.search) params.set('search', filters.search);
+  if (filters?.sort) params.set('sort', filters.sort);
+  const query = params.toString();
+  const res = await fetch(`${apiUrl}/admin/listings${query ? `?${query}` : ''}`, {
     method: 'GET',
     credentials: 'include',
     headers,
