@@ -1062,7 +1062,7 @@ export default function CarCardGridLease({
 
                                     {/* Title */}
                                     <h2 className="text-[20px] font-bold text-black leading-tight">
-                                        {car.model && `${car.model}`} <br /> <span className="text-[16px] font-medium italic">{car.trim}</span>
+                                        {car.model && `${car.model}`} <br /> <span className="text-[16px] font-medium">{car.trim}</span>
                                     </h2>
 
                                     {/* Pricing Grid */}
@@ -1072,7 +1072,7 @@ export default function CarCardGridLease({
                                             <div className="w-9 h-9 rounded-xl bg-[#F3E5F5] flex items-center justify-center mb-2">
                                                 <HiDocumentText className="text-[#7B00B7] w-6 h-6" />
                                             </div>
-                                  F          <div className="text-[18px] font-bold text-[#7B00B7] leading-none">
+                                            <div className="text-[18px] font-bold text-[#7B00B7] leading-none">
                                                 $
                                                 {car.monthlyPayment
                                                     ? new Intl.NumberFormat("en-US").format(
