@@ -1151,10 +1151,13 @@ export default function CarCardGridLease({
                                                 setShowPopup(false);
                                                 setShowLeadForm(true);
                                             }}
-                                            className="flex-1 h-[48px] rounded-full border-2 border-[#7B00B7] text-[#7B00B7] text-[15px] font-semibold bg-white hover:bg-[#7B00B7] hover:text-white transition-all duration-200"
+                                            className="flex-1 h-[48px] rounded-full border-2 border-[#7B00B7] text-[#7B00B7] text-[15px] font-semibold bg-white hover:bg-[#7B00B7] hover:text-white transition-colors duration-300"
                                         >
                                             Check Availability
                                         </button>
+                                    </div>
+                                    <div className="mt-3 text-sm text-black hover:text-[#7B00B7] font-medium leading-snug text-center underline transition-colors duration-300">
+                                        View More Details
                                     </div>
                                 </div>
                             </div>

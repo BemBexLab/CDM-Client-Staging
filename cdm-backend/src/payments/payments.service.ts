@@ -41,6 +41,8 @@ export class PaymentsService {
 
     const amount = this.reservationFeeCents;
     const addressParts = [dto.address1, dto.city, dto.state, dto.zip].filter(Boolean);
+    const vehicleTitle = `${listing.year ? `${listing.year} ` : ""}${listing.make || ""} ${listing.model || ""}`.trim();
+    const buyerEmail = dto.email.trim();
 
     const leaseLead = await this.prisma.leaseLead.create({
       data: {
@@ -68,13 +70,14 @@ export class PaymentsService {
           leaseListingId: listing.id,
           dealerId: listing.dealerId ?? '',
           brokerId: listing.brokerId ?? '',
+          customerEmail: buyerEmail,
           // Store granular address fields so confirmation doesn't need to split the joined string
           customerAddress1: dto.address1?.trim() ?? '',
           customerCity: dto.city?.trim() ?? '',
           customerState: dto.state?.trim() ?? '',
           customerZip: dto.zip?.trim() ?? '',
         },
-        description: `Lease reservation for ${listing.year} ${listing.make} ${listing.model}`.trim(),
+        description: `Lease reservation for ${vehicleTitle} from ${buyerEmail}`,
       });
 
       return {
