@@ -28,6 +28,8 @@ type LeaseFormFields = {
     disclaimer: string;
 };
 
+const DEFAULT_DESCRIPTION = "State taxes, fees, and shipping are not included. A $200 reservation fee is required to lock in this deal and is separate from the vehicle price and down payment. The fee is refundable only if the deal is not completed. {miles per year} miles/year";
+
 const initialForm: LeaseFormFields = {
     year: "",
     make: "",
@@ -38,7 +40,7 @@ const initialForm: LeaseFormFields = {
     leaseTermMonths: "",
     mileagePerYear: "",
     dealsAvailable: "",
-    description: "",
+    description: DEFAULT_DESCRIPTION,
     disclaimer: "",
 };
 
@@ -129,7 +131,7 @@ function LeaseForm({
             leaseTermMonths: L.leaseTermMonths?.toString() || "",
             mileagePerYear: L.mileagePerYear?.toString() || "",
             dealsAvailable: L.dealsAvailable || "",
-            description: L.description || "",
+            description: L.description || DEFAULT_DESCRIPTION,
             disclaimer: L.disclaimer || "",
         });
 

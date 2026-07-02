@@ -1012,19 +1012,7 @@ export default function CarCardGridLease({
                     return (
                         <div
                             key={car.id}
-                            className="group w-full cursor-pointer"
-                            role="link"
-                            tabIndex={0}
-                            onClick={() => {
-                                setSelectedListingId(car.id);
-                                setShowPopup(true);
-                            }}
-                            onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                    setSelectedListingId(car.id);
-                                    setShowPopup(true);
-                                }
-                            }}
+                            className="group w-full"
                         >
                             <div className="relative bg-white rounded-[20px] overflow-hidden h-full flex flex-col shadow-lg p-4">
                                 
@@ -1156,9 +1144,16 @@ export default function CarCardGridLease({
                                             Check Availability
                                         </button>
                                     </div>
-                                    <div className="mt-3 text-sm text-black hover:text-[#7B00B7] font-medium leading-snug text-center underline transition-colors duration-300">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSelectedListingId(car.id);
+                                            setShowPopup(true);
+                                        }}
+                                        className="mt-3 text-md font-bold text-black hover:text-[#7B00B7] leading-snug text-center underline transition-colors duration-300"
+                                    >
                                         View More Details
-                                    </div>
+                                    </button>
                                 </div>
                             </div>
                         </div>
