@@ -42,10 +42,6 @@ export async function POST(req: Request) {
             return NextResponse.json({ ok: false, error: 'No recipient email found for this lead/listing' }, { status: 400 });
         }
 
-        if (recipients.length === 0) {
-            return NextResponse.json({ ok: false, error: 'No recipient email found for this lead/listing' }, { status: 400 });
-        }
-
         const host = process.env.SMTP_HOST;
         const port = Number(process.env.SMTP_PORT || 465);
         const secure = String(process.env.SMTP_SECURE || (port === 465 ? 'true' : 'false')) === 'true';
@@ -67,6 +63,11 @@ export async function POST(req: Request) {
         const listingDetails = listing ? `${listing.year ?? ''} ${listing.make ?? ''} ${listing.model ?? ''} ${listing.trim ?? ''}`.trim() : 'N/A';
         const buyerName = lead.name ?? 'Valued Customer';
         const brokerName = lead.dealer?.name ?? lead.broker?.name ?? lead.dealerId ?? lead.brokerId ?? 'Car Deal Marketplace Partner';
+        const adminEmail = process.env.ADMIN_USER_LEAD || process.env.ADMIN_USER;
+        const leadEmail = lead.email;
+        const sharedReplyRecipients = Array.from(
+            new Set([...recipients, adminEmail, leadEmail].filter(Boolean)),
+        );
         
         const subject = `Deal Reservation: ${listingDetails} - ${buyerName}`;
 
@@ -134,46 +135,23 @@ Car Deal Marketplace`;
             Car Deal Marketplace</p>
         `;
 
-        const adminEmail = process.env.ADMIN_USER_LEAD || process.env.ADMIN_USER;
-        const leadEmail = lead.email;
-        const ccRecipients = [adminEmail, leadEmail].filter(Boolean).join(',');
-
-        // Send to broker/dealer
+        // Send one shared thread so replies go to every participant.
         await transporter.sendMail({ 
             from, 
             to: recipients.join(','), 
-            cc: ccRecipients || undefined,
+            cc: sharedReplyRecipients.filter((email) => !recipients.includes(email)).join(',') || undefined,
+            replyTo: sharedReplyRecipients.join(', '),
             subject, 
             text: plain, 
-            html 
+            html,
+            attachments: [
+                {
+                    filename: `lease-lead-${listing?.id ?? Date.now()}.xml`,
+                    content: `<?xml version="1.0" encoding="UTF-8"?>\n<leaseLead>\n  <timestamp>${new Date().toISOString()}</timestamp>\n  <contact>\n    <name>${lead.name ?? ''}</name>\n    <email>${lead.email ?? ''}</email>\n    <phone>${lead.phone ?? ''}</phone>\n    <postcode>${lead.postcode ?? lead.postCode ?? lead.address ?? ''}</postcode>\n    <message>${(lead.message ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</message>\n  </contact>\n  <listing>\n    <id>${listing?.id ?? lead.leaseListingId ?? ''}</id>\n    <make>${listing?.make ?? ''}</make>\n    <model>${listing?.model ?? ''}</model>\n    <year>${listing?.year ?? ''}</year>\n    <trim>${listing?.trim ?? ''}</trim>\n  </listing>\n</leaseLead>`,
+                    contentType: 'application/xml',
+                },
+            ],
         });
-
-        // Notify admin with an XML attachment (if configured)
-        if (adminEmail) {
-            try {
-                const adminSubject = `Lease Lead: ${listingDetails}`;
-                const adminHtml = `<h2>Lease Lead</h2><p>Listing: <strong>${listingDetails}</strong></p><p>Lead: <strong>${lead.name ?? ''}</strong> (${lead.email ?? ''})</p>`;
-
-                const adminXml = `<?xml version="1.0" encoding="UTF-8"?>\n<leaseLead>\n  <timestamp>${new Date().toISOString()}</timestamp>\n  <contact>\n    <name>${lead.name ?? ''}</name>\n    <email>${lead.email ?? ''}</email>\n    <phone>${lead.phone ?? ''}</phone>\n    <postcode>${lead.postcode ?? lead.postCode ?? lead.address ?? ''}</postcode>\n    <message>${(lead.message ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</message>\n  </contact>\n  <listing>\n    <id>${listing?.id ?? lead.leaseListingId ?? ''}</id>\n    <make>${listing?.make ?? ''}</make>\n    <model>${listing?.model ?? ''}</model>\n    <year>${listing?.year ?? ''}</year>\n    <trim>${listing?.trim ?? ''}</trim>\n  </listing>\n</leaseLead>`;
-
-                await transporter.sendMail({
-                    from,
-                    to: adminEmail,
-                    subject: adminSubject,
-                    html: adminHtml,
-                    replyTo: lead.email || undefined,
-                    attachments: [
-                        {
-                            filename: `lease-lead-${listing?.id ?? Date.now()}.xml`,
-                            content: adminXml,
-                            contentType: 'application/xml',
-                        },
-                    ],
-                });
-            } catch (e) {
-                console.warn('Failed to send admin lease-lead notification', e);
-            }
-        }
 
         return NextResponse.json({ ok: true });
     } catch (err: any) {
