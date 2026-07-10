@@ -1312,6 +1312,8 @@ export async function createLeaseReservationPayment(data: {
   city?: string;
   state?: string;
   zip?: string;
+  useDemoPayment?: boolean;
+  paymentIntentId?: string;
 }) {
   const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
   const res = await fetch(`${apiUrl}/payments/lease-reservation`, {

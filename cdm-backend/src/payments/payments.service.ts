@@ -58,6 +58,40 @@ export class PaymentsService {
       },
     });
 
+    if (dto.useDemoPayment) {
+      const demoPaymentIntentId = dto.paymentIntentId?.trim() || `demo_payment_intent_${leaseLead.id}`;
+
+      const demoPaymentIntent = {
+        id: demoPaymentIntentId,
+        amount,
+        currency: 'usd',
+        metadata: {
+          flow: 'lease_reservation',
+          leaseLeadId: leaseLead.id,
+          leaseListingId: listing.id,
+          dealerId: listing.dealerId ?? '',
+          brokerId: listing.brokerId ?? '',
+          customerEmail: buyerEmail,
+          customerAddress1: dto.address1?.trim() ?? '',
+          customerCity: dto.city?.trim() ?? '',
+          customerState: dto.state?.trim() ?? '',
+          customerZip: dto.zip?.trim() ?? '',
+          demoPayment: 'true',
+        },
+      } as unknown as Stripe.PaymentIntent;
+
+      await this.markReservationPaid(demoPaymentIntent);
+
+      return {
+        ok: true,
+        demo: true,
+        paymentIntentId: demoPaymentIntentId,
+        amount,
+        currency: 'usd',
+        leaseLeadId: leaseLead.id,
+      };
+    }
+
     try {
       const paymentIntent = await this.getStripeClient().paymentIntents.create({
         amount,
@@ -177,7 +211,7 @@ export class PaymentsService {
       where: { id: leaseLeadId },
       data: {
         status: LeaseLeadStatus.Paid,
-        message: `Lease reservation paid via Stripe (${paymentIntent.id})`,
+        message: `Lease reservation completed (${paymentIntent.id})`,
       },
       include: { leaseListing: true },
     });

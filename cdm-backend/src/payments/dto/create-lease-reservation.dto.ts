@@ -1,4 +1,4 @@
-import { IsEmail, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class CreateLeaseReservationDto {
   @IsString()
@@ -35,4 +35,13 @@ export class CreateLeaseReservationDto {
   @IsString()
   @MaxLength(20)
   zip?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  useDemoPayment?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  paymentIntentId?: string;
 }
