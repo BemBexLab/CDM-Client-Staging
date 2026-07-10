@@ -358,4 +358,21 @@ export class ListingController {
 
     return this.listingService.delete(id);
   }
+
+  @Delete('my-listings/all')
+  @UseGuards(SupabaseAuthGuard, RolesGuard)
+  @Roles('SELLER', 'BUYER')
+  async deleteAllMyListings(@Req() req: any) {
+    const dealer = await this.dealerService.findById(req.user.id);
+    if (dealer) {
+      return this.listingService.deleteByDealer(req.user.id);
+    }
+
+    const buyerDealerId = await this.listingService.getDealerIdForBuyer(req.user.id);
+    if (!buyerDealerId) {
+      throw new ForbiddenException('You must be linked to a dealer to delete listings');
+    }
+
+    return this.listingService.deleteByDealer(buyerDealerId);
+  }
 }

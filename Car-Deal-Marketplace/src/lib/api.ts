@@ -644,6 +644,18 @@ export async function deleteListing(id: string) {
   return res.json();
 }
 
+// DELETE ALL LISTINGS FOR THE AUTHENTICATED DEALER (token-based)
+export async function deleteAllMyListings() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/listing/my-listings/all`, {
+    method: "DELETE",
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
 // UPDATE LISTING (token-based)
 export async function updateListing(id: string, data: any) {
   const headers = await getAuthHeaders();

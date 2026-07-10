@@ -695,6 +695,12 @@ export class ListingService {
     });
   }
 
+  async deleteByDealer(dealerId: string) {
+    return this.prisma.listing.deleteMany({
+      where: { dealerId },
+    });
+  }
+
   async findOneById(id: string) {
     return this.prisma.listing.findFirst({
       where: { id },

@@ -1,4 +1,4 @@
-const { v4: uuidv4 } = require('uuid');
+onst { v4: uuidv4 } = require('uuid');
 const fs = require('fs');
 const path = require('path');
 const csv = require('csv-parser');
@@ -402,7 +402,7 @@ null,
 if ((!listing.status || listing.status === '') && listing.updated_at) {
   try {
     const today = new Date();
-    
+
     // safer parsing for "12-April-2026"
     const [day, month, year] = listing.updated_at.split('-');
     const inputDate = new Date(`${day} ${month} ${year}`);
@@ -458,7 +458,7 @@ if ((!listing.status || listing.status === '') && listing.updated_at) {
         if (listing.image_urls) {
           console.log(`  🖼️  Using image URLs for VIN: ${listing.vin}`);
           const urls = listing.image_urls
-            .split(',')
+            .split(/[,;\s]+/)  // ← Splits on commas, semicolons, or any whitespace
             .map(u => u.trim())
             .filter(u => u && (u.startsWith('http://') || u.startsWith('https://')));
 
@@ -595,7 +595,7 @@ if ((!listing.status || listing.status === '') && listing.updated_at) {
 
 async function main() {
   console.log('🚀 Starting SFTP Inventory Processor');
-  
+
   if (!fs.existsSync(BASE_DIR)) {
     console.error(`❌ Base directory missing: ${BASE_DIR}`);
     return;

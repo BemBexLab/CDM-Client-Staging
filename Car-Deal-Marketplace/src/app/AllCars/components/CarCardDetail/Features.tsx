@@ -1468,21 +1468,28 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
               <div className="flex items-start gap-4">
                 <Image src="/AllCars/icons/la_donate.png" alt="Deal Icon" width={36} height={36} />
                 <div className="text-sm sm:text-[15px]">
-                  <p className="font-semibold">1. Build your deal <a href="#" className="text-[#7800B0] underline">Start now</a></p>
+                  <p className="font-semibold">1. start now (estimate payment)</p>
                   <p className="text-black">Find financing options, value your trade-in, and choose service and protection plans.</p>
                 </div>
               </div>
               <div className="flex items-start gap-4">
                 <Image src="/AllCars/icons/prime_car.png" alt="Car Icon" width={36} height={36} />
                 <div className="text-sm sm:text-[15px]">
-                  <p className="font-semibold">2. Reserve your car</p>
+                  <p className="font-semibold">2.send estimate to dealer</p>
                   <p className="text-black">Confirm your reservation with a refundable deposit.</p>
                 </div>
               </div>
               <div className="flex items-start gap-4">
                 <Image src="/AllCars/icons/uiw_date.png" alt="Calendar Icon" width={36} height={36} />
                 <div className="text-sm sm:text-[15px]">
-                  <p className="font-semibold">3. Choose a pick up time</p>
+                  <p className="font-semibold">3.connect to dealer represenative and set up appointment.</p>
+                  <p className="text-black">Schedule a time to get your new car at the dealership.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-4">
+                <Image src="/AllCars/icons/uiw_date.png" alt="Calendar Icon" width={36} height={36} />
+                <div className="text-sm sm:text-[15px]">
+                  <p className="font-semibold">4. Finalize deal and pick up your new car!</p>
                   <p className="text-black">Schedule a time to get your new car at the dealership.</p>
                 </div>
               </div>

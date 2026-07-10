@@ -587,7 +587,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                     </div> */}
                   </div>
 
-                  <div className="mt-4 flex w-full">
+                  <div className="mt-4 flex w-full gap-2">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -601,36 +601,33 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                       Check Availability
                     </button>
 
-                    {/* <a
+                    <a
                       href={`tel:${telNumber}`}
                       onClick={(e) => e.stopPropagation()}
-                      className="flex items-center gap-2 text-xs text-gray-800"
+                      className="flex items-center gap-2 text-xs text-gray-800 border-2 border-[#7800B0] rounded-full p-2"
                     >
                       <FaPhone className="text-[#7800B0] h-4 w-4" />
-                      {displayPhone}
-                    </a> */}
+                    </a>
                   </div>
                 </div>
 
-                <div className="px-4 py-3 bg-[#F7EBFF] rounded-b-2xl flex items-center justify-between gap-2">
+                {/* <div className="px-4 py-3 bg-[#F7EBFF] rounded-b-2xl flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm text-gray-700">
-                    <FaPhone className="text-gray-500 h-4 w-4" />
+                    
                     {displayPhone && displayPhone !== 'Not provided' ? (
                       <a
                         href={`tel:${displayPhone}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="font-medium text-gray-800 hover:underline"
+                        className="font-medium text-gray-800 hover:underline flex items-center gap-2 text-sm "
                       >
-                        {displayPhone}
+                        <FaPhone className="text-gray-500 h-4 w-4" />
+                        call now
                       </a>
                     ) : (
                       <span className="font-medium text-gray-800">{displayPhone}</span>
                     )}
                   </div>
-                  {/* <button onClick={(e) => { e.stopPropagation(); }} className="p-2 rounded-full hover:bg-[#eee]">
-                    <FiMoreHorizontal />
-                  </button> */}
-                </div>
+                </div> */}
               </div>
             </div>
           );

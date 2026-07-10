@@ -17,6 +17,7 @@ import { uploadToSupabase } from "@/lib/uploadToSupabase";
 import {
   submitListing,
   deleteListing,
+  deleteAllMyListings,
   updateListing,
   activateListing,
   archiveListing,
@@ -1076,6 +1077,7 @@ export default function ListingManagement() {
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState<"new" | "old">("new");
+  const [deletingAll, setDeletingAll] = useState(false);
 
   const loadListings = async (page = currentPage) => {
     setLoadingListings(true);
@@ -1137,6 +1139,35 @@ export default function ListingManagement() {
       } else {
         alert("Failed to delete listing: " + err.message);
       }
+    }
+  };
+
+  const handleDeleteAllListings = async () => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete ALL of your listings? This cannot be undone."
+    );
+    if (!confirmed) return;
+
+    setDeletingAll(true);
+    try {
+      const result = await deleteAllMyListings();
+      const deletedCount = Number(result?.count ?? result?.deletedCount ?? 0);
+
+      setCurrentPage(1);
+      await loadListings(1);
+      alert(
+        deletedCount > 0
+          ? `Deleted ${deletedCount} listing${deletedCount === 1 ? "" : "s"}.`
+          : "No listings were found to delete."
+      );
+    } catch (err: any) {
+      if (err?.message?.toLowerCase().includes("unauthorized")) {
+        if (typeof window !== "undefined") window.location.href = "/Auth/login";
+      } else {
+        alert("Failed to delete all listings: " + (err.message || "Unknown error"));
+      }
+    } finally {
+      setDeletingAll(false);
     }
   };
 
@@ -1202,6 +1233,15 @@ export default function ListingManagement() {
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               </div>
+              <button
+                type="button"
+                onClick={handleDeleteAllListings}
+                disabled={loadingListings || deletingAll || listings.length === 0}
+                className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Trash2 className="h-4 w-4" />
+                {deletingAll ? "Deleting..." : "Delete All"}
+              </button>
             </div>
           </div>
           <div className="p-6">
