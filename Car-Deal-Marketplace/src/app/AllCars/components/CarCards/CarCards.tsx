@@ -465,6 +465,14 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                   <div className="absolute left-3 top-3 bg-white/90 text-xs text-gray-600 px-3 py-1 rounded-full flex items-center gap-1">
                     <FaMapMarkerAlt className="text-gray-500 h-4 w-4" /> {formatLocation(car)}
                   </div>
+                  <a
+                    href={`tel:${telNumber}`}
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label="Call dealer"
+                    className="absolute top-2 right-2 h-11 w-11 shrink-0 rounded-full flex items-center justify-center text-white bg-[#7800B0] hover:opacity-90 transition-all duration-200 z-10 shadow-md"
+                  >
+                    <FaPhone className="h-4 w-4" />
+                  </a>
                   {(!user || (profile && (profile.role || "").toString().toUpperCase() === "BUYER")) && (
                     <button
                       type="button"
@@ -587,7 +595,7 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                     </div> */}
                   </div>
 
-                  <div className="mt-4 flex w-full gap-2">
+                  <div className="mt-4 flex w-full">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -600,14 +608,6 @@ export default function CarCardGrid({ priceRange, mileageRange, makes, yearRange
                     >
                       Check Availability
                     </button>
-
-                    <a
-                      href={`tel:${telNumber}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="flex items-center gap-2 text-xs text-gray-800 border-2 border-[#7800B0] rounded-full p-2"
-                    >
-                      <FaPhone className="text-[#7800B0] h-4 w-4" />
-                    </a>
                   </div>
                 </div>
 

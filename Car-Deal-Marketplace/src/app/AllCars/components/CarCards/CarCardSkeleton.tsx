@@ -10,6 +10,8 @@ export default function CarCardSkeleton() {
                 <div className="w-full h-full bg-gray-200 rounded-xl"></div>
                 {/* Location badge skeleton */}
                 <div className="absolute left-3 top-3 bg-gray-100 h-6 w-24 rounded-full"></div>
+                {/* Phone button skeleton */}
+                <div className="absolute top-3 right-16 p-2 bg-gray-100 rounded-full w-11 h-11"></div>
                 {/* Heart button skeleton */}
                 <div className="absolute top-3 right-3 p-2 bg-gray-100 rounded-full w-9 h-9"></div>
             </div>

@@ -1466,31 +1466,31 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
             <h2 className="font-semibold text-2xl">Ready To Buy? Here’s How It Works.</h2>
             <div className="space-y-6">
               <div className="flex items-start gap-4">
-                <Image src="/AllCars/icons/la_donate.png" alt="Deal Icon" width={36} height={36} />
+                <FaTag size={32} className="text-[#7800B0] shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="text-sm sm:text-[15px]">
-                  <p className="font-semibold">1. start now (estimate payment)</p>
-                  <p className="text-black">Find financing options, value your trade-in, and choose service and protection plans.</p>
+                  <p className="font-semibold">1. start now (estimate payment) <a href="#" className="text-[#7800B0] underline">Start now</a></p>
+                   <p className="text-black">Get the estimated deal with estimated apr</p>
                 </div>
               </div>
               <div className="flex items-start gap-4">
-                <Image src="/AllCars/icons/prime_car.png" alt="Car Icon" width={36} height={36} />
+                <FaCar size={32} className="text-[#7800B0] shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="text-sm sm:text-[15px]">
                   <p className="font-semibold">2.send estimate to dealer</p>
-                  <p className="text-black">Confirm your reservation with a refundable deposit.</p>
+                  <p className="text-black">Let the dealer know you're interested in this vehicle so we can begin communication.</p>
                 </div>
               </div>
               <div className="flex items-start gap-4">
-                <Image src="/AllCars/icons/uiw_date.png" alt="Calendar Icon" width={36} height={36} />
+                <FaCalendar size={32} className="text-[#7800B0] shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="text-sm sm:text-[15px]">
                   <p className="font-semibold">3.connect to dealer represenative and set up appointment.</p>
-                  <p className="text-black">Schedule a time to get your new car at the dealership.</p>
+                  <p className="text-black">Have the dealer set up an appointment with you.</p>
                 </div>
               </div>
               <div className="flex items-start gap-4">
-                <Image src="/AllCars/icons/uiw_date.png" alt="Calendar Icon" width={36} height={36} />
+                <FaCheckCircle size={32} className="text-[#7800B0] shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="text-sm sm:text-[15px]">
                   <p className="font-semibold">4. Finalize deal and pick up your new car!</p>
-                  <p className="text-black">Schedule a time to get your new car at the dealership.</p>
+                  <p className="text-black">Complete the purchase with the dealer and schedule a convenient time to pick up your new vehicle.</p>
                 </div>
               </div>
             </div>

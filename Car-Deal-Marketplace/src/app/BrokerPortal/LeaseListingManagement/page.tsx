@@ -30,7 +30,8 @@ type LeaseFormFields = {
     disclaimer: string;
 };
 
-const DEFAULT_DESCRIPTION = "State taxes, fees, and shipping are not included. A $200 reservation fee is required to lock in this deal and is separate from the vehicle price and down payment. The fee is refundable only if the deal is not completed. {miles per year} miles/year";
+const MILES_PER_YEAR_PLACEHOLDER = "{miles per year}";
+const DEFAULT_DESCRIPTION = `State taxes, fees, and shipping are not included. A $200 reservation fee is required to lock in this deal and is separate from the vehicle price and down payment. The fee is refundable only if the deal is not completed. ${MILES_PER_YEAR_PLACEHOLDER} miles/year`;
 
 const initialForm: LeaseFormFields = {
     year: "",
@@ -47,6 +48,15 @@ const initialForm: LeaseFormFields = {
 };
 
 const CHECKERBOARD_BG = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'20\' height=\'20\'%3E%3Crect width=\'10\' height=\'10\' fill=\'%23e5e7eb\'/%3E%3Crect x=\'10\' y=\'10\' width=\'10\' height=\'10\' fill=\'%23e5e7eb\'/%3E%3Crect x=\'10\' width=\'10\' height=\'10\' fill=\'%23ffffff\'/%3E%3Crect y=\'10\' width=\'10\' height=\'10\' fill=\'%23ffffff\'/%3E%3C/svg%3E")';
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const renderDescription = (description: string, mileagePerYear: string) => {
+    const mileage = mileagePerYear.trim();
+    return description.replace(
+        new RegExp(escapeRegExp(MILES_PER_YEAR_PLACEHOLDER), "g"),
+        mileage ? `${mileage} miles/year` : MILES_PER_YEAR_PLACEHOLDER
+    );
+};
 
 // --- Helper functions for cropping ---
 const createImage = (url: string): Promise<HTMLImageElement> =>
@@ -123,6 +133,13 @@ function LeaseForm({
     useEffect(() => {
         if (!isEdit || !initialListing) return;
         const L = initialListing;
+        const initialMileage = L.mileagePerYear?.toString() || "";
+        const initialDescription = initialMileage
+            ? (L.description || DEFAULT_DESCRIPTION).replace(
+                  new RegExp(`\\b${escapeRegExp(initialMileage)}\\s*miles\\/year\\b`, "i"),
+                  MILES_PER_YEAR_PLACEHOLDER
+              )
+            : (L.description || DEFAULT_DESCRIPTION);
 
         setFormData({
             year: L.year?.toString() || "",
@@ -132,9 +149,9 @@ function LeaseForm({
             monthlyPayment: L.monthlyPayment?.toString() || "",
             dueAtSigning: L.dueAtSigning?.toString() || "",
             leaseTermMonths: L.leaseTermMonths?.toString() || "",
-            mileagePerYear: L.mileagePerYear?.toString() || "",
+            mileagePerYear: initialMileage,
             dealsAvailable: L.dealsAvailable || "",
-            description: L.description || DEFAULT_DESCRIPTION,
+            description: initialDescription,
             disclaimer: L.disclaimer || "",
         });
 
@@ -186,6 +203,17 @@ function LeaseForm({
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+        if (name === "description") {
+            const mileage = formData.mileagePerYear.trim();
+            const normalizedDescription = mileage
+                ? value.replace(
+                      new RegExp(`\\b${escapeRegExp(mileage)}\\s*miles\\/year\\b`, "gi"),
+                      `${MILES_PER_YEAR_PLACEHOLDER} miles/year`
+                  )
+                : value;
+            setFormData((p) => ({ ...p, description: normalizedDescription }));
+            return;
+        }
         setFormData((p) => ({ ...p, [name]: value }));
     };
 
@@ -345,7 +373,7 @@ function LeaseForm({
                 leaseTermMonths: formData.leaseTermMonths ? parseInt(formData.leaseTermMonths, 10) : 0,
                 mileagePerYear: formData.mileagePerYear ? parseInt(formData.mileagePerYear, 10) : 0,
                 dealsAvailable: formData.dealsAvailable || null,
-                description: formData.description || null,
+                description: renderDescription(formData.description || "", formData.mileagePerYear) || null,
                 photos,
                 disclaimer: formData.disclaimer || null,
             };
@@ -533,7 +561,7 @@ function LeaseForm({
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Due at Signing</label>
+                            <label className="text-sm font-medium">Total Due at Signing</label>
                             <input
                                 type="number"
                                 inputMode="decimal"
@@ -587,7 +615,13 @@ function LeaseForm({
 
                         <div className="md:col-span-3">
                             <label className="text-sm font-medium">Description</label>
-                            <textarea name="description" value={formData.description} onChange={handleInputChange} rows={3} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                            <textarea
+                                name="description"
+                                value={renderDescription(formData.description, formData.mileagePerYear)}
+                                onChange={handleInputChange}
+                                rows={3}
+                                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                            />
                         </div>
 
                         <div className="md:col-span-3">

@@ -35,12 +35,13 @@ const navLinks = {
     // { name: "About Us", href: "/AboutUs" },
     // { name: "Demo Vehicles", href: "/DemoCars" },
     { name: "Lease Deals", href: "/LeaseDeals" },
+    { name: "Shipping", href: "/Shipping" },
     // { name: "Contact Us", href: "/contact-us" },
   ],
-  services: [
-    // { name: "All Cars", href: "/AllCars" },
-    { name: "Shipping", href: "/Shipping" },
-  ],
+  // services: [
+  //   // { name: "All Cars", href: "/AllCars" },
+  //   { name: "Shipping", href: "/Shipping" },
+  // ],
   // research: [
   //   { name: "Test drive reviews", href: "/TestDriveReviews" },
   //   { name: "Tips & advice", href: "/TipsAndAdvice" },
@@ -681,7 +682,7 @@ export default function Header() {
             ))}
 
             {/* Services Dropdown */}
-            <li className="relative group cursor-pointer z-30">
+            {/* <li className="relative group cursor-pointer z-30">
               <div className="flex items-center gap-1">
                 <div className={`hover:text-[#7800B0] transition ${navLinks.services.some(s => isActive(s.href)) ? 'text-[#7800B0]' : 'text-[#282828]'}`}>Services</div>
                 <span className={`${navLinks.services.some(s => isActive(s.href)) ? 'text-[#7800B0]' : 'text-[#282828]'}`}><RiArrowDropDownLine size={30} /></span>
@@ -693,7 +694,7 @@ export default function Header() {
                   </Link>
                 ))}
               </ul>
-            </li>
+            </li> */}
 
 
 

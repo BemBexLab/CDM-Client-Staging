@@ -533,7 +533,7 @@ function LeaseForm({
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Due at Signing</label>
+                            <label className="text-sm font-medium">Total Due at Signing</label>
                             <input
                                 type="number"
                                 inputMode="decimal"

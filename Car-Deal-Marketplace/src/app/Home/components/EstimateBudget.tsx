@@ -245,11 +245,11 @@ export default function EstimateBudget() {
         </div>
 
         {/* CTA Button */}
-        <div className="mt-10">
+        {/* <div className="mt-10">
           <button className="lg:w-1/2 bg-[#7800B0] text-white text-sm font-semibold px-10 py-4 rounded-full hover:bg-transparent transition border hover:border-[#7800B0] hover:text-[#7800B0] duration-300">
             Get pre-qualified
           </button>
-        </div>
+        </div> */}
       </div>
     </section>
   );
