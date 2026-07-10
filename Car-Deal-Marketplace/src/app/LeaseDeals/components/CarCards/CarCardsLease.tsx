@@ -696,7 +696,7 @@ import { FaCalendarAlt } from "react-icons/fa";
 import { HiDocumentText } from "react-icons/hi2";
 
 interface VehicleImage { id: string; imageUrl: string; sortOrder: number }
-interface CarListing { id: any; dealerId?: string; year?: number; make?: string; model?: string; trim?: string; price?: number; monthlyPayment?: number; images?: (string | VehicleImage)[]; photos?: (string | VehicleImage)[]; locationCity?: string | null; locationState?: string | null; locationCountry?: string | null; dealsAvailable?: any; description?: string; disclaimer?: string; dueAtSigning?: number; leaseTermMonths?: number; mileagePerYear?: number; mileage?: number; dealer?: { id: string; name: string; email: string; phone: string }; broker?: { id: string; name: string; email: string; phone: string } }
+interface CarListing { id: any; dealerId?: string; year?: number; make?: string; model?: string; trim?: string; vehicleType?: string; price?: number; monthlyPayment?: number; images?: (string | VehicleImage)[]; photos?: (string | VehicleImage)[]; locationCity?: string | null; locationState?: string | null; locationCountry?: string | null; dealsAvailable?: any; description?: string; disclaimer?: string; dueAtSigning?: number; leaseTermMonths?: number; mileagePerYear?: number; mileage?: number; dealer?: { id: string; name: string; email: string; phone: string }; broker?: { id: string; name: string; email: string; phone: string } }
 
 type Props = any
 
@@ -744,6 +744,22 @@ export default function CarCardGridLease({
         return (raw as any).imageUrl || (raw as any).url || '/AllCars/carskeletonimage.webp';
     };
 
+    const normalizeVehicleType = (vehicleType?: string | null) => {
+        const value = String(vehicleType ?? '').trim().toLowerCase();
+        if (!value) return '';
+        if (value === 'new') return 'New';
+        if (value === 'demoloaner' || value === 'demo_loaner' || value === 'demo/loaner' || value === 'demo loaner') {
+            return 'Demo/Loaner';
+        }
+        return '';
+    };
+
+    const readVehicleType = (listing: any) => {
+        return listing?.vehicleType ?? listing?.vehicle_type ?? listing?.vehicletype ?? '';
+    };
+
+    const formatVehicleType = (vehicleType?: string | null) => normalizeVehicleType(vehicleType);
+
     useEffect(() => {
         let cancelled = false;
         (async () => {
@@ -762,7 +778,14 @@ export default function CarCardGridLease({
                 // Ensure we only show Active lease listings (backend supports `status` query param)
                 filters.status = 'Active';
                 const resp = await fetchLeaseListingsPaginated(currentPage, 12, filters);
-                const data = resp?.data || [];
+                const data = (resp?.data || []).map((listing: any) => {
+                    const rawVehicleType = readVehicleType(listing);
+                    const normalizedVehicleType = normalizeVehicleType(rawVehicleType);
+                    return {
+                        ...listing,
+                        vehicleType: normalizedVehicleType || rawVehicleType || null,
+                    };
+                });
                 const meta = resp?.meta || {};
                 if (cancelled) return;
                 setCarListings(data);
@@ -1030,6 +1053,13 @@ export default function CarCardGridLease({
                                         <PiPhoneCallFill className="h-7 w-7" />
                                     </a>
 
+                                    {/* Vehicle Type badge */}
+                                    {formatVehicleType(car.vehicleType) && (
+                                        <div className="absolute top-2 left-2 z-10 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#7B00B7] shadow-md">
+                                            {formatVehicleType(car.vehicleType)}
+                                        </div>
+                                    )}
+
                                     {/* Vehicle Image */}
                                     <div className="relative w-full h-[260px] flex items-center justify-center p-4">
                                         <Image
@@ -1107,9 +1137,8 @@ export default function CarCardGridLease({
 
                                     {/* Disclaimer Box */}
                                     <div className="mt-5 bg-[#F3E5F5]/90 rounded-[16px] min-h-[60px] px-4 py-3">
-                                        <p className="text-[12px] text-gray-500 font-medium leading-snug">
-                                            
-                                            State taxes, fees, and shipping are not included. A $200 reservation fee is required to lock in this deal and is separate from the vehicle price and down payment. The fee is refundable only if the deal is not completed. {car.mileagePerYear ? new Intl.NumberFormat('en-US').format(car.mileagePerYear) : '2,000'} miles/year
+                                        <p className="text-[12px] text-gray-500 font-medium leading-snug whitespace-pre-line">
+                                            {car.description?.trim() || car.disclaimer?.trim() || "No description available"}
                                         </p>
                                     </div>
 
@@ -1275,6 +1304,13 @@ export default function CarCardGridLease({
                                     <div className="lease-feature-cell lease-feature-row-divider">
                                         <span className="lease-feature-icon"><FiTag size={14} /></span>
                                         <div>
+                                            <div className="lease-feature-label">Vehicle Type</div>
+                                            <div className="lease-feature-text">{formatVehicleType(selectedListing.vehicleType) || '-'}</div>
+                                        </div>
+                                    </div>
+                                    <div className="lease-feature-cell lease-feature-row-divider">
+                                        <span className="lease-feature-icon"><FiTag size={14} /></span>
+                                        <div>
                                             <div className="lease-feature-label">Make</div>
                                             <div className="lease-feature-text">{selectedListing.make ?? '-'}</div>
                                         </div>
@@ -1336,7 +1372,7 @@ export default function CarCardGridLease({
                                 {selectedListing.disclaimer?.trim() && (
                                     <div className="mt-4 rounded-2xl border border-[#d9d3df] bg-white/65 px-4 py-3">
                                         <div className="text-sm font-bold text-[#7a33b8]">Disclaimer:</div>
-                                        <div className="mt-1 text-sm text-[#4f4a57] leading-6">
+                                        <div className="mt-1 text-sm text-[#4f4a57] leading-6 font-bold">
                                             {selectedListing.disclaimer}
                                         </div>
                                         <div className="text-sm font-bold text-[#7a33b8]">Description:</div>
