@@ -1380,9 +1380,14 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
             </button>
             <div className="flex flex-row items-center justify-center gap-12 mt-2 text-[15px] text-black text-center">
               {dealerContactPhone ? (
-                <a href={dealerTelHref} className="flex items-center gap-2">
-                  <MdOutlineCall className="text-black w-6 h-6" />
-                  Call {dealerContactPhone}
+                <a
+                  href={dealerTelHref}
+                  className="inline-flex items-center gap-2 text-[#7800B0] font-medium hover:opacity-90"
+                  aria-label={`Call dealer at ${dealerContactPhone}`}
+                >
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#7800B0] text-white shrink-0">
+                    <MdOutlineCall size={22} aria-hidden="true" />
+                  </span>
                 </a>
               ) : (
                 <span className="flex items-center gap-2 text-gray-500">
