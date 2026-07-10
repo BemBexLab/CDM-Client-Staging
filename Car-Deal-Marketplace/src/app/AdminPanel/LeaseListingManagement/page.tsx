@@ -4,7 +4,7 @@ import { Car, ChevronDown, Trash2, Phone, Edit2, Check, X } from "lucide-react";
 import Image from "next/image";
 import {
     getAdminLeaseListings,
-    deleteLeaseListing,
+    deleteAdminLeaseListing,
     approveLeaseListing,
     adminUpdateLeaseListingStatus,
     getAdminLeaseConfig,
@@ -42,7 +42,7 @@ function LeaseListingRow({ listing, onReload }: { listing: any; onReload: () => 
         if (!confirmed) return;
         setLoading(true);
         try {
-            await deleteLeaseListing(listing.id);
+            await deleteAdminLeaseListing(listing.id);
             alert("Deleted");
             await onReload();
         } catch (err: any) {
@@ -190,7 +190,7 @@ export default function LeaseListingManagement() {
         const confirmed = window.confirm("Delete this lease listing?");
         if (!confirmed) return;
         try {
-            await deleteLeaseListing(id);
+            await deleteAdminLeaseListing(id);
             await load();
             alert("Deleted");
         } catch (err: any) {

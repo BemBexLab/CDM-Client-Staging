@@ -1268,6 +1268,19 @@ export async function approveLeaseListing(id: string) {
   return adminUpdateLeaseListingStatus(id, 'Active');
 }
 
+// ADMIN: Delete lease listing
+export async function deleteAdminLeaseListing(id: string) {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/admin/lease-listings/${id}`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
 // ADMIN: Get global lease config (admin-only)
 export async function getAdminLeaseConfig() {
   const headers = await getAuthHeaders();

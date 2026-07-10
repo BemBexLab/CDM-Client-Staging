@@ -217,6 +217,16 @@ export class AdminController {
     return updated;
   }
 
+  // DELETE /admin/lease-listings/:id -> delete any lease listing as admin
+  @Delete('lease-listings/:id')
+  @HttpCode(200)
+  async deleteLeaseListing(@Param('id') id: string) {
+    const existing = await this.leaseListingService.findOne(id);
+    if (!existing) throw new NotFoundException('Lease listing not found');
+    await this.leaseListingService.delete(id);
+    return { ok: true };
+  }
+
   // GET /admin/listings/:id -> listing detail (includes dealer relation)
   @Get('listings/:id')
   async getListing(@Param('id') id: string) {
