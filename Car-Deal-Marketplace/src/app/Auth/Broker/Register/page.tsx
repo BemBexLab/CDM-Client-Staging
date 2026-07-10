@@ -66,7 +66,7 @@ export default function BrokerRegisterForm() {
             await registerBroker({
                 name: name.trim(),
                 email: email.trim(),
-                leadEmail: formData.leadEmail?.trim() || "leads@cardealmarketplace.com",
+                leadEmail: formData.leadEmail?.trim() || email.trim(),
                 password: password,
                 phone: formData.phone?.trim() || undefined,
                 zipCode: formData.zipCode?.trim() || undefined,

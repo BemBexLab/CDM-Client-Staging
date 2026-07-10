@@ -27,11 +27,13 @@ export class BrokerService {
 
   async createBroker(data: CreateBrokerInput) {
     try {
+      const resolvedLeadEmail = data.leadEmail?.trim() || data.email;
       const createData: any = {
         name: data.name,
         email: data.email,
         password: data.password,
         phone: data.phone,
+        leadEmail: resolvedLeadEmail,
       };
 
       if (data.brokerListingLimit !== undefined && data.brokerListingLimit !== null) {
@@ -50,8 +52,6 @@ export class BrokerService {
         }
       }
       if (data.zipCode) createData.zip = data.zipCode;
-      if (data.leadEmail) createData.leadEmail = data.leadEmail;
-
       const created = await this.prisma.broker.create({ data: createData });
 
       try {
@@ -95,6 +95,10 @@ export class BrokerService {
         const existingBroker = await tx.broker.findUnique({ where: { id } });
         const existingDealer = await tx.dealer.findUnique({ where: { id } });
         const password = user.password || existingBroker?.password || existingDealer?.password || '';
+        const existingBrokerLeadEmail = existingBroker?.leadEmail?.trim();
+        const existingDealerLeadEmail = existingDealer?.leadEmail?.trim();
+        const isPlaceholderLeadEmail = (value?: string | null) =>
+          !value || value.toLowerCase() === 'leads@cardealmarketplace.com';
 
         const brokerData = {
           id: user.id,
@@ -104,7 +108,12 @@ export class BrokerService {
           phone: user.phone,
           profilePicture: user.profilePicture || existingBroker?.profilePicture || existingDealer?.profilePicture || null,
           zip: user.zip || existingBroker?.zip || existingDealer?.zip || null,
-          leadEmail: leadEmail || existingBroker?.leadEmail || existingDealer?.leadEmail || 'leads@cardealmarketplace.com',
+          leadEmail:
+            leadEmail?.trim() ||
+            (!isPlaceholderLeadEmail(existingBrokerLeadEmail) ? existingBrokerLeadEmail : '') ||
+            (!isPlaceholderLeadEmail(existingDealerLeadEmail) ? existingDealerLeadEmail : '') ||
+            user.email ||
+            'leads@cardealmarketplace.com',
           role: Role.BROKER,
           brokerListingLimit: existingBroker?.brokerListingLimit ?? 5,
         };

@@ -31,6 +31,7 @@ export class UsersController {
             role: profileData.role !== undefined ? profileData.role : undefined,
             is_dealer: profileData.is_dealer !== undefined ? profileData.is_dealer : undefined,
             is_broker: profileData.is_broker !== undefined ? profileData.is_broker : undefined,
+            leadEmail: profileData.leadEmail !== undefined ? profileData.leadEmail : undefined,
             // IMPORTANT: pass through profilePicture as-is (do NOT coerce undefined -> null)
             profilePicture: profileData.profilePicture,
         });

@@ -152,7 +152,7 @@ export class AuthService {
             zipCode: zipCode?.trim() || null,
             password: hashedPassword,
             role: role || 'BUYER',
-            leadEmail: leadEmail?.trim() || null,
+            leadEmail: leadEmail?.trim() || email,
           });
         } else {
           account = await this.usersService.createUser({

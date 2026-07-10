@@ -115,6 +115,7 @@ export class UsersService {
         is_dealer?: boolean;
         is_broker?: boolean;
         profilePicture?: string | null;
+        leadEmail?: string | null;
     }) {
         if (!data.email) {
             throw new BadRequestException('Email is required to create a profile');
@@ -144,6 +145,11 @@ export class UsersService {
             // Broker accounts take precedence over dealer/user fallbacks so a
             // stale buyer row cannot shadow a migrated broker.
             if (existingBroker) {
+                const existingBrokerLeadEmail = existingBroker.leadEmail?.trim();
+                const shouldBackfillLeadEmail =
+                    !existingBrokerLeadEmail ||
+                    existingBrokerLeadEmail.toLowerCase() === 'leads@cardealmarketplace.com';
+
                 const updatedBroker = await tx.broker.update({
                     where: { id: existingBroker.id },
                     data: {
@@ -152,6 +158,9 @@ export class UsersService {
                         lastLogin: new Date(),
                         ...(data.phone !== undefined ? { phone: data.phone } : {}),
                         ...(data.profilePicture !== undefined ? { profilePicture: data.profilePicture } : {}),
+                        ...(shouldBackfillLeadEmail
+                            ? { leadEmail: data.leadEmail?.trim() || data.email }
+                            : {}),
                     },
                 });
 
@@ -220,6 +229,7 @@ export class UsersService {
                         password: '',
                         role: Role.BROKER,
                         profilePicture: data.profilePicture || null,
+                        leadEmail: data.leadEmail?.trim() || data.email,
                     },
                 });
             }
