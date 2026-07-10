@@ -1022,6 +1022,9 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
   const [showContactModal, setShowContactModal] = useState(false);
   // Ref to the financing section for scroll navigation
   const financeRef = useRef<HTMLDivElement | null>(null);
+  const scrollToFinance = () => {
+    financeRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   // Shared submit handler used by both inline form and popup modal
   const handleContactSubmit = async () => {
@@ -1372,7 +1375,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
             <button onClick={() => setShowContactModal(true)} className="w-full bg-[#7800B0] hover:bg-transparent hover:text-[#7800B0] border-2 border-[#7800B0] transition text-white py-2 rounded-full font-semibold text-[16px] mb-3">
               Check Availability
             </button>
-            <button onClick={() => financeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="w-full border-2 border-[#7800B0] text-[#7800B0] hover:bg-[#7800B0] hover:text-white transition py-2 rounded-full font-semibold text-[16px] mb-3">
+            <button onClick={scrollToFinance} className="w-full border-2 border-[#7800B0] text-[#7800B0] hover:bg-[#7800B0] hover:text-white transition py-2 rounded-full font-semibold text-[16px] mb-3">
               See finance options
             </button>
             <div className="flex flex-row items-center justify-center gap-12 mt-2 text-[15px] text-black text-center">
@@ -1468,7 +1471,19 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
               <div className="flex items-start gap-4">
                 <FaTag size={32} className="text-[#7800B0] shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="text-sm sm:text-[15px]">
-                  <p className="font-semibold">1. start now (estimate payment) <a href="#" className="text-[#7800B0] underline">Start now</a></p>
+                  <p className="font-semibold">
+                    1. start now (estimate payment){" "}
+                    <a
+                      href="#finance-estimate"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        scrollToFinance();
+                      }}
+                      className="text-[#7800B0] underline"
+                    >
+                      Start now
+                    </a>
+                  </p>
                    <p className="text-black">Get the estimated deal with estimated apr</p>
                 </div>
               </div>
@@ -1585,7 +1600,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
 
           {/* Estimated Financing */}
 
-          <div ref={financeRef}>
+          <div ref={financeRef} id="finance-estimate">
             <EstimatedFinancing car={car} />
           </div>
           <ServicesSection />

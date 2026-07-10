@@ -298,6 +298,7 @@ model LeaseListing {
   make                  String
   model                 String
   trim                  String?
+  vehicleType           VehicleType            @default(New) @map("vehicle_type")
   monthlyPayment        Float                  @map("monthly_payment")
   dueAtSigning          Float                  @map("due_at_signing")
   leaseTermMonths       Int                    @map("lease_term_months")
@@ -390,6 +391,11 @@ enum ListingStatus {
 enum LeaseLeadStatus {
   Paid
   Unpaid
+}
+
+enum VehicleType {
+  New
+  DemoLoaner @map("Demo/Loaner")
 }
 
 enum InviteStatus {

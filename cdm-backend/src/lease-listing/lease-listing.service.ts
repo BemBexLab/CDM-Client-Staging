@@ -4,7 +4,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { MailerService } from '../common/services/mailer.service';
 import { CreateLeaseListingDto } from './dto/create-lease-listing.dto';
 import { UpdateLeaseListingDto } from './dto/update-lease-listing.dto';
-import { ListingStatus } from '@prisma/client';
+import { ListingStatus, VehicleType } from '@prisma/client';
 
 @Injectable()
 export class LeaseListingService {
@@ -19,6 +19,7 @@ export class LeaseListingService {
                     make: dto.make,
                     model: dto.model,
                     trim: dto.trim,
+                    vehicleType: dto.vehicleType || VehicleType.New,
                     monthlyPayment: dto.monthlyPayment,
                     dueAtSigning: dto.dueAtSigning,
                     leaseTermMonths: dto.leaseTermMonths,
@@ -99,6 +100,7 @@ export class LeaseListingService {
                     make: dto.make,
                     model: dto.model,
                     trim: dto.trim,
+                    vehicleType: dto.vehicleType || VehicleType.New,
                     monthlyPayment: dto.monthlyPayment,
                     dueAtSigning: dto.dueAtSigning,
                     leaseTermMonths: dto.leaseTermMonths,

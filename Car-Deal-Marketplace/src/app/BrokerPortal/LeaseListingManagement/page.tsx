@@ -21,6 +21,7 @@ type LeaseFormFields = {
     make: string;
     model: string;
     trim: string;
+    vehicleType: string;
     monthlyPayment: string;
     dueAtSigning: string;
     leaseTermMonths: string;
@@ -38,6 +39,7 @@ const initialForm: LeaseFormFields = {
     make: "",
     model: "",
     trim: "",
+    vehicleType: "New",
     monthlyPayment: "",
     dueAtSigning: "",
     leaseTermMonths: "",
@@ -49,6 +51,13 @@ const initialForm: LeaseFormFields = {
 
 const CHECKERBOARD_BG = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'20\' height=\'20\'%3E%3Crect width=\'10\' height=\'10\' fill=\'%23e5e7eb\'/%3E%3Crect x=\'10\' y=\'10\' width=\'10\' height=\'10\' fill=\'%23e5e7eb\'/%3E%3Crect x=\'10\' width=\'10\' height=\'10\' fill=\'%23ffffff\'/%3E%3Crect y=\'10\' width=\'10\' height=\'10\' fill=\'%23ffffff\'/%3E%3C/svg%3E")';
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const VEHICLE_TYPE_OPTIONS = [
+    { value: "New", label: "New" },
+    { value: "DemoLoaner", label: "Demo/Loaner" },
+] as const;
+
+const formatVehicleType = (vehicleType?: string | null) =>
+    vehicleType === "DemoLoaner" ? "Demo/Loaner" : "New";
 
 const renderDescription = (description: string, mileagePerYear: string) => {
     const mileage = mileagePerYear.trim();
@@ -146,6 +155,7 @@ function LeaseForm({
             make: L.make || "",
             model: L.model || "",
             trim: L.trim || "",
+            vehicleType: L.vehicleType === "DemoLoaner" ? "DemoLoaner" : "New",
             monthlyPayment: L.monthlyPayment?.toString() || "",
             dueAtSigning: L.dueAtSigning?.toString() || "",
             leaseTermMonths: L.leaseTermMonths?.toString() || "",
@@ -368,6 +378,7 @@ function LeaseForm({
                 make: formData.make,
                 model: formData.model,
                 trim: formData.trim || null,
+                vehicleType: formData.vehicleType || "New",
                 monthlyPayment: formData.monthlyPayment ? parseFloat(formData.monthlyPayment) : 0,
                 dueAtSigning: formData.dueAtSigning ? parseFloat(formData.dueAtSigning) : 0,
                 leaseTermMonths: formData.leaseTermMonths ? parseInt(formData.leaseTermMonths, 10) : 0,
@@ -541,6 +552,23 @@ function LeaseForm({
                         <div className="space-y-2">
                             <label className="text-sm font-medium">Trim *</label>
                             <input name="trim" value={formData.trim} onChange={handleInputChange} required className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                        </div>
+
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium">Vehicle Type *</label>
+                            <select
+                                name="vehicleType"
+                                value={formData.vehicleType}
+                                onChange={handleInputChange}
+                                required
+                                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                            >
+                                {VEHICLE_TYPE_OPTIONS.map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
 
                         <div className="space-y-2">
@@ -894,6 +922,9 @@ export default function LeaseListingManagement() {
                                                             </div>
                                                             <div>
                                                                 <div className="font-semibold text-slate-900">{l.year} {l.make} {l.model} {l.trim || ""}</div>
+                                                                <div className="mt-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                                                                    {formatVehicleType(l.vehicleType)}
+                                                                </div>
                                                                 <div className="text-sm text-slate-500">{l.dealsAvailable || ""}</div>
                                                             </div>
                                                         </div>
