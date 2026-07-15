@@ -448,7 +448,7 @@ const Profile = () => {
                             <div>
                                 <label className="block text-gray-800 font-medium text-sm mb-1.5">Name</label>
                                 <div className="relative">
-                                    <input id="dealer-name" type="text" name="name" value={dealerInfo.name} onChange={handleInputChange} readOnly={!isEditing.name} className={`w-full px-4 py-2.5 text-sm rounded-lg border ${isEditing.name ? 'border-gray-300 bg-white focus:ring-2 focus:ring-[#7800B0]/10 focus:border-[#7800B0]' : 'border-transparent bg-gray-100 cursor-default'} text-gray-800 transition-colors`} placeholder="e.g. Al-Madina Motors" />
+                                    <input id="dealer-name" type="text" name="name" value={dealerInfo.name} onChange={handleInputChange} readOnly={!isEditing.name} className={`w-full px-4 py-2.5 text-sm rounded-lg border ${isEditing.name ? 'border-gray-300 bg-white focus:ring-2 focus:ring-[#7800B0]/10 focus:border-[#7800B0]' : 'border-transparent bg-gray-100 cursor-default'} text-gray-800 transition-colors`} placeholder="e.g. ABC Autos" />
                                     <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
                                         {isEditing.name ? (
                                             <div className="flex gap-1">
@@ -466,7 +466,7 @@ const Profile = () => {
                             <div>
                                 <label className="block text-gray-800 font-medium text-sm mb-1.5">Phone Number</label>
                                 <div className="relative">
-                                    <input id="dealer-phone" type="tel" name="phone" value={dealerInfo.phone} onChange={handleInputChange} readOnly={!isEditing.phone} className={`w-full px-4 py-2.5 text-sm rounded-lg border ${isEditing.phone ? 'border-gray-300 bg-white focus:ring-2 focus:ring-[#7800B0]/10 focus:border-[#7800B0]' : 'border-transparent bg-gray-100 cursor-default'} text-gray-800`} placeholder="e.g. 0302190022983" />
+                                    <input id="dealer-phone" type="tel" name="phone" value={dealerInfo.phone} onChange={handleInputChange} readOnly={!isEditing.phone} className={`w-full px-4 py-2.5 text-sm rounded-lg border ${isEditing.phone ? 'border-gray-300 bg-white focus:ring-2 focus:ring-[#7800B0]/10 focus:border-[#7800B0]' : 'border-transparent bg-gray-100 cursor-default'} text-gray-800`} placeholder="e.g. +17759865200" />
                                     <div className="absolute right-3 top-1/2 -translate-y-1/2">
                                         {isEditing.phone ? (
                                             <div className="flex gap-1">

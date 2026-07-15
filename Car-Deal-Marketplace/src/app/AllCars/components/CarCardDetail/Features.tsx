@@ -1477,7 +1477,7 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
                 <FaTag size={32} className="text-[#7800B0] shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="text-sm sm:text-[15px]">
                   <p className="font-semibold">
-                    1. start now (estimate payment){" "}
+                    1. Start now (estimate payment){" "}
                     <a
                       href="#finance-estimate"
                       onClick={(e) => {
@@ -1495,14 +1495,14 @@ export default function CarDetailsSection({ car }: { car: ListingWithDealer }) {
               <div className="flex items-start gap-4">
                 <FaCar size={32} className="text-[#7800B0] shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="text-sm sm:text-[15px]">
-                  <p className="font-semibold">2.send estimate to dealer</p>
+                  <p className="font-semibold">2. Send estimate to dealer</p>
                   <p className="text-black">Let the dealer know you're interested in this vehicle so we can begin communication.</p>
                 </div>
               </div>
               <div className="flex items-start gap-4">
                 <FaCalendar size={32} className="text-[#7800B0] shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="text-sm sm:text-[15px]">
-                  <p className="font-semibold">3.connect to dealer represenative and set up appointment.</p>
+                  <p className="font-semibold">3. Connect to dealer represenative and set up appointment.</p>
                   <p className="text-black">Have the dealer set up an appointment with you.</p>
                 </div>
               </div>

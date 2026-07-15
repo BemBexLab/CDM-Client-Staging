@@ -1372,7 +1372,7 @@ export default function CarCardGridLease({
                                 {selectedListing.disclaimer?.trim() && (
                                     <div className="mt-4 rounded-2xl border border-[#d9d3df] bg-white/65 px-4 py-3">
                                         <div className="text-sm font-bold text-[#7a33b8]">Disclaimer:</div>
-                                        <div className="mt-1 text-sm text-[#4f4a57] leading-6 font-bold">
+                                        <div className="mt-1 text-[15px] text-gray-700 leading-6 font-extrabold">
                                             {selectedListing.disclaimer}
                                         </div>
                                         <div className="text-sm font-bold text-[#7a33b8]">Description:</div>
