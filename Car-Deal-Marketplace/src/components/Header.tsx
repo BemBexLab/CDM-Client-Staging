@@ -38,10 +38,7 @@ const navLinks = {
     { name: "Shipping", href: "/Shipping" },
     // { name: "Contact Us", href: "/contact-us" },
   ],
-  // services: [
-  //   // { name: "All Cars", href: "/AllCars" },
-  //   { name: "Shipping", href: "/Shipping" },
-  // ],
+  services: [],
   // research: [
   //   { name: "Test drive reviews", href: "/TestDriveReviews" },
   //   { name: "Tips & advice", href: "/TipsAndAdvice" },
@@ -1071,21 +1068,23 @@ export default function Header() {
             ))}
 
             {/* Services Dropdown - Mobile */}
-            <li>
-              <details>
-                <summary className="hover:text-[#7800B0] cursor-pointer flex items-center justify-between">
-                  <span className={`${navLinks.services.some((s: any) => isActive(s.href)) ? 'text-[#7800B0]' : 'text-[#282828]'}`}>Services</span>
-                  <RiArrowDropDownLine className="ml-1 text-4xl dropdown-icon" />
-                </summary>
-                <ul className="ml-4 mt-2">
-                  {navLinks.services.map((s, sIdx) => (
-                    <li key={sIdx} className={`py-1 cursor-pointer ${isActive(s.href) ? 'text-[#7800B0]' : 'hover:text-[#7800B0]'}`}>
-                      <Link href={s.href} onClick={closeMenu}>{s.name}</Link>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            </li>
+            {navLinks.services.length > 0 && (
+              <li>
+                <details>
+                  <summary className="hover:text-[#7800B0] cursor-pointer flex items-center justify-between">
+                    <span className={`${navLinks.services.some((s) => isActive(s.href)) ? 'text-[#7800B0]' : 'text-[#282828]'}`}>Services</span>
+                    <RiArrowDropDownLine className="ml-1 text-4xl dropdown-icon" />
+                  </summary>
+                  <ul className="ml-4 mt-2">
+                    {navLinks.services.map((s, sIdx) => (
+                      <li key={sIdx} className={`py-1 cursor-pointer ${isActive(s.href) ? 'text-[#7800B0]' : 'hover:text-[#7800B0]'}`}>
+                        <Link href={s.href} onClick={closeMenu}>{s.name}</Link>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            )}
 
 
           </ul>
