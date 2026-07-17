@@ -1295,7 +1295,7 @@ export async function getAdminLeaseConfig() {
 }
 
 // ADMIN: Update global lease config (admin-only)
-export async function updateAdminLeaseConfig(data: { contactNumber: string; reservePrice: number; brokerListingLimit?: number }) {
+export async function updateAdminLeaseConfig(data: { contactNumber: string; reservePrice: number; disclaimer: string; brokerListingLimit?: number }) {
   const headers = await getAuthHeaders();
   const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
   const res = await fetch(`${apiUrl}/admin/lease-config`, {

@@ -138,9 +138,11 @@ export default function LeaseListingManagement() {
     const [loading, setLoading] = useState(true);
     const [defaultContactNumber, setDefaultContactNumber] = useState("");
     const [defaultReservePrice, setDefaultReservePrice] = useState("");
+    const [defaultDisclaimer, setDefaultDisclaimer] = useState("");
     const [editConfigMode, setEditConfigMode] = useState(false);
     const [tempContactNumber, setTempContactNumber] = useState("");
     const [tempReservePrice, setTempReservePrice] = useState("");
+    const [tempDisclaimer, setTempDisclaimer] = useState("");
     const [savingConfig, setSavingConfig] = useState(false);
     const { profile } = useAuth();
     const isAdmin = (profile?.role || "").toString().toUpperCase() === "ADMIN";
@@ -173,10 +175,13 @@ export default function LeaseListingManagement() {
             const config = await getAdminLeaseConfig();
             const contact = String(config?.contactNumber || "");
             const reserve = String(config?.reservePrice ?? "");
+            const disclaimer = String(config?.disclaimer || "");
             setDefaultContactNumber(contact);
             setDefaultReservePrice(reserve);
+            setDefaultDisclaimer(disclaimer);
             setTempContactNumber(contact);
             setTempReservePrice(reserve);
+            setTempDisclaimer(disclaimer);
         } catch (err: any) {
             if (typeof window !== "undefined" && err.message?.toLowerCase()?.includes("unauthorized")) {
                 window.location.href = "/Auth/login";
@@ -201,6 +206,7 @@ export default function LeaseListingManagement() {
     const handleEditConfig = () => {
         setTempContactNumber(defaultContactNumber);
         setTempReservePrice(defaultReservePrice);
+        setTempDisclaimer(defaultDisclaimer);
         setEditConfigMode(true);
     };
 
@@ -218,15 +224,19 @@ export default function LeaseListingManagement() {
             const saved = await updateAdminLeaseConfig({
                 contactNumber,
                 reservePrice,
+                disclaimer: tempDisclaimer,
             });
 
             const savedContact = String(saved?.contactNumber || contactNumber);
             const savedReserve = String(saved?.reservePrice ?? reservePrice);
+            const savedDisclaimer = String(saved?.disclaimer || "");
 
             setDefaultContactNumber(savedContact);
             setDefaultReservePrice(savedReserve);
+            setDefaultDisclaimer(savedDisclaimer);
             setTempContactNumber(savedContact);
             setTempReservePrice(savedReserve);
+            setTempDisclaimer(savedDisclaimer);
             setEditConfigMode(false);
             alert("Configuration saved successfully");
         } catch (err: any) {
@@ -240,6 +250,7 @@ export default function LeaseListingManagement() {
         setEditConfigMode(false);
         setTempContactNumber(defaultContactNumber);
         setTempReservePrice(defaultReservePrice);
+        setTempDisclaimer(defaultDisclaimer);
     };
 
     return (
@@ -290,6 +301,18 @@ export default function LeaseListingManagement() {
                                     className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-600 text-gray-700 disabled:bg-slate-100 disabled:cursor-not-allowed"
                                 />
                                 <p className="text-xs text-slate-500 mt-1">Amount users need to pay to reserve a lease listing</p>
+                            </div>
+                            <div className="md:col-span-2">
+                                <label className="block text-sm font-medium text-slate-700 mb-2">Disclaimer</label>
+                                <textarea
+                                    value={editConfigMode ? tempDisclaimer : defaultDisclaimer}
+                                    onChange={(e) => editConfigMode && setTempDisclaimer(e.target.value)}
+                                    placeholder="Enter the default lease listing disclaimer"
+                                    disabled={!editConfigMode}
+                                    rows={3}
+                                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-600 text-gray-700 disabled:bg-slate-100 disabled:cursor-not-allowed"
+                                />
+                                <p className="text-xs text-slate-500 mt-1">Set the default disclaimer for lease listings</p>
                             </div>
                         </div>
                         {editConfigMode && (

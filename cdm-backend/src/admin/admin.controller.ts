@@ -78,14 +78,16 @@ export class AdminController {
   // PATCH /admin/lease-config -> update global lease settings
   @Patch('lease-config')
   async updateLeaseConfig(
-    @Body() body: { contactNumber?: string | number; reservePrice?: string | number },
+    @Body() body: { contactNumber?: string | number; reservePrice?: string | number; disclaimer?: string },
     @Req() req: any,
   ) {
     const contactNumberRaw = body?.contactNumber ?? '';
     const reservePriceRaw = body?.reservePrice ?? 0;
+    const disclaimerRaw = body?.disclaimer ?? '';
 
     const contactNumber = String(contactNumberRaw).replace(/\D/g, '');
     const reservePrice = Number(reservePriceRaw);
+    const disclaimer = String(disclaimerRaw).trim();
 
     if (!Number.isFinite(reservePrice) || reservePrice < 0) {
       throw new BadRequestException('Invalid reservePrice');
@@ -94,6 +96,7 @@ export class AdminController {
     return this.globalLeaseConfigService.updateConfig({
       contactNumber,
       reservePrice,
+      disclaimer,
       updatedBy: req?.user?.id || null,
     });
   }

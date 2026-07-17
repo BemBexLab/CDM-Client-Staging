@@ -24,6 +24,7 @@ type LeaseFormFields = {
     dueAtSigning: string;
     leaseTermMonths: string;
     mileagePerYear: string;
+    currentMiles: string;
     dealsAvailable: string;
     description: string;
     disclaimer: string;
@@ -41,6 +42,7 @@ const initialForm: LeaseFormFields = {
     dueAtSigning: "",
     leaseTermMonths: "",
     mileagePerYear: "",
+    currentMiles: "0",
     dealsAvailable: "",
     description: DEFAULT_DESCRIPTION,
     disclaimer: "",
@@ -140,6 +142,7 @@ function LeaseForm({
             dueAtSigning: L.dueAtSigning?.toString() || "",
             leaseTermMonths: L.leaseTermMonths?.toString() || "",
             mileagePerYear: L.mileagePerYear?.toString() || "",
+            currentMiles: L.currentMiles?.toString() ?? "0",
             dealsAvailable: L.dealsAvailable || "",
             description: L.description || DEFAULT_DESCRIPTION,
             disclaimer: L.disclaimer || "",
@@ -354,6 +357,7 @@ function LeaseForm({
                 dueAtSigning: formData.dueAtSigning ? parseFloat(formData.dueAtSigning) : 0,
                 leaseTermMonths: formData.leaseTermMonths ? parseInt(formData.leaseTermMonths, 10) : 0,
                 mileagePerYear: formData.mileagePerYear ? parseInt(formData.mileagePerYear, 10) : 0,
+                currentMiles: formData.currentMiles ? parseInt(formData.currentMiles, 10) : 0,
                 dealsAvailable: formData.dealsAvailable || null,
                 description: formData.description || null,
                 photos,
@@ -609,6 +613,22 @@ function LeaseForm({
                         </div>
 
                         <div className="space-y-2">
+                            <label className="text-sm font-medium">Current Miles</label>
+                            <input
+                                type="number"
+                                inputMode="numeric"
+                                step="1"
+                                min="0"
+                                name="currentMiles"
+                                value={formData.currentMiles}
+                                onChange={handleInputChange}
+                                onKeyDown={allowIntegerInput}
+                                onPaste={handlePasteInteger}
+                                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                            />
+                        </div>
+
+                        <div className="space-y-2">
                             <label className="text-sm font-medium">Deals Available</label>
                             <input name="dealsAvailable" value={formData.dealsAvailable} onChange={handleInputChange} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
                         </div>
@@ -811,7 +831,8 @@ export default function LeaseListingManagement() {
                                             <th className="text-left py-3 px-4 font-semibold text-slate-900">Vehicle</th>
                                             <th className="text-left py-3 px-4 font-semibold text-slate-900">Payment</th>
                                             <th className="text-left py-3 px-4 font-semibold text-slate-900">Term</th>
-                                            <th className="text-left py-3 px-4 font-semibold text-slate-900">Mileage</th>
+                                            <th className="text-left py-3 px-4 font-semibold text-slate-900">Mileage / Year</th>
+                                            <th className="text-left py-3 px-4 font-semibold text-slate-900">Current Miles</th>
                                             <th className="text-left py-3 px-4 font-semibold text-slate-900">Status</th>
                                             <th className="text-right py-3 px-4 font-semibold text-slate-900">Actions</th>
                                         </tr>
@@ -839,6 +860,7 @@ export default function LeaseListingManagement() {
                                                     <td className="py-3 px-4">${Number(l.monthlyPayment || 0).toLocaleString()}</td>
                                                     <td className="py-3 px-4">{l.leaseTermMonths} mo</td>
                                                     <td className="py-3 px-4">{l.mileagePerYear || "—"}</td>
+                                                    <td className="py-3 px-4">{Number(l.currentMiles ?? 0).toLocaleString()}</td>
                                                     <td className="py-3 px-4">
                                                         {l.status ? (
                                                             <span

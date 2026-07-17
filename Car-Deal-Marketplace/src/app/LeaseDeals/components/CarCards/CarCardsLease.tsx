@@ -696,7 +696,7 @@ import { FaCalendarAlt } from "react-icons/fa";
 import { HiDocumentText } from "react-icons/hi2";
 
 interface VehicleImage { id: string; imageUrl: string; sortOrder: number }
-interface CarListing { id: any; dealerId?: string; year?: number; make?: string; model?: string; trim?: string; vehicleType?: string; price?: number; monthlyPayment?: number; images?: (string | VehicleImage)[]; photos?: (string | VehicleImage)[]; locationCity?: string | null; locationState?: string | null; locationCountry?: string | null; dealsAvailable?: any; description?: string; disclaimer?: string; dueAtSigning?: number; leaseTermMonths?: number; mileagePerYear?: number; mileage?: number; dealer?: { id: string; name: string; email: string; phone: string }; broker?: { id: string; name: string; email: string; phone: string } }
+interface CarListing { id: any; dealerId?: string; year?: number; make?: string; model?: string; trim?: string; vehicleType?: string; price?: number; monthlyPayment?: number; images?: (string | VehicleImage)[]; photos?: (string | VehicleImage)[]; locationCity?: string | null; locationState?: string | null; locationCountry?: string | null; dealsAvailable?: any; description?: string; disclaimer?: string; dueAtSigning?: number; leaseTermMonths?: number; mileagePerYear?: number; currentMiles?: number; mileage?: number; dealer?: { id: string; name: string; email: string; phone: string }; broker?: { id: string; name: string; email: string; phone: string } }
 
 type Props = any
 
@@ -731,6 +731,7 @@ export default function CarCardGridLease({
     const [touchStartX, setTouchStartX] = useState<number | null>(null);
     const [touchEndX, setTouchEndX] = useState<number | null>(null);
     const [publicTelPhone, setPublicTelPhone] = useState<string | null>(null);
+    const [publicDisclaimer, setPublicDisclaimer] = useState("");
     const router = useRouter();
     const { user } = useAuth();
     const FAKE_DEALER_DISPLAY = '(833) 726-1126';
@@ -828,6 +829,7 @@ export default function CarCardGridLease({
                 if (!mounted) return;
                 const digits = String(raw || '').replace(/\D/g, '');
                 if (digits) setPublicTelPhone(digits);
+                setPublicDisclaimer(String(resp?.disclaimer || ''));
             } catch (err) {
                 // ignore
             }
@@ -1138,7 +1140,7 @@ export default function CarCardGridLease({
                                     {/* Disclaimer Box */}
                                     <div className="mt-5 bg-[#F3E5F5]/90 rounded-[16px] min-h-[60px] px-4 py-3">
                                         <p className="text-[12px] text-gray-500 font-medium leading-snug whitespace-pre-line">
-                                            {car.description?.trim() || car.disclaimer?.trim() || "No description available"}
+                                            {publicDisclaimer.trim() || car.disclaimer?.trim() || "No disclaimer available"}
                                         </p>
                                     </div>
 
@@ -1358,6 +1360,17 @@ export default function CarCardGridLease({
                                         <div>
                                             <div className="lease-feature-label">Mileage Year</div>
                                             <div className="lease-feature-text">{selectedListing.mileagePerYear ?? '-'}</div>
+                                        </div>
+                                    </div>
+                                    <div className="lease-feature-cell lease-feature-row-divider">
+                                        <span className="lease-feature-icon"><FiActivity size={14} /></span>
+                                        <div>
+                                            <div className="lease-feature-label">Current Mileage</div>
+                                            <div className="lease-feature-text">
+                                                {selectedListing.currentMiles != null
+                                                    ? new Intl.NumberFormat('en-US').format(selectedListing.currentMiles)
+                                                    : '-'}
+                                            </div>
                                         </div>
                                     </div>
                                     {/* <div className="lease-feature-cell lease-feature-row-divider">

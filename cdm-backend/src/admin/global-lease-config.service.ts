@@ -15,6 +15,7 @@ export class GlobalLeaseConfigService {
                 data: {
                     contactNumber: '',
                     reservePrice: 0,
+                    disclaimer: '',
                 },
             });
         }
@@ -22,7 +23,7 @@ export class GlobalLeaseConfigService {
         return config;
     }
 
-    async updateConfig(data: { contactNumber: string; reservePrice: number; updatedBy?: string | null }) {
+    async updateConfig(data: { contactNumber: string; reservePrice: number; disclaimer: string; updatedBy?: string | null }) {
         const existing = await this.prisma.globalLeaseConfig.findFirst({
             orderBy: { updatedAt: 'desc' },
         });
@@ -30,6 +31,7 @@ export class GlobalLeaseConfigService {
         const payload: any = {
             contactNumber: data.contactNumber,
             reservePrice: data.reservePrice,
+            disclaimer: data.disclaimer,
             updatedBy: data.updatedBy || null,
         };
 

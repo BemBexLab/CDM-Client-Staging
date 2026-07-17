@@ -31,6 +31,10 @@ export class CreateLeaseListingDto {
     @IsNumber()
     mileagePerYear: number;
 
+    @IsNumber()
+    @IsOptional()
+    currentMiles?: number;
+
     @IsString()
     @IsOptional()
     dealsAvailable?: string;

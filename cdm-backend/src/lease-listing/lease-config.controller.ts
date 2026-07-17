@@ -7,11 +7,15 @@ export class LeaseConfigController {
 
     constructor(private readonly prisma: PrismaService) { }
 
-    // Public endpoint returning global lease config (contact number + reserve price)
+    // Public endpoint returning global lease config
     @Get('lease-config')
     async getPublicLeaseConfig() {
         const config = await this.prisma.globalLeaseConfig.findFirst({ orderBy: { updatedAt: 'desc' } });
-        if (!config) return { contactNumber: '', reservePrice: this.reservationFeeUsd };
-        return { contactNumber: config.contactNumber || '', reservePrice: this.reservationFeeUsd };
+        if (!config) return { contactNumber: '', reservePrice: this.reservationFeeUsd, disclaimer: '' };
+        return {
+            contactNumber: config.contactNumber || '',
+            reservePrice: this.reservationFeeUsd,
+            disclaimer: config.disclaimer || '',
+        };
     }
 }

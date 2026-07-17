@@ -285,6 +285,7 @@ model GlobalLeaseConfig {
   id            String   @id @default(uuid())
   contactNumber String   @default("") @map("contact_number")
   reservePrice  Float    @default(0) @map("reserve_price")
+  disclaimer    String   @default("")
   updatedAt     DateTime @updatedAt @map("updated_at")
   updatedBy     String?  @map("updated_by")
 
@@ -303,6 +304,7 @@ model LeaseListing {
   dueAtSigning          Float                  @map("due_at_signing")
   leaseTermMonths       Int                    @map("lease_term_months")
   mileagePerYear        Int                    @map("mileage_per_year")
+  currentMiles          Int                    @default(0) @map("current_miles")
   dealsAvailable        String?                @map("deals_available")
   description           String?
   photos                String[]               @default([])
