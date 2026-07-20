@@ -33,7 +33,7 @@ type LeaseFormFields = {
 };
 
 const MILES_PER_YEAR_PLACEHOLDER = "{miles per year}";
-const DEFAULT_DESCRIPTION = `State taxes, fees, and shipping are not included. A $200 reservation fee is required to lock in this deal and is separate from the vehicle price and down payment. The fee is refundable only if the deal is not completed. ${MILES_PER_YEAR_PLACEHOLDER} miles/year`;
+const DEFAULT_DESCRIPTION = `State taxes, fees, and shipping are not included. A $200 reservation fee is required to lock in this deal and is separate from the vehicle price and down payment. The fee is refundable only if the deal is not completed.`;
 
 const initialForm: LeaseFormFields = {
     year: "",
