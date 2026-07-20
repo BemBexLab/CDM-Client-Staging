@@ -1075,15 +1075,27 @@ export default function CarCardGridLease({
 
                                 {/* Content Section */}
                                 <div className=" flex flex-col flex-grow mt-3">
-                                    {/* Year and Make */}
-                                    <div className="text-[15px] text-black font-medium">
-                                        {car.year || "2025"} {car.make}
+                                    {/* Title and annual mileage */}
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <div className="text-[15px] text-black font-medium">
+                                                {car.year || "2025"} {car.make}
+                                            </div>
+                                            <h2 className="text-[20px] font-bold text-black leading-tight">
+                                                {car.model && `${car.model}`} <br /> <span className="text-[16px] font-medium">{car.trim}</span>
+                                            </h2>
+                                        </div>
+                                        <div className="shrink-0 text-right">
+                                            <div className="text-[12px] font-medium text-[#666666]">
+                                                Mileage per year
+                                            </div>
+                                            <div className="text-[16px] font-bold text-black">
+                                                {car.mileagePerYear != null
+                                                    ? `${new Intl.NumberFormat("en-US").format(car.mileagePerYear)} mi`
+                                                    : "—"}
+                                            </div>
+                                        </div>
                                     </div>
-
-                                    {/* Title */}
-                                    <h2 className="text-[20px] font-bold text-black leading-tight">
-                                        {car.model && `${car.model}`} <br /> <span className="text-[16px] font-medium">{car.trim}</span>
-                                    </h2>
 
                                     {/* Pricing Grid */}
                                     <div className="grid grid-cols-3 gap-3 mt-6 border border-gray-200 rounded-xl p-2">
