@@ -1152,7 +1152,7 @@ export default function CarCardGridLease({
                                     {/* Disclaimer Box */}
                                     <div className="mt-5 bg-[#F3E5F5]/90 rounded-[16px] min-h-[60px] px-4 py-3">
                                         <p className="text-[12px] text-gray-500 font-medium leading-snug whitespace-pre-line">
-                                            {publicDisclaimer.trim() || car.disclaimer?.trim() || "No disclaimer available"}
+                                            {publicDisclaimer.trim() || car.disclaimer?.trim() || "No disclaimer available"} {car.description?.trim() || null}
                                         </p>
                                     </div>
 
@@ -1402,7 +1402,7 @@ export default function CarCardGridLease({
                                         </div>
                                         <div className="text-sm font-bold text-[#7a33b8]">Description:</div>
                                         <div className="mt-1 text-sm text-[#4f4a57] leading-6">
-                                            {selectedListing.description?.trim() ? selectedListing.description : 'No description available'}
+                                           {publicDisclaimer.trim() || car.disclaimer?.trim() || "No disclaimer available"} {selectedListing.description?.trim() ? selectedListing.description : 'No description available'}
                                         </div>
                                     </div>
                                 )}
