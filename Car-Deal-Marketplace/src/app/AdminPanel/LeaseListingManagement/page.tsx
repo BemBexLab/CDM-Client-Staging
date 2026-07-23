@@ -303,16 +303,16 @@ export default function LeaseListingManagement() {
                                 <p className="text-xs text-slate-500 mt-1">Amount users need to pay to reserve a lease listing</p>
                             </div>
                             <div className="md:col-span-2">
-                                <label className="block text-sm font-medium text-slate-700 mb-2">Disclaimer</label>
+                                <label className="block text-sm font-medium text-slate-700 mb-2">Description</label>
                                 <textarea
                                     value={editConfigMode ? tempDisclaimer : defaultDisclaimer}
                                     onChange={(e) => editConfigMode && setTempDisclaimer(e.target.value)}
-                                    placeholder="Enter the default lease listing disclaimer"
+                                    placeholder="lease listing Description"
                                     disabled={!editConfigMode}
                                     rows={3}
                                     className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-600 text-gray-700 disabled:bg-slate-100 disabled:cursor-not-allowed"
                                 />
-                                <p className="text-xs text-slate-500 mt-1">Set the default disclaimer for lease listings</p>
+                                <p className="text-xs text-slate-500 mt-1">Set Description for lease listings</p>
                             </div>
                         </div>
                         {editConfigMode && (
