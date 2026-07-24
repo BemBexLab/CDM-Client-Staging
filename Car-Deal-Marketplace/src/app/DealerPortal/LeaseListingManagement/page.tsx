@@ -44,7 +44,7 @@ const initialForm: LeaseFormFields = {
     mileagePerYear: "",
     currentMiles: "0",
     dealsAvailable: "",
-    description: DEFAULT_DESCRIPTION,
+    description: "",
     disclaimer: "",
 };
 

@@ -204,7 +204,7 @@ export default function CheckoutPage() {
 
                             <div className="mt-4 border-t pt-4 space-y-2 text-sm text-gray-600">
                                 <div className="flex justify-between"><div>Lease payment</div><div className="font-medium">${monthlyPayment.toFixed(2)}/mo</div></div>
-                                <div className="flex justify-between"><div>Reservation fee</div><div>${reservationFee.toFixed(2)}</div></div>
+                                {/* <div className="flex justify-between"><div>Reservation fee</div><div>${reservationFee.toFixed(2)}</div></div> */}
                                 <div className="flex justify-between"><div>Contact-only reserve</div><div>Enabled</div></div>
                                 <div className="flex justify-between text-lg font-bold pt-2"><div>Next step</div><div>Submit details</div></div>
                                 <p className="pt-2 text-xs text-gray-500">
