@@ -884,7 +884,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
               {/* Dropdown Menu */}
               {filterDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-full sm:w-96 bg-white border border-gray-200 rounded-lg shadow-lg z-10 max-h-[calc(100vh-200px)] overflow-y-auto">
+                <div className="absolute right-0 mt-2 w-full sm:w-96 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-[calc(100vh-200px)] overflow-y-auto">
                   {/* Header with Close Button */}
                   <div className="sticky top-0 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between rounded-t-lg">
                     <h3 className="text-base sm:text-sm font-semibold text-gray-900">Sort Options</h3>
