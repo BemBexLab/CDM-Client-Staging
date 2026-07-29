@@ -1,419 +1,808 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { extname } from 'node:path';
 
-// Force dynamic rendering - required for server-side env vars
 export const dynamic = 'force-dynamic';
 
-// Lazy initialization of Supabase client
+const STORAGE_BUCKET = 'CDM-Images-Bucket';
+const zipCache = new Map<string, Coordinates | null>();
+
+type Coordinates = {
+  latitude: number;
+  longitude: number;
+};
+
+type Listing = {
+  dcid: string | null;
+  dealerName: string | null;
+  address: string | null;
+  locationCity: string | null;
+  locationState: string | null;
+  zip: string | null;
+  phoneNumber: string | null;
+  stockNumber: string | null;
+  vin: string;
+  year: string | null;
+  make: string | null;
+  model: string | null;
+  trim: string | null;
+  mileage: string | null;
+  price: string | null;
+  exteriorColor: string | null;
+  interiorColor: string | null;
+  transmission: string | null;
+  imageUrls: string | null;
+  description: string | null;
+  vdpUrl: string | null;
+  fuelType: string | null;
+  engine: string | null;
+  condition: 'Used';
+  type: string | null;
+  status: string;
+  updatedAt: string | null;
+  locationCountry: 'USA';
+};
+
+type ImportWarning = {
+  type: 'listing' | 'images';
+  vin: string;
+  error: string;
+};
+
+type ImageResult = {
+  vin: string;
+  source: 'csv' | 'upload';
+  sourceUrl?: string;
+  fileName?: string;
+  url?: string;
+  error?: string;
+};
+
 function getSupabaseAdmin() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!supabaseUrl || !supabaseServiceKey) {
+    throw new Error('Supabase server credentials are not configured');
+  }
 
   return createClient(supabaseUrl, supabaseServiceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
 
-function splitCsvLine(line: string) {
-  // Split on commas that are not inside quotes
-  const parts = line.split(/,(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)/);
-  return parts.map(p => p.replace(/^\s*\"?|\"?\s*$/g, '').trim());
-}
+/**
+ * Parse RFC-style CSV, including escaped quotes and line breaks inside quoted
+ * fields. The SFTP processor uses csv-parser; this keeps browser uploads
+ * compatible without adding a second CSV dependency.
+ */
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let inQuotes = false;
 
-function parseCSV(text: string) {
-  // Return array of rows where each row is an array of columns (position-based)
-  const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
-  if (lines.length === 0) return [];
-  // If first line looks like headers (contains non-vin-like strings), we still treat everything as position-based
-  const rows = lines.map(line => splitCsvLine(line));
-  // If first row appears to be headers (e.g. contains 'vin' or 'VIN'), drop it
-  const first = rows[0] || [];
-  const firstLower = first.map(c => String(c).toLowerCase());
-  if (firstLower.includes('vin') || firstLower.includes('year') || firstLower.includes('make')) {
-    return rows.slice(1);
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+
+    if (inQuotes) {
+      if (character === '"') {
+        if (text[index + 1] === '"') {
+          field += '"';
+          index += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += character;
+      }
+      continue;
+    }
+
+    if (character === '"') {
+      inQuotes = true;
+    } else if (character === ',') {
+      row.push(field);
+      field = '';
+    } else if (character === '\n' || character === '\r') {
+      if (character === '\r' && text[index + 1] === '\n') {
+        index += 1;
+      }
+      row.push(field);
+      if (row.some(value => value.trim() !== '')) {
+        rows.push(row);
+      }
+      row = [];
+      field = '';
+    } else {
+      field += character;
+    }
   }
+
+  if (inQuotes) {
+    throw new Error('CSV contains an unterminated quoted field');
+  }
+
+  row.push(field);
+  if (row.some(value => value.trim() !== '')) {
+    rows.push(row);
+  }
+
   return rows;
 }
 
-// Helper function to fetch coordinates from zip code using Nominatim API
-async function fetchCoordinatesFromZip(zipCode: string): Promise<{ latitude: number; longitude: number } | null> {
-  if (!zipCode) return null;
+function normalizeHeader(header: string) {
+  return header
+    .replace(/^\uFEFF/, '')
+    .replace(/\r/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/[-\s]/g, '_')
+    .replace(/[^a-z0-9_]/g, '');
+}
+
+function firstValue(
+  row: string[],
+  headerIndexes: Map<string, number>,
+  ...aliases: string[]
+) {
+  for (const alias of aliases) {
+    const index = headerIndexes.get(alias);
+    if (index === undefined) continue;
+
+    const value = String(row[index] ?? '').trim();
+    if (value) return value;
+  }
+
+  return null;
+}
+
+function deriveStatus(status: string | null, updatedAt: string | null) {
+  if (status) return status;
+  if (!updatedAt) return '';
+
+  const [day, month, year] = updatedAt.split('-');
+  if (!day || !month || !year) return '';
+
+  const inputDate = new Date(`${day} ${month} ${year}`);
+  if (Number.isNaN(inputDate.getTime())) return '';
+
+  const today = new Date().toISOString().split('T')[0];
+  const input = inputDate.toISOString().split('T')[0];
+  return today === input ? 'Active' : 'Archived';
+}
+
+function extractListings(csvText: string) {
+  const rows = parseCsv(csvText);
+  if (rows.length < 2) {
+    return { listings: [] as Listing[], skippedRows: 0 };
+  }
+
+  const headerIndexes = new Map<string, number>();
+  rows[0].forEach((header, index) => {
+    headerIndexes.set(normalizeHeader(header), index);
+  });
+
+  const listings: Listing[] = [];
+  let skippedRows = 0;
+
+  for (const row of rows.slice(1)) {
+    const value = (...aliases: string[]) => firstValue(row, headerIndexes, ...aliases);
+    const vin = value(
+      'vin',
+      'vehicle_id',
+      'vehicle_identification_number',
+      'vin_number',
+      'car_vin',
+    );
+
+    if (!vin) {
+      skippedRows += 1;
+      continue;
+    }
+
+    const status = value(
+      'status',
+      'availability',
+      'car_status',
+      'stock_status',
+      'vehicle_status',
+      'car_availability',
+    );
+    const updatedAt = value('updated_at');
+
+    listings.push({
+      dcid: value(
+        'dcid',
+        'dealer_id',
+        'dealercode',
+        'dealership_id',
+        'dealer_code',
+        'dealership_code',
+      ),
+      dealerName: value(
+        'dealername',
+        'dealer_name',
+        'dealership_name',
+        'dealer_title',
+      ),
+      address: value(
+        'address',
+        'dealer_address',
+        'dealership_address',
+        'location',
+        'street_address',
+        'addr',
+        'street',
+      ),
+      locationCity: value(
+        'city',
+        'dealer_city',
+        'location_city',
+        'city_name',
+        'dealer_location',
+        'town',
+      ),
+      locationState: value(
+        'state',
+        'dealer_state',
+        'location_state',
+        'province',
+        'dealer_province',
+        'state_code',
+      ),
+      zip: value('zip', 'postal_code', 'postcode', 'dealer_zip', 'zip_code'),
+      phoneNumber: value(
+        'phone',
+        'phone_number',
+        'contact_number',
+        'contact_phone',
+        'dealer_phone',
+      ),
+      stockNumber: value(
+        'stocknumber',
+        'stock_number',
+        'stock_id',
+        'inventory_number',
+        'vehicle_id',
+        'car_stock_number',
+      ),
+      vin,
+      year: value('year', 'vehicle_year', 'model_year', 'car_year', 'production_year'),
+      make: value(
+        'make',
+        'vehicle_make',
+        'manufacturer',
+        'brand',
+        'car_make',
+        'car_manufacturer',
+      ),
+      model: value('model', 'vehicle_model', 'car_model', 'car_type', 'model_type'),
+      trim: value(
+        'trim',
+        'vehicle_trim',
+        'car_trim',
+        'model_trim',
+        'trim_level',
+        'trim_name',
+        'trim_package',
+        'vehicle_trim_level',
+        'series',
+        'submodel',
+        'sub_model',
+        'style',
+        'variant',
+      ),
+      mileage: value(
+        'odometer',
+        'mileage',
+        'mileage_reading',
+        'odometer_reading',
+        'car_mileage',
+      ),
+      price: value(
+        'price',
+        'specialprice',
+        'special_price',
+        'selling_price',
+        'sale_price',
+        'list_price',
+        'msrp',
+        'vehicle_price',
+      ),
+      exteriorColor: value(
+        'exteriorcolor',
+        'exterior_color',
+        'car_exterior_color',
+        'paint_color',
+        'body_color',
+      ),
+      interiorColor: value(
+        'interiorcolor',
+        'interior_color',
+        'car_interior_color',
+        'upholstery_color',
+      ),
+      transmission: value(
+        'transmission',
+        'trans_type',
+        'gearbox',
+        'gear_type',
+        'transmission_type',
+      ),
+      imageUrls: value(
+        'photourls',
+        'photo_urls',
+        'image_urls',
+        'car_photos',
+        'vehicle_images',
+        'photos',
+        'image_links',
+        'imageurls',
+      ),
+      description: value(
+        'webaddescription',
+        'web_description',
+        'description',
+        'ad_description',
+        'car_description',
+        'product_description',
+      ),
+      vdpUrl: value(
+        'vdpurl',
+        'vdurl',
+        'vdp_url',
+        'vehicle_page_url',
+        'car_page_url',
+        'dealer_url',
+        'product_url',
+      ),
+      fuelType: value('fueltype', 'fuel_type', 'fuel', 'fuel_system', 'fuel_kind'),
+      engine: value(
+        'engine',
+        'engine_type',
+        'motor',
+        'car_engine',
+        'motor_type',
+        'engine_capacity',
+      ),
+      condition: 'Used',
+      type: value(
+        'type',
+        'vehicle_type',
+        'car_type',
+        'model_type',
+        'car_class',
+        'car_category',
+        'bodytype',
+        'vehicle_body_type',
+        'car_body_type',
+        'body_style',
+        'vehicle_body_style',
+      ),
+      status: deriveStatus(status, updatedAt),
+      updatedAt,
+      locationCountry: 'USA',
+    });
+  }
+
+  return { listings, skippedRows };
+}
+
+function parseInteger(value: string | null) {
+  if (!value) return null;
+  const parsed = Number.parseInt(value, 10);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function parseDecimal(value: string | null) {
+  if (!value) return 0;
+  const parsed = Number.parseFloat(value);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function sleep(milliseconds: number) {
+  return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+async function fetchCoordinatesFromZip(zip: string): Promise<Coordinates | null> {
+  const normalized = zip.trim();
+  if (!normalized) return null;
+  if (zipCache.has(normalized)) return zipCache.get(normalized) ?? null;
 
   try {
     const response = await fetch(
-      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(zipCode)}&format=json&limit=1`,
+      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(normalized)}&format=json&limit=1`,
       {
         headers: {
-          'User-Agent': 'CarDealMarketplace/1.0'
-        }
-      }
+          'User-Agent':
+            process.env.SFTP_USER_AGENT
+            || 'CarDealMarketplace-InventoryProcessor/1.0 (admin@cardealmarketplace.com)',
+          'Accept-Language': 'en',
+        },
+      },
     );
 
-    if (!response.ok) return null;
-
-    const data = await response.json();
-    if (data && data.length > 0) {
-      return {
-        latitude: parseFloat(data[0].lat),
-        longitude: parseFloat(data[0].lon)
-      };
+    if (!response.ok) {
+      zipCache.set(normalized, null);
+      return null;
     }
-    return null;
+
+    const data = (await response.json()) as Array<{ lat?: string; lon?: string }>;
+    const latitude = Number.parseFloat(data[0]?.lat ?? '');
+    const longitude = Number.parseFloat(data[0]?.lon ?? '');
+    const coordinates = Number.isNaN(latitude) || Number.isNaN(longitude)
+      ? null
+      : { latitude, longitude };
+
+    zipCache.set(normalized, coordinates);
+    return coordinates;
   } catch (error) {
-    console.error('Error fetching coordinates for zip:', zipCode, error);
+    console.error(`Unable to geocode ZIP ${normalized}`, error);
+    zipCache.set(normalized, null);
     return null;
+  } finally {
+    await sleep(1100);
   }
+}
+
+function splitImageUrls(value: string | null) {
+  if (!value) return [];
+
+  return value
+    .split(/[,;\s]+/)
+    .map(url => url.trim())
+    .filter(url => url.startsWith('http://') || url.startsWith('https://'));
+}
+
+function safeStoragePart(value: string) {
+  return value.replace(/[^a-zA-Z0-9_-]/g, '_');
+}
+
+function imageExtension(url: string, contentType: string | null) {
+  const urlExtension = extname(new URL(url).pathname);
+  if (/^\.[a-zA-Z0-9]{1,8}$/.test(urlExtension)) return urlExtension.toLowerCase();
+
+  const extensions: Record<string, string> = {
+    'image/avif': '.avif',
+    'image/gif': '.gif',
+    'image/jpeg': '.jpg',
+    'image/png': '.png',
+    'image/webp': '.webp',
+  };
+  return extensions[contentType?.split(';')[0].toLowerCase() ?? ''] ?? '.jpg';
+}
+
+async function processImageUrl(
+  supabaseAdmin: ReturnType<typeof getSupabaseAdmin>,
+  sourceUrl: string,
+  dealerFolderName: string,
+  vin: string,
+  index: number,
+) {
+  const response = await fetch(sourceUrl, {
+    headers: {
+      'User-Agent':
+        process.env.SFTP_USER_AGENT
+        || 'CarDealMarketplace-InventoryProcessor/1.0 (admin@cardealmarketplace.com)',
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Image URL returned HTTP ${response.status}`);
+  }
+
+  const contentType = response.headers.get('content-type');
+  const fileName = [
+    'images/',
+    safeStoragePart(dealerFolderName),
+    '_',
+    safeStoragePart(vin),
+    '_',
+    index,
+    imageExtension(sourceUrl, contentType),
+  ].join('');
+  const image = new Uint8Array(await response.arrayBuffer());
+  const { data, error } = await supabaseAdmin.storage
+    .from(STORAGE_BUCKET)
+    .upload(fileName, image, {
+      contentType: contentType ?? undefined,
+      upsert: true,
+    });
+
+  if (error) throw new Error(error.message);
+
+  const { data: publicUrlData } = supabaseAdmin.storage
+    .from(STORAGE_BUCKET)
+    .getPublicUrl(data.path);
+  return publicUrlData.publicUrl;
+}
+
+async function processUploadedImage(
+  supabaseAdmin: ReturnType<typeof getSupabaseAdmin>,
+  file: File,
+  dealerFolderName: string,
+  vin: string,
+) {
+  const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const storagePath = [
+    'images/',
+    safeStoragePart(dealerFolderName),
+    '_',
+    safeStoragePart(vin),
+    '_',
+    safeFileName,
+  ].join('');
+  const image = new Uint8Array(await file.arrayBuffer());
+  const { data, error } = await supabaseAdmin.storage
+    .from(STORAGE_BUCKET)
+    .upload(storagePath, image, {
+      contentType: file.type || undefined,
+      upsert: true,
+    });
+
+  if (error) throw new Error(error.message);
+
+  const { data: publicUrlData } = supabaseAdmin.storage
+    .from(STORAGE_BUCKET)
+    .getPublicUrl(data.path);
+  return publicUrlData.publicUrl;
+}
+
+async function resolveDealerId(
+  supabaseAdmin: ReturnType<typeof getSupabaseAdmin>,
+  userId: string,
+) {
+  const { data: userRecord } = await supabaseAdmin
+    .from('users')
+    .select('role, dealer_id')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (userRecord?.role === 'SELLER') return userId;
+  if (userRecord?.role === 'BUYER' && userRecord.dealer_id) {
+    return String(userRecord.dealer_id);
+  }
+
+  const { data: dealerRecord } = await supabaseAdmin
+    .from('dealers')
+    .select('id')
+    .eq('id', userId)
+    .maybeSingle();
+
+  return dealerRecord?.id ? String(dealerRecord.id) : null;
 }
 
 export async function POST(request: NextRequest) {
   try {
     const supabaseAdmin = getSupabaseAdmin();
-    const formData = await request.formData();
-
-    // Auth: expect Authorization: Bearer <token>
-    const authHeader = request.headers.get('authorization') || '';
-    const token = authHeader.replace('Bearer ', '').trim();
+    const token = (request.headers.get('authorization') ?? '')
+      .replace(/^Bearer\s+/i, '')
+      .trim();
 
     if (!token) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { data: userData, error: userErr } = await supabaseAdmin.auth.getUser(token);
-    if (userErr || !userData?.user) {
+    const { data: userData, error: userError } = await supabaseAdmin.auth.getUser(token);
+    if (userError || !userData.user) {
       return NextResponse.json({ error: 'Invalid user session' }, { status: 401 });
     }
-    const userId = userData.user.id;
 
-    // Check if user is a dealer or a linked buyer
-    // Try to read role/dealer linkage from the `users` table first
-    const { data: userRecord } = await supabaseAdmin
-      .from('users')
-      .select('role, dealer_id')
-      .eq('id', userId)
-      .maybeSingle();
-
-    let dealerId: string | null = null;
-
-    if (userRecord && userRecord.role) {
-      if (userRecord.role === 'SELLER') {
-        // User is a dealer record in `users` table
-        dealerId = userId;
-      } else if (userRecord.role === 'BUYER' && userRecord.dealer_id) {
-        // User is a linked buyer, use their dealer's ID
-        dealerId = userRecord.dealer_id;
-      }
-    }
-
-    // If no `users` row found or not a dealer/linked buyer, try the `dealers` table
+    const dealerId = await resolveDealerId(supabaseAdmin, userData.user.id);
     if (!dealerId) {
-      try {
-        const { data: dealerRec } = await supabaseAdmin
-          .from('dealers')
-          .select('id')
-          .eq('id', userId)
-          .maybeSingle();
-        if (dealerRec && dealerRec.id) {
-          dealerId = dealerRec.id; // authenticated user is a dealer
-        }
-      } catch (e) {
-        // ignore and fall through to unauthorized response
-      }
+      return NextResponse.json(
+        { error: 'Unauthorized: Must be a dealer or linked buyer' },
+        { status: 403 },
+      );
     }
 
-    if (!dealerId) {
-      return NextResponse.json({ error: 'Unauthorized: Must be a dealer or linked buyer' }, { status: 403 });
-    }
-
-    const csvFile = formData.get('csv') as File | null;
-    const photos = formData.getAll('photos') as File[];
-
-    if (!csvFile) {
+    const formData = await request.formData();
+    const csvFile = formData.get('csv');
+    const uploadedPhotos = formData
+      .getAll('photos')
+      .filter((entry): entry is File => entry instanceof File);
+    if (!(csvFile instanceof File)) {
       return NextResponse.json({ error: 'CSV file is required' }, { status: 400 });
     }
+    if (!csvFile.name.toLowerCase().endsWith('.csv')) {
+      return NextResponse.json({ error: 'Inventory file must be a CSV' }, { status: 400 });
+    }
 
-    const csvText = await csvFile.text();
-    const rows = parseCSV(csvText);
+    const { listings, skippedRows } = extractListings(await csvFile.text());
 
-    const createdListings: { vin: string; id?: string }[] = [];
-    const listingErrors: { vin: string; error: string }[] = [];
+    // Match the SFTP processor: re-uploading the same named feed replaces the
+    // previous set of vehicles associated with that feed.
+    const { error: deleteError } = await supabaseAdmin
+      .from('vehicles')
+      .delete()
+      .eq('dealerId', dealerId)
+      .eq('fileName', csvFile.name);
 
-    // Insert listings first — rows are arrays, fields are position-based
-    for (const cols of rows) {
-      // mapping by position (0-based). CSV may include the newer fields added to the DB,
-      // so we support both the old (short) and new (extended) formats.
-      // Example extended order (as used in the provided CSV):
-      // Expected CSV column order (position-based):
-      // 0: vin
-      // 1: year
-      // 2: make
-      // 3: model
-      // 4: trim
-      // 5: body_type / type
-      // 6: engine
-      // 7: description
-      // 8: price
-      // 9: mileage
-      // 10: stockNumber  (optional)
-      // 11: condition
-      // 12: address
-      // 13: zip
-      // 14: exteriorColor
-      // 15: interiorColor
-      // 16: transmission
-      // 17: fuelType
-      // 18: city
-      // 19: state
-      // 20: country
-      // 21: status (optional)
-      // last column: images (comma-separated URLs)
+    if (deleteError) {
+      console.error(`Unable to remove previous listings for ${csvFile.name}`, deleteError);
+    }
 
-      const vin = String((cols[0] || '')).trim();
-      if (!vin) {
-        createdListings.push({ vin: '', error: 'Missing VIN' });
+    if (listings.length === 0) {
+      return NextResponse.json(
+        {
+          error: 'No valid listings found. The CSV must have a header row and a VIN column.',
+          skippedRows,
+        },
+        { status: 400 },
+      );
+    }
+
+    const createdListings: Array<{ vin: string; id: string }> = [];
+    const imageResults: ImageResult[] = [];
+    const warnings: ImportWarning[] = [];
+    const dealerFolderName = dealerId;
+
+    for (const listing of listings) {
+      const uploadedImageUrls: string[] = [];
+      const sourceImageUrls = splitImageUrls(listing.imageUrls);
+
+      for (let index = 0; index < sourceImageUrls.length; index += 1) {
+        const sourceUrl = sourceImageUrls[index];
+        try {
+          const publicUrl = await processImageUrl(
+            supabaseAdmin,
+            sourceUrl,
+            dealerFolderName,
+            listing.vin,
+            uploadedImageUrls.length + 1,
+          );
+          uploadedImageUrls.push(publicUrl);
+          imageResults.push({
+            vin: listing.vin,
+            source: 'csv',
+            sourceUrl,
+            url: publicUrl,
+          });
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          console.error(`Unable to process image ${sourceUrl} for VIN ${listing.vin}`, error);
+          // The SFTP job skips inaccessible image URLs and continues the listing.
+          imageResults.push({
+            vin: listing.vin,
+            source: 'csv',
+            sourceUrl,
+            error: message,
+          });
+        }
+      }
+
+      // Keep compatibility with the other bulk-upload page that still submits
+      // VIN-named files. The requested DealerPortal page no longer sends these.
+      const listingPhotos = uploadedPhotos.filter(file => file.name.startsWith(listing.vin));
+      for (const file of listingPhotos) {
+        try {
+          const publicUrl = await processUploadedImage(
+            supabaseAdmin,
+            file,
+            dealerFolderName,
+            listing.vin,
+          );
+          uploadedImageUrls.push(publicUrl);
+          imageResults.push({
+            vin: listing.vin,
+            source: 'upload',
+            fileName: file.name,
+            url: publicUrl,
+          });
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          console.error(`Unable to process ${file.name} for VIN ${listing.vin}`, error);
+          imageResults.push({
+            vin: listing.vin,
+            source: 'upload',
+            fileName: file.name,
+            error: message,
+          });
+        }
+      }
+
+      const coordinates = listing.zip
+        ? await fetchCoordinatesFromZip(listing.zip)
+        : null;
+      const { data: vehicle, error: vehicleError } = await supabaseAdmin
+        .from('vehicles')
+        .upsert(
+          {
+            dealerId,
+            fileName: csvFile.name,
+            dcid: listing.dcid,
+            dealerName: listing.dealerName,
+            phoneNumber: listing.phoneNumber,
+            vdpUrl: listing.vdpUrl,
+            vin: listing.vin,
+            stockNumber: listing.stockNumber,
+            year: parseInteger(listing.year),
+            make: listing.make ?? '',
+            model: listing.model ?? '',
+            trim: listing.trim,
+            type: listing.type,
+            engine: listing.engine,
+            description: listing.description,
+            price: parseDecimal(listing.price),
+            mileage: parseInteger(listing.mileage),
+            condition: listing.condition,
+            address: listing.address,
+            zip: listing.zip,
+            latitude: coordinates?.latitude ?? null,
+            longitude: coordinates?.longitude ?? null,
+            exterior_color: listing.exteriorColor,
+            interior_color: listing.interiorColor,
+            transmission: listing.transmission,
+            fuel_type: listing.fuelType,
+            locationCity: listing.locationCity,
+            locationState: listing.locationState,
+            locationCountry: listing.locationCountry,
+            status: listing.status || 'Active',
+            updatedAt: new Date().toISOString(),
+          },
+          { onConflict: 'vin' },
+        )
+        .select('id')
+        .single();
+
+      if (vehicleError || !vehicle) {
+        warnings.push({
+          type: 'listing',
+          vin: listing.vin,
+          error: vehicleError?.message ?? 'Vehicle upsert did not return a vehicle',
+        });
         continue;
       }
 
-      const listingPayload: Record<string, any> = {
-        id: crypto.randomUUID(),
-        dealerId,
-        vin,
-        updatedAt: new Date().toISOString(),
-      };
+      createdListings.push({ vin: listing.vin, id: String(vehicle.id) });
 
-      // Ensure required DB columns are present. `stockNumber` is optional in the schema
-      // but we will accept a value from CSV (index 10). If it's missing, we generate
-      // a UUID to avoid any NOT NULL issues in older DB states.
+      const { error: deleteImagesError } = await supabaseAdmin
+        .from('vehicle_images')
+        .delete()
+        .eq('car_id', vehicle.id);
 
-      const yearVal = cols[1];
-      if (yearVal) listingPayload.year = Number(yearVal);
-      if (cols[2]) listingPayload.make = cols[2];
-      if (cols[3]) listingPayload.model = cols[3];
-      if (cols[4]) listingPayload.trim = cols[4];
-      if (cols[5]) listingPayload.type = cols[5];
-      if (cols[6]) listingPayload.engine = cols[6];
-      if (cols[7]) listingPayload.description = cols[7];
-      if (cols[8]) listingPayload.price = Number(cols[8]);
-      if (cols[9]) listingPayload.mileage = Number(cols[9]);
-      // Optional stockNumber at index 10. CSVs created with the old format may still
-      // include `odometer`/`specialPrice` in these positions — we try to be backwards
-      // compatible by heuristically deciding whether cols[10] is a stock number or
-      // an old numeric odometer value.
-      if (cols[10]) {
-        const v10 = String(cols[10]).trim();
-        const v11 = String(cols[11] || '').trim();
-        // If both cols[10] and cols[11] are numeric, it's likely the old format
-        // (odometer + specialPrice). In that case we ignore those two values.
-        if (!(v10 !== '' && !isNaN(Number(v10)) && v11 !== '' && !isNaN(Number(v11)))) {
-          listingPayload.stockNumber = v10;
-        }
-      }
-
-      if (cols[11]) listingPayload.condition = cols[11];
-      if (cols[12]) listingPayload.address = cols[12];
-      if (cols[13]) listingPayload.zip = cols[13];
-      if (cols[14]) listingPayload.exteriorColor = cols[14];
-      if (cols[15]) listingPayload.interiorColor = cols[15];
-      if (cols[16]) listingPayload.transmission = cols[16];
-      if (cols[17]) listingPayload.fuelType = cols[17];
-      if (cols[18]) listingPayload.locationCity = cols[18];
-      if (cols[19]) listingPayload.locationState = cols[19];
-      if (cols[20]) listingPayload.locationCountry = cols[20];
-      if (cols[21]) listingPayload.status = cols[21];
-
-      // Fetch coordinates from zip code if available
-      if (cols[13]) {
-        const coordinates = await fetchCoordinatesFromZip(cols[13]);
-        if (coordinates) {
-          listingPayload.latitude = coordinates.latitude;
-          listingPayload.longitude = coordinates.longitude;
-        }
-      }
-
-      // Map only the fields that use snake_case column names in the DB.
-      // Keep fields like `dealerId` as-is because the `vehicles` table uses that column name.
-      const fieldMap: Record<string, string> = {
-        specialPrice: 'special_price',
-        exteriorColor: 'exterior_color',
-        interiorColor: 'interior_color',
-        fuelType: 'fuel_type',
-        // add others here if DB column differs from camelCase
-      };
-
-      const dbPayload: Record<string, any> = {};
-      for (const k of Object.keys(listingPayload)) {
-        const v = (listingPayload as any)[k];
-        const dbKey = fieldMap[k] || k; // use mapped name or keep original
-        dbPayload[dbKey] = v;
-      }
-
-      const { data, error } = await supabaseAdmin.from('vehicles').insert([dbPayload]).select().single();
-      if (error) {
-        console.warn('vehicle insert error for vin, attempting to find existing', vin, error.message || error);
-        // try to find existing vehicle by VIN (possibly unique constraint)
-        try {
-          const { data: existing, error: findErr } = await supabaseAdmin.from('vehicles').select('id,vin').eq('vin', vin).maybeSingle();
-          if (!findErr && existing?.id) {
-            // treat as success: use existing id
-            console.log('found existing vehicle for vin, using existing id', vin, existing.id);
-            createdListings.push({ vin, id: existing.id });
-            continue;
-          }
-        } catch (e) {
-          console.error('error finding existing vehicle after insert failure', vin, e);
-        }
-
-        // record listing error separately (don't include in createdListings)
-        listingErrors.push({ vin, error: error.message || String(error), payload: listingPayload });
-      } else {
-        createdListings.push({ vin, id: (data as any).id });
-      }
-    }
-
-    // Build map vin -> listingId from created listings
-    const vinMap = new Map<string, string>();
-    for (const l of createdListings) if (l.vin && l.id) vinMap.set(l.vin.trim(), l.id);
-
-    // Process photos uploaded via file input + image URLs present in CSV
-    const photoResults: { fileName?: string; vin: string; url?: string; error?: string; source: 'upload' | 'csv' }[] = [];
-
-    // First process uploaded files (same as before)
-    for (const file of photos) {
-      const name = file.name;
-      const base = name.split('.').slice(0, -1).join('.') || name; // remove extension
-      const vin = String(base.split('_')[0] || '').trim();
-
-      if (!vin) {
-        photoResults.push({ fileName: name, vin: '', error: 'Could not parse VIN from filename', source: 'upload' });
+      if (deleteImagesError) {
+        warnings.push({
+          type: 'images',
+          vin: listing.vin,
+          error: deleteImagesError.message,
+        });
         continue;
       }
 
-      const buffer = await file.arrayBuffer();
-      const path = `images/${name}`;
-      const { error: upErr } = await supabaseAdmin.storage
-        .from('CDM-Images-Bucket')
-        .upload(path, buffer, { contentType: file.type, cacheControl: '3600', upsert: true });
+      const uniqueImageUrls = [...new Set(uploadedImageUrls)];
+      if (uniqueImageUrls.length === 0) continue;
 
-      if (upErr) {
-        console.error('storage upload error', name, upErr);
-        photoResults.push({ fileName: name, vin, error: upErr.message, source: 'upload' });
-        continue;
-      }
+      const { error: insertImagesError } = await supabaseAdmin
+        .from('vehicle_images')
+        .insert(
+          uniqueImageUrls.map((url, index) => ({
+            id: crypto.randomUUID(),
+            car_id: vehicle.id,
+            image_url: url,
+            sort_order: index,
+          })),
+        );
 
-      const { data: urlData } = supabaseAdmin.storage.from('CDM-Images-Bucket').getPublicUrl(path);
-      const publicUrl = urlData.publicUrl;
-
-      let listingId = vinMap.get(vin);
-      if (!listingId) {
-        try {
-          const { data: existing, error: findErr } = await supabaseAdmin.from('vehicles').select('id,vin').eq('vin', vin).maybeSingle();
-          if (!findErr && existing?.id) {
-            listingId = existing.id;
-            vinMap.set(vin, listingId);
-          }
-        } catch (e) {
-          console.error('error finding existing vehicle by vin', vin, e);
-        }
-      }
-
-      if (listingId) {
-        const imageId = crypto.randomUUID();
-        const { error: imgErr } = await supabaseAdmin.from('vehicle_images').insert([
-          { id: imageId, car_id: listingId, image_url: publicUrl, sort_order: 0 },
-        ]);
-        if (imgErr) {
-          console.error('vehicle_images insert error', imgErr);
-          photoResults.push({ fileName: name, vin, url: publicUrl, error: imgErr.message, source: 'upload' });
-        } else {
-          photoResults.push({ fileName: name, vin, url: publicUrl, source: 'upload' });
-        }
-      } else {
-        photoResults.push({ fileName: name, vin, url: publicUrl, error: 'No matching listing for VIN', source: 'upload' });
+      if (insertImagesError) {
+        warnings.push({
+          type: 'images',
+          vin: listing.vin,
+          error: insertImagesError.message,
+        });
       }
     }
 
-    // Next, process image URLs provided in the CSV (position 15 / index 15). For each row (cols), parse its images
-    for (const cols of rows) {
-      const vin = String((cols[0] || '')).trim();
-      // Always treat the last column as the images field (handles variable-length CSVs)
-      const imagesField = String(cols[cols.length - 1] || '').trim();
-      if (!imagesField) continue;
-
-      // imagesField may contain multiple URLs separated by commas; split by commas outside quotes
-      const urls = imagesField.split(/,(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)/).map(s => s.replace(/^\s*\"?|\"?\s*$/g, '').trim()).filter(Boolean);
-
-      for (let i = 0; i < urls.length; i++) {
-        const url = urls[i];
-        try {
-          const resp = await fetch(url);
-          if (!resp.ok) {
-            photoResults.push({ vin, url, error: `Failed to fetch ${url}`, source: 'csv' });
-            continue;
-          }
-          const arrayBuf = await resp.arrayBuffer();
-          const contentType = resp.headers.get('content-type') || 'application/octet-stream';
-          const ext = (contentType.split('/')?.[1] || 'jpg').split(';')[0];
-          const fileName = `${vin}-${i}.${ext}`;
-          const path = `images/${fileName}`;
-
-          const { error: upErr } = await supabaseAdmin.storage
-            .from('CDM-Images-Bucket')
-            .upload(path, arrayBuf, { contentType, cacheControl: '3600', upsert: true });
-
-          if (upErr) {
-            console.error('storage upload error for csv url', url, upErr);
-            photoResults.push({ vin, url, error: upErr.message, source: 'csv' });
-            continue;
-          }
-
-          const { data: urlData } = supabaseAdmin.storage.from('CDM-Images-Bucket').getPublicUrl(path);
-          const publicUrl = urlData.publicUrl;
-
-          let listingId = vinMap.get(vin);
-          if (!listingId) {
-            try {
-              const { data: existing, error: findErr } = await supabaseAdmin.from('vehicles').select('id,vin').eq('vin', vin).maybeSingle();
-              if (!findErr && existing?.id) {
-                listingId = existing.id;
-                vinMap.set(vin, listingId);
-              }
-            } catch (e) {
-              console.error('error finding existing vehicle by vin', vin, e);
-            }
-          }
-
-          if (listingId) {
-            const imageId = crypto.randomUUID();
-            const { error: imgErr } = await supabaseAdmin.from('vehicle_images').insert([
-              { id: imageId, car_id: listingId, image_url: publicUrl, sort_order: 0 },
-            ]);
-            if (imgErr) {
-              console.error('vehicle_images insert error', imgErr);
-              photoResults.push({ vin, url, error: imgErr.message, source: 'csv', });
-            } else {
-              photoResults.push({ vin, url: publicUrl, source: 'csv' });
-            }
-          } else {
-            photoResults.push({ vin, url: publicUrl, error: 'No matching listing for VIN', source: 'csv' });
-          }
-        } catch (e: any) {
-          console.error('error processing csv image url', url, e);
-          photoResults.push({ vin, url, error: e?.message || String(e), source: 'csv' });
-        }
-      }
-    }
-
-    // If any listing insert failed, respond with 400 and details
-    const photoErrors = photoResults.filter(p => p.error);
-
-    // If there are listing errors or photo errors, return 200 including a warnings array.
-    const warnings: any[] = [];
-    if (listingErrors.length > 0) warnings.push(...listingErrors.map(l => ({ type: 'listing', ...l })));
-    if (photoErrors.length > 0) warnings.push(...photoErrors.map(p => ({ type: 'photo', ...p })));
-
-    return NextResponse.json({ listings: createdListings, photos: photoResults, warnings }, { status: 200 });
+    return NextResponse.json({
+      listings: createdListings,
+      photos: imageResults,
+      warnings,
+      skippedRows,
+    });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : 'Bulk upload failed';
+    const message = error instanceof Error ? error.message : 'Bulk upload failed';
     console.error('bulk-upload error', error);
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

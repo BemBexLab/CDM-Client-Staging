@@ -113,6 +113,7 @@ model Listing {
   phoneNumber      String?
   vdpUrl           String?
   dcid             String?
+  fileName         String?
   leads            Lead[]
   favorites        Favorite[]
   financeEstimates FinanceEstimate[]

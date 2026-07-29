@@ -1,4 +1,4 @@
-onst { v4: uuidv4 } = require('uuid');
+const { v4: uuidv4 } = require('uuid');
 const fs = require('fs');
 const path = require('path');
 const csv = require('csv-parser');
@@ -155,10 +155,29 @@ async function processDealerFolder(dealerFolderName) {
         throw new Error(`Failed to fetch dealer for: ${dealerFolderName}`);
       }
       if (!dealer) {
-        throw new Error(`Dealer not found for sftp_username: ${dealerFolderName}`);
-      }
-      const dealerId = dealer.id;
-      console.log(`✅ Dealer ID: ${dealerId}`);
+  throw new Error(`Dealer not found for sftp_username: ${dealerFolderName}`);
+}
+
+// ✅ DEFINE dealerId FIRST
+const dealerId = dealer.id;
+console.log(`✅ Dealer ID: ${dealerId}`);
+
+// ✅ NOW delete old listings
+console.log(`🗑️ Deleting old listings for file: ${file}`);
+const { error: deleteErr } = await supabase
+  .from('vehicles')
+  .delete()
+  .eq('dealerId', dealerId)
+  .eq('fileName', file);
+
+if (deleteErr) {
+  console.error(`❌ Failed to delete old listings for ${file}:`, deleteErr.message);
+}
+
+if (deleteErr) {
+  console.error(`❌ Failed to delete old listings for ${file}:`, deleteErr.message);
+  // Optional: throw error or continue
+}
 
       // Helper: Normalize header name for flexible matching
       function normalizeHeader(header) {
@@ -402,7 +421,7 @@ null,
 if ((!listing.status || listing.status === '') && listing.updated_at) {
   try {
     const today = new Date();
-
+    
     // safer parsing for "12-April-2026"
     const [day, month, year] = listing.updated_at.split('-');
     const inputDate = new Date(`${day} ${month} ${year}`);
@@ -508,39 +527,40 @@ if ((!listing.status || listing.status === '') && listing.updated_at) {
         const { data: vehicle, error: vehicleErr } = await supabase
           .from('vehicles')
           .upsert({
-            dealerId: dealerId,
-            dcid: listing.dcid || null,
-            dealerName: listing.dealerName || null,
-            phoneNumber: listing.phoneNumber || null,
-            vdpUrl: listing.vdpUrl || null,
-            vin: listing.vin,
-            stockNumber: listing.stockNumber || null,
-            year: listing.year ? parseInt(listing.year) : null,
-            make: listing.make || '',
-            model: listing.model || '',
-            trim: listing.trim || null,
-            type: listing.type || null,
-            engine: listing.engine || null,
-            description: listing.description || null,
-            price: listing.price ? parseFloat(listing.price) : 0,
-            mileage: listing.mileage ? parseInt(listing.mileage) : null,
-            condition: listing.condition || null,
-            address: listing.address || null,
-            zip: listing.zip || null,
-            latitude: coords ? coords.latitude : null,
-            longitude: coords ? coords.longitude : null,
-            exterior_color: listing.exteriorColor || null,
-            interior_color: listing.interiorColor || null,
-            transmission: listing.transmission || null,
-            fuel_type: listing.fuelType || null,
-            locationCity: listing.location_city || null,
-            locationState: listing.location_state || null,
-            locationCountry: listing.location_country || 'USA',
-            status: listing.status || 'Active',
-            updatedAt: new Date().toISOString()
-          }, {
-            onConflict: 'vin'
-          })
+  dealerId: dealerId,
+  fileName: file, // ← ADD THIS LINE
+  dcid: listing.dcid || null,
+  dealerName: listing.dealerName || null,
+  phoneNumber: listing.phoneNumber || null,
+  vdpUrl: listing.vdpUrl || null,
+  vin: listing.vin,
+  stockNumber: listing.stockNumber || null,
+  year: listing.year ? parseInt(listing.year) : null,
+  make: listing.make || '',
+  model: listing.model || '',
+  trim: listing.trim || null,
+  type: listing.type || null,
+  engine: listing.engine || null,
+  description: listing.description || null,
+  price: listing.price ? parseFloat(listing.price) : 0,
+  mileage: listing.mileage ? parseInt(listing.mileage) : null,
+  condition: listing.condition || null,
+  address: listing.address || null,
+  zip: listing.zip || null,
+  latitude: coords ? coords.latitude : null,
+  longitude: coords ? coords.longitude : null,
+  exterior_color: listing.exteriorColor || null,
+  interior_color: listing.interiorColor || null,
+  transmission: listing.transmission || null,
+  fuel_type: listing.fuelType || null,
+  locationCity: listing.location_city || null,
+  locationState: listing.location_state || null,
+  locationCountry: listing.location_country || 'USA',
+  status: listing.status || 'Active',
+  updatedAt: new Date().toISOString()
+}, {
+  onConflict: 'vin'
+})
           .select('id')
           .single();
 
@@ -552,23 +572,60 @@ if ((!listing.status || listing.status === '') && listing.updated_at) {
 
         console.log(`✅ Vehicle upserted: ${vehicle.id}`);
 
-        // Insert images
-        if (imageUrls.length > 0) {
-          const imgRecords = imageUrls.map((url, idx) => ({
-            id: uuidv4(),
-            car_id: vehicle.id,
-            image_url: url,
-            sort_order: idx
-          }));
-          const { error: imgErr } = await supabase.from('vehicle_images').insert(imgRecords);
-          if (imgErr) {
-            console.error(`❌ Image insert error:`, imgErr.message);
-            hasErrors = true;
-          } else {
-            console.log(`✅ Inserted ${imageUrls.length} images`);
-          }
-        }
-      }
+        // Synchronize images for this vehicle.
+// Every CSV import replaces previous image rows instead of adding duplicates.
+const uniqueImageUrls = [...new Set(imageUrls.filter(Boolean))];
+
+// Remove all previous image records for this vehicle
+const { error: deleteImagesErr } = await supabase
+  .from('vehicle_images')
+  .delete()
+  .eq('car_id', vehicle.id);
+
+if (deleteImagesErr) {
+  console.error(
+    `❌ Failed to remove previous images for VIN ${listing.vin}:`,
+    deleteImagesErr.message
+  );
+
+  hasErrors = true;
+  continue;
+}
+
+console.log(`🗑️ Removed previous image records for VIN ${listing.vin}`);
+
+// Insert the latest images from the current CSV
+if (uniqueImageUrls.length > 0) {
+  const imgRecords = uniqueImageUrls.map((url, idx) => ({
+    id: uuidv4(),
+    car_id: vehicle.id,
+    image_url: url,
+    sort_order: idx
+  }));
+
+  const { error: imgErr } = await supabase
+    .from('vehicle_images')
+    .insert(imgRecords);
+
+  if (imgErr) {
+    console.error(
+      `❌ Image insert error for VIN ${listing.vin}:`,
+      imgErr.message
+    );
+
+    hasErrors = true;
+  } else {
+    console.log(
+      `✅ Replaced images for VIN ${listing.vin}: ${uniqueImageUrls.length} inserted`
+    );
+  }
+} else {
+  console.log(
+    `ℹ️ No images supplied for VIN ${listing.vin}; previous image rows were removed`
+  );
+}
+         
+}
 
       // Final file move
       if (hasErrors) {
@@ -595,7 +652,7 @@ if ((!listing.status || listing.status === '') && listing.updated_at) {
 
 async function main() {
   console.log('🚀 Starting SFTP Inventory Processor');
-
+  
   if (!fs.existsSync(BASE_DIR)) {
     console.error(`❌ Base directory missing: ${BASE_DIR}`);
     return;

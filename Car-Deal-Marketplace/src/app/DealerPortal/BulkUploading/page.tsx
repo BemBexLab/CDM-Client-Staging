@@ -1,45 +1,26 @@
 "use client";
-// pages/dealer/bulk-upload.tsx
-import { useState, useRef, ChangeEvent } from 'react';
+
+import { ChangeEvent, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 
 export default function BulkUploadPage() {
   const [csvFile, setCsvFile] = useState<File | null>(null);
-  const [photos, setPhotos] = useState<File[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<'idle' | 'success' | 'error'>('idle');
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [statusMessage, setStatusMessage] = useState('');
+  const [csvInputKey, setCsvInputKey] = useState(0);
 
   const handleCsvChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      if (file.type === 'text/csv' || file.name.endsWith('.csv')) {
+      if (file.type === 'text/csv' || file.name.toLowerCase().endsWith('.csv')) {
         setCsvFile(file);
+        setUploadStatus('idle');
+        setStatusMessage('');
       } else {
         alert('Please upload a valid CSV file.');
+        e.target.value = '';
       }
-    }
-  };
-
-  const handlePhotosChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      const files = Array.from(e.target.files);
-      // Optional: Validate image types
-      const validImages = files.filter(file =>
-        file.type.startsWith('image/') &&
-        (file.name.endsWith('.jpg') || file.name.endsWith('.jpeg') || file.name.endsWith('.png'))
-      );
-      setPhotos(prev => [...prev, ...validImages]);
-    }
-  };
-
-  const removePhoto = (index: number) => {
-    setPhotos(prev => prev.filter((_, i) => i !== index));
-  };
-
-  const triggerFileSelect = () => {
-    if (fileInputRef.current) {
-      fileInputRef.current.click();
     }
   };
 
@@ -53,14 +34,12 @@ export default function BulkUploadPage() {
 
     setIsUploading(true);
     setUploadStatus('idle');
+    setStatusMessage('');
 
     try {
-      // 👇 Replace this with your actual API call
       const formData = new FormData();
       formData.append('csv', csvFile);
-      photos.forEach(photo => formData.append('photos', photo));
 
-      // attach current user's access token so the server can identify dealerId
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData?.session?.access_token;
 
@@ -75,30 +54,32 @@ export default function BulkUploadPage() {
 
       const result = await res.json().catch(() => ({}));
 
-      // Always log full response for debugging
       console.log('bulk upload result', result);
 
-      // If server returned warnings or no listings were created, treat as error/warning
       const warnings = Array.isArray(result?.warnings) ? result.warnings : [];
       const createdCount = Array.isArray(result?.listings) ? result.listings.length : 0;
 
       if (!res.ok) {
         setUploadStatus('error');
-        alert(`Upload failed (see console). Response:\n${JSON.stringify(result, null, 2)}`);
+        setStatusMessage(result?.error || 'Upload failed. Please check the CSV and try again.');
       } else if (warnings.length > 0 || createdCount === 0) {
-        // show warnings to the user for action — do not clear files automatically
         setUploadStatus('error');
         console.warn('Bulk upload warnings:', warnings);
-        alert(`Upload completed with warnings. Check console for details.\nWarnings:\n${JSON.stringify(warnings, null, 2)}`);
+        setStatusMessage(
+          `Processed ${createdCount} listing${createdCount === 1 ? '' : 's'} with ${warnings.length} warning${warnings.length === 1 ? '' : 's'}.`,
+        );
       } else {
         setUploadStatus('success');
+        setStatusMessage(
+          `${createdCount} listing${createdCount === 1 ? '' : 's'} uploaded successfully.`,
+        );
         setCsvFile(null);
-        setPhotos([]);
-        alert('Upload succeeded');
+        setCsvInputKey(current => current + 1);
       }
     } catch (error) {
       console.error(error);
       setUploadStatus('error');
+      setStatusMessage('A network error occurred while processing the CSV.');
     } finally {
       setIsUploading(false);
     }
@@ -110,13 +91,11 @@ export default function BulkUploadPage() {
         <div className="text-center mb-10">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Bulk Upload Listings</h1>
           <p className="text-gray-600">
-            Upload your inventory CSV — photos are optional. If provided, name photos by VIN.
+            Upload the same inventory CSV format used by your SFTP feed.
           </p>
-          {/* <p className="text-sm text-gray-500 mt-2">
-            Expected CSV columns (position-based):
-            <br />
-            <code>vin,year,make,model,trim,type,engine,description,price,mileage,stockNumber,condition,address,zip,exteriorColor,interiorColor,transmission,fuelType,locationCity,locationState,locationCountry,status,images</code>
-          </p> */}
+          <p className="text-sm text-gray-500 mt-2">
+            Vehicle photos are downloaded from the URLs in the CSV and uploaded automatically.
+          </p>
         </div>
 
         <div className="bg-gray-50 rounded-xl shadow-md p-6 border border-gray-200">
@@ -128,6 +107,7 @@ export default function BulkUploadPage() {
               </label>
               <div className="flex items-center">
                 <input
+                  key={csvInputKey}
                   type="file"
                   accept=".csv"
                   onChange={handleCsvChange}
@@ -150,75 +130,20 @@ export default function BulkUploadPage() {
                 </label>
               </div>
               <p className="mt-2 text-sm text-gray-500">
-                File must be in CSV format with VIN column
+                A VIN column is required. Photo URL headers can be PhotoUrls, photo_urls,
+                image_urls, photos, vehicle_images, image_links, or imageurls.
               </p>
-            </div>
-
-            {/* Photos Upload */}
-            <div className="mb-8">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Vehicle Photos (named by VIN) — optional
-              </label>
-              <div
-                onClick={triggerFileSelect}
-                className="flex items-center justify-center px-6 py-8 border-2 border-dashed border-gray-300 rounded-lg hover:border-purple-400 cursor-pointer transition-colors"
-              >
-                <div className="text-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 mx-auto text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                  </svg>
-                  <p className="mt-2 text-sm text-gray-600">
-                    <span className="font-medium text-[#7800B0]">Click to upload</span> or drag and drop
-                  </p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    JPG, JPEG, PNG (max 10MB each)
-                  </p>
-                </div>
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  accept="image/*"
-                  multiple
-                  onChange={handlePhotosChange}
-                  className="hidden"
-                />
-              </div>
-
-              {/* Selected Photos Preview */}
-              {photos.length > 0 && (
-                <div className="mt-4">
-                  <p className="text-sm font-medium text-gray-700 mb-2">
-                    Selected Photos ({photos.length})
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {photos.map((photo, index) => (
-                      <div key={index} className="relative">
-                        <div className="bg-gray-100 border border-gray-300 rounded-md px-3 py-1.5 text-sm flex items-center">
-                          <span className="truncate max-w-[120px]">{photo.name}</span>
-                          <button
-                            type="button"
-                            onClick={() => removePhoto(index)}
-                            className="ml-2 text-red-500 hover:text-red-700"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* Upload Status Messages */}
             {uploadStatus === 'success' && (
               <div className="mb-6 p-3 bg-green-50 text-green-700 rounded-lg text-center">
-                ✅ Listings uploaded successfully!
+                ✅ {statusMessage}
               </div>
             )}
             {uploadStatus === 'error' && (
               <div className="mb-6 p-3 bg-red-50 text-red-700 rounded-lg text-center">
-                ❌ Upload failed. Please try again.
+                ❌ {statusMessage}
               </div>
             )}
 
@@ -247,7 +172,7 @@ export default function BulkUploadPage() {
         </div>
 
         <div className="mt-8 text-center text-sm text-gray-500">
-          <p>Photos must be named with the vehicle's VIN (e.g., 1HGBH41JXMN109186.jpg)</p>
+          <p>Multiple image URLs can be separated with commas, semicolons, or spaces.</p>
         </div>
       </div>
     </div>
