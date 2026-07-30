@@ -593,7 +593,7 @@ function LeaseForm({
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Total Due at Signing</label>
+                            <label className="text-sm font-medium">Total Due at Signing *</label>
                             <input
                                 type="number"
                                 inputMode="decimal"
@@ -604,12 +604,13 @@ function LeaseForm({
                                 onChange={handleInputChange}
                                 onKeyDown={allowDecimalInput}
                                 onPaste={handlePasteDecimal}
+                                required
                                 className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
                             />
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font medium">Lease Term (months)</label>
+                            <label className="text-sm font medium">Lease Term (months) *</label>
                             <input
                                 type="number"
                                 inputMode="numeric"
@@ -620,12 +621,13 @@ function LeaseForm({
                                 onChange={handleInputChange}
                                 onKeyDown={allowIntegerInput}
                                 onPaste={handlePasteInteger}
+                                required
                                 className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
                             />
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Mileage / year</label>
+                            <label className="text-sm font-medium">Mileage / year *</label>
                             <input
                                 type="number"
                                 inputMode="numeric"
@@ -636,6 +638,7 @@ function LeaseForm({
                                 onChange={handleInputChange}
                                 onKeyDown={allowIntegerInput}
                                 onPaste={handlePasteInteger}
+                                required
                                 className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
                             />
                         </div>
