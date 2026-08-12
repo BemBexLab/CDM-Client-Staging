@@ -199,6 +199,7 @@ export class ListingController {
     @Query('limit') limit?: string,
     @Query('search') search?: string,
     @Query('sort') sort?: string,
+    @Query('status') status?: string,
   ) {
     const pageNum = page ? Math.max(1, parseInt(page, 10) || 1) : undefined;
     const limitNum = limit ? Math.max(1, Math.min(100, parseInt(limit, 10) || 12)) : undefined;
@@ -210,6 +211,7 @@ export class ListingController {
       return this.listingService.findByDealer(req.user.id, pageNum, limitNum, {
         search,
         sort: sortOrder,
+        status,
       });
     }
     // Check if user is a linked buyer
@@ -220,6 +222,7 @@ export class ListingController {
     return this.listingService.findByDealer(buyerDealerId, pageNum, limitNum, {
       search,
       sort: sortOrder,
+      status,
     });
   }
 

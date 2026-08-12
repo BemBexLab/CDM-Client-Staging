@@ -983,7 +983,7 @@ function DealerListingTable({
           ? "Active"
           : listing.status === "Sold"
             ? "Sold"
-            : "Archive"
+            : "Archived"
       }
       onChange={async (e) => {
         const selected = e.target.value;
@@ -1012,7 +1012,7 @@ function DealerListingTable({
       "
     >
       <option value="Active">Active</option>
-      <option value="Archive">Archive</option>
+      <option value="Archived">Archived</option>
       <option value="Sold">Sold</option>
     </select>
     <div className="absolute inset-y-0 right-0 flex items-center pr-2 sm:pr-3 pointer-events-none">
@@ -1077,6 +1077,7 @@ export default function ListingManagement() {
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState<"new" | "old">("new");
+  const [statusFilter, setStatusFilter] = useState<"" | "Active" | "Archived" | "Sold">("");
   const [deletingAll, setDeletingAll] = useState(false);
 
   const loadListings = async (page = currentPage) => {
@@ -1085,6 +1086,7 @@ export default function ListingManagement() {
       const res = await fetchMyListings(page, LISTINGS_PER_PAGE, {
         search: searchQuery,
         sort: sortOrder,
+        status: statusFilter || undefined,
       });
       const nextListings = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
       const meta = res?.meta;
@@ -1109,7 +1111,7 @@ export default function ListingManagement() {
 
   useEffect(() => {
     loadListings(currentPage);
-  }, [currentPage, searchQuery, sortOrder]);
+  }, [currentPage, searchQuery, sortOrder, statusFilter]);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -1229,7 +1231,23 @@ export default function ListingManagement() {
                   className="appearance-none rounded-xl border border-slate-300 bg-white py-3 pl-4 pr-10 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-purple-500"
                 >
                   <option value="new">New</option>
-                  <option value="old">Old</option>
+                  <option value="old">Used</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              </div>
+              <div className="relative">
+                <select
+                  value={statusFilter}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value as "" | "Active" | "Archived" | "Sold");
+                    setCurrentPage(1);
+                  }}
+                  className="appearance-none rounded-xl border border-slate-300 bg-white py-3 pl-4 pr-10 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                >
+                  <option value="">All Status</option>
+                  <option value="Active">Active</option>
+                  <option value="Archived">Archived</option>
+                  <option value="Sold">Sold</option>
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               </div>

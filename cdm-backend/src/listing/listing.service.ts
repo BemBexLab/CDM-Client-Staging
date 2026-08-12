@@ -537,7 +537,7 @@ export class ListingService {
     dealerId: string,
     page?: number,
     limit?: number,
-    options: { search?: string; sort?: 'new' | 'old' } = {},
+    options: { search?: string; sort?: 'new' | 'old'; status?: string } = {},
   ) {
     const search = options.search?.trim();
     const orderBy: Prisma.ListingOrderByWithRelationInput = {
@@ -555,8 +555,23 @@ export class ListingService {
       'locationState',
       'dealerName',
     ];
+
+    // Map frontend status values to valid enum values
+    let statusFilter: 'Active' | 'Archived' | 'Sold' | 'Pending' | undefined;
+    if (options.status) {
+      const statusMap: { [key: string]: 'Active' | 'Archived' | 'Sold' | 'Pending' } = {
+        'Active': 'Active',
+        'Archive': 'Archived',
+        'Archived': 'Archived',
+        'Sold': 'Sold',
+        'Pending': 'Pending',
+      };
+      statusFilter = statusMap[options.status];
+    }
+
     const where: Prisma.ListingWhereInput = {
       dealerId,
+      ...(statusFilter ? { status: statusFilter } : {}),
       ...(search
         ? {
           OR: searchableFields.map((field) => ({

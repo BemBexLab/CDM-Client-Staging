@@ -602,7 +602,7 @@ export async function fetchListingById(id: string) {
 export async function fetchMyListings(
   page?: number,
   limit?: number,
-  filters?: { search?: string; sort?: 'new' | 'old' },
+  filters?: { search?: string; sort?: 'new' | 'old'; status?: string },
 ) {
   const headers = await getAuthHeaders();
   const params = new URLSearchParams();
@@ -610,6 +610,7 @@ export async function fetchMyListings(
   if (limit !== undefined) params.set('limit', String(limit));
   if (filters?.search) params.set('search', filters.search);
   if (filters?.sort) params.set('sort', filters.sort);
+  if (filters?.status) params.set('status', filters.status);
   const query = params.toString();
   const res = await fetch(`${API_URL}/listing/my-listings${query ? `?${query}` : ''}`, {
     method: 'GET',
