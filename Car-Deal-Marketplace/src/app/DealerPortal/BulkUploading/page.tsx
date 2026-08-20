@@ -58,6 +58,9 @@ export default function BulkUploadPage() {
 
       const warnings = Array.isArray(result?.warnings) ? result.warnings : [];
       const createdCount = Array.isArray(result?.listings) ? result.listings.length : 0;
+      const archivedCount = Number.isFinite(Number(result?.archivedCount))
+        ? Number(result.archivedCount)
+        : 0;
 
       if (!res.ok) {
         setUploadStatus('error');
@@ -66,12 +69,12 @@ export default function BulkUploadPage() {
         setUploadStatus('error');
         console.warn('Bulk upload warnings:', warnings);
         setStatusMessage(
-          `Processed ${createdCount} listing${createdCount === 1 ? '' : 's'} with ${warnings.length} warning${warnings.length === 1 ? '' : 's'}.`,
+          `Activated ${createdCount} listing${createdCount === 1 ? '' : 's'} and archived ${archivedCount} missing listing${archivedCount === 1 ? '' : 's'} with ${warnings.length} warning${warnings.length === 1 ? '' : 's'}.`,
         );
       } else {
         setUploadStatus('success');
         setStatusMessage(
-          `${createdCount} listing${createdCount === 1 ? '' : 's'} uploaded successfully.`,
+          `${createdCount} listing${createdCount === 1 ? '' : 's'} activated and ${archivedCount} missing listing${archivedCount === 1 ? '' : 's'} archived successfully.`,
         );
         setCsvFile(null);
         setCsvInputKey(current => current + 1);
@@ -132,6 +135,7 @@ export default function BulkUploadPage() {
               <p className="mt-2 text-sm text-gray-500">
                 A VIN column is required. Photo URL headers can be PhotoUrls, photo_urls,
                 image_urls, photos, vehicle_images, image_links, or imageurls.
+                Listings in the CSV will be activated; existing dealer listings missing from the CSV will be archived.
               </p>
             </div>
 

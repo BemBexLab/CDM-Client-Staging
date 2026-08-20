@@ -455,6 +455,61 @@ function splitImageUrls(value: string | null) {
     .filter(url => url.startsWith('http://') || url.startsWith('https://'));
 }
 
+function normalizeVinForSnapshot(vin: string | null) {
+  return String(vin ?? '').trim().toUpperCase();
+}
+
+async function archiveMissingDealerListings(
+  supabaseAdmin: ReturnType<typeof getSupabaseAdmin>,
+  dealerId: string,
+  csvVins: Set<string>,
+) {
+  const existingVehicles: Array<{ id: string; vin: string | null; status: string | null }> = [];
+  let from = 0;
+  let to = 999;
+
+  while (true) {
+    const { data, error } = await supabaseAdmin
+      .from('vehicles')
+      .select('id, vin, status')
+      .eq('dealerId', dealerId)
+      .range(from, to);
+
+    if (error) throw new Error(`Failed to fetch existing dealer listings: ${error.message}`);
+
+    existingVehicles.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+
+    from += 1000;
+    to += 1000;
+  }
+
+  const idsToArchive = existingVehicles
+    .filter(vehicle => {
+      const status = String(vehicle.status ?? '').toLowerCase();
+      return (
+        vehicle.vin
+        && !csvVins.has(normalizeVinForSnapshot(vehicle.vin))
+        && status !== 'archived'
+        && status !== 'archive'
+      );
+    })
+    .map(vehicle => vehicle.id);
+
+  const chunkSize = 500;
+  for (let index = 0; index < idsToArchive.length; index += chunkSize) {
+    const chunk = idsToArchive.slice(index, index + chunkSize);
+    const { error } = await supabaseAdmin
+      .from('vehicles')
+      .update({ status: 'Archived', updatedAt: new Date().toISOString() })
+      .in('id', chunk);
+
+    if (error) throw new Error(`Failed to archive missing dealer listings: ${error.message}`);
+  }
+
+  return idsToArchive.length;
+}
+
 function safeStoragePart(value: string) {
   return value.replace(/[^a-zA-Z0-9_-]/g, '_');
 }
@@ -611,18 +666,6 @@ export async function POST(request: NextRequest) {
 
     const { listings, skippedRows } = extractListings(await csvFile.text());
 
-    // Match the SFTP processor: re-uploading the same named feed replaces the
-    // previous set of vehicles associated with that feed.
-    const { error: deleteError } = await supabaseAdmin
-      .from('vehicles')
-      .delete()
-      .eq('dealerId', dealerId)
-      .eq('fileName', csvFile.name);
-
-    if (deleteError) {
-      console.error(`Unable to remove previous listings for ${csvFile.name}`, deleteError);
-    }
-
     if (listings.length === 0) {
       return NextResponse.json(
         {
@@ -637,6 +680,8 @@ export async function POST(request: NextRequest) {
     const imageResults: ImageResult[] = [];
     const warnings: ImportWarning[] = [];
     const dealerFolderName = dealerId;
+    const csvVins = new Set(listings.map(listing => normalizeVinForSnapshot(listing.vin)));
+    const archivedCount = await archiveMissingDealerListings(supabaseAdmin, dealerId, csvVins);
 
     for (const listing of listings) {
       const uploadedImageUrls: string[] = [];
@@ -738,7 +783,7 @@ export async function POST(request: NextRequest) {
             locationCity: listing.locationCity,
             locationState: listing.locationState,
             locationCountry: listing.locationCountry,
-            status: listing.status || 'Active',
+            status: 'Active',
             updatedAt: new Date().toISOString(),
           },
           { onConflict: 'vin' },
@@ -799,6 +844,7 @@ export async function POST(request: NextRequest) {
       photos: imageResults,
       warnings,
       skippedRows,
+      archivedCount,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Bulk upload failed';
