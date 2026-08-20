@@ -17,6 +17,8 @@ import {
 import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
 import { ListingService } from './listing.service';
 import { DealerService } from '../dealer/dealer.service';
+import { BrokerService } from '../broker/broker.service';
+import { UsersService } from '../users/users.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { CreateListingDto } from './dto/create-listing.dto';
@@ -27,7 +29,35 @@ export class ListingController {
   constructor(
     private readonly listingService: ListingService,
     private readonly dealerService: DealerService,
+    private readonly brokerService: BrokerService,
+    private readonly usersService: UsersService,
   ) { }
+
+  private normalizeRole(role?: unknown) {
+    return (role || '').toString().toUpperCase();
+  }
+
+  private async getRequesterRole(req: any) {
+    const id = req?.user?.id;
+    if (!id) return this.normalizeRole(req?.user?.role);
+
+    const [dealer, broker, user] = await Promise.all([
+      this.dealerService.findById(id).catch(() => null),
+      this.brokerService.findById(id).catch(() => null),
+      this.usersService.findById(id).catch(() => null),
+    ]);
+
+    return this.normalizeRole(dealer?.role || broker?.role || user?.role || req?.user?.role);
+  }
+
+  private async canManageListing(req: any, dealerId: string) {
+    const requesterRole = await this.getRequesterRole(req);
+    if (requesterRole === 'ADMIN' || dealerId === req.user.id) {
+      return true;
+    }
+
+    return this.listingService.isLinkedBuyer(req.user.id, dealerId);
+  }
 
   private parseFilters(query: {
     dealerId?: string;
@@ -70,7 +100,7 @@ export class ListingController {
   @Roles('SELLER', 'ADMIN', 'BUYER')
   async create(@Body() dto: CreateListingDto, @Req() req: any) {
     const requester = await this.dealerService.findById(req.user.id);
-    const requesterRole = (requester?.role || '').toString().toUpperCase();
+    const requesterRole = await this.getRequesterRole(req);
 
     let dealerIdToUse = req.user.id;
 
@@ -250,16 +280,8 @@ export class ListingController {
       throw new NotFoundException('Listing not found');
     }
 
-    // Allow ADMIN to update any listing; SELLERs must own it
-    const dealer = await this.dealerService.findById(req.user.id);
-    const role = (dealer?.role || '').toString().toUpperCase();
-    if (role === 'ADMIN' || listing.dealerId === req.user.id) {
-      return this.listingService.update(id, dto);
-    }
-
-    // Check if user is linked buyer for this listing's dealer
-    const isLinked = await this.listingService.isLinkedBuyer(req.user.id, listing.dealerId);
-    if (!isLinked) {
+    // Allow ADMIN to update any listing; SELLERs must own it; linked BUYERs can manage their dealer's listings.
+    if (!(await this.canManageListing(req, listing.dealerId))) {
       throw new ForbiddenException('You are not allowed to update this listing.');
     }
 
@@ -276,14 +298,7 @@ export class ListingController {
       throw new NotFoundException('Listing not found');
     }
 
-    const dealer = await this.dealerService.findById(req.user.id);
-    const role = (dealer?.role || '').toString().toUpperCase();
-    if (role === 'ADMIN' || listing.dealerId === req.user.id) {
-      return this.listingService.archive(id);
-    }
-
-    const isLinked = await this.listingService.isLinkedBuyer(req.user.id, listing.dealerId);
-    if (!isLinked) {
+    if (!(await this.canManageListing(req, listing.dealerId))) {
       throw new ForbiddenException('You are not allowed to archive this listing.');
     }
 
@@ -300,14 +315,7 @@ export class ListingController {
       throw new NotFoundException('Listing not found');
     }
 
-    const dealer = await this.dealerService.findById(req.user.id);
-    const role = (dealer?.role || '').toString().toUpperCase();
-    if (role === 'ADMIN' || listing.dealerId === req.user.id) {
-      return this.listingService.activate(id);
-    }
-
-    const isLinked = await this.listingService.isLinkedBuyer(req.user.id, listing.dealerId);
-    if (!isLinked) {
+    if (!(await this.canManageListing(req, listing.dealerId))) {
       throw new ForbiddenException('You are not allowed to activate this listing.');
     }
 
@@ -324,14 +332,7 @@ export class ListingController {
       throw new NotFoundException('Listing not found');
     }
 
-    const dealer = await this.dealerService.findById(req.user.id);
-    const role = (dealer?.role || '').toString().toUpperCase();
-    if (role === 'ADMIN' || listing.dealerId === req.user.id) {
-      return this.listingService.markAsSold(id);
-    }
-
-    const isLinked = await this.listingService.isLinkedBuyer(req.user.id, listing.dealerId);
-    if (!isLinked) {
+    if (!(await this.canManageListing(req, listing.dealerId))) {
       throw new ForbiddenException('You are not allowed to mark this listing as sold.');
     }
 
@@ -342,20 +343,13 @@ export class ListingController {
   @UseGuards(SupabaseAuthGuard, RolesGuard)
   @Roles('SELLER', 'ADMIN', 'BUYER')
   async delete(@Param('id') id: string, @Req() req: any) {
-    const listing = await this.listingService.findOne(id);
+    const listing = await this.listingService.findOneById(id);
 
     if (!listing) {
       throw new NotFoundException('Listing not found');
     }
 
-    const dealer = await this.dealerService.findById(req.user.id);
-    const role = (dealer?.role || '').toString().toUpperCase();
-    if (role === 'ADMIN' || listing.dealerId === req.user.id) {
-      return this.listingService.delete(id);
-    }
-
-    const isLinked = await this.listingService.isLinkedBuyer(req.user.id, listing.dealerId);
-    if (!isLinked) {
+    if (!(await this.canManageListing(req, listing.dealerId))) {
       throw new ForbiddenException('You are not allowed to delete this listing.');
     }
 
