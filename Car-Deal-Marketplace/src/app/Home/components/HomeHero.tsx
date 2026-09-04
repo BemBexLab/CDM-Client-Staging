@@ -1,27 +1,34 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FaChevronDown } from "react-icons/fa";
 import Button from "../../../components/Button";
-import { fetchAllListings } from "../../../lib/api";
+import { fetchLeaseFilterOptions } from "../../../lib/api";
+
+type LeaseFilterOption = {
+  value?: string;
+  count?: number;
+};
+
+type LeaseFilterOptions = {
+  makes?: LeaseFilterOption[];
+  modelsByMake?: Record<string, string[]>;
+};
 
 export default function HomeHero() {
   const [activeTab, setActiveTab] = useState<"Buy" | "Sell/Trades">("Sell/Trades");
 
-  const [allListings, setAllListings] = useState<any[]>([]);
   const [makes, setMakes] = useState<string[]>([]);
   const [models, setModels] = useState<string[]>([]);
+  const [modelsByMake, setModelsByMake] = useState<Record<string, string[]>>({});
   const [selectedMake, setSelectedMake] = useState<string>("");
   const [selectedModel, setSelectedModel] = useState<string>("");
-  const [selectedCondition, setSelectedCondition] = useState<string>("");
-  const [yearInput, setYearInput] = useState<string>("");
   const [sellZip, setSellZip] = useState<string>("");
   const [sellPlateOrVin, setSellPlateOrVin] = useState<string>("");
   const [sellState, setSellState] = useState<string>("");
   const [loadingMakes, setLoadingMakes] = useState(false);
-  const [makesError, setMakesError] = useState<string | null>(null);
   const router = useRouter();
 
   const handleTabClick = (tab: "Buy" | "Sell/Trades") => {
@@ -31,20 +38,25 @@ export default function HomeHero() {
   useEffect(() => {
     let mounted = true;
     setLoadingMakes(true);
-    fetchAllListings()
-      .then((res) => {
-        const list = Array.isArray(res) ? res : Array.isArray((res as any)?.data) ? (res as any).data : [];
+    fetchLeaseFilterOptions()
+      .then((res: LeaseFilterOptions) => {
         if (!mounted) return;
-        setAllListings(list);
+
+        const modelsByMake = res.modelsByMake || {};
+        const makesFromApi = (res.makes || [])
+          .map((make) => make?.value)
+          .filter((make): make is string => Boolean(make));
         const uniqueMakes = Array.from(
-          new Set(list.map((l: any) => l.make).filter(Boolean))
-        ).sort();
+          new Set(makesFromApi.length > 0 ? makesFromApi : Object.keys(modelsByMake))
+        ).sort((a, b) => a.localeCompare(b));
+
+        setModelsByMake(modelsByMake);
         setMakes(uniqueMakes);
         setLoadingMakes(false);
       })
       .catch((e) => {
         if (!mounted) return;
-        setMakesError(e?.message || String(e));
+        console.error("Failed to load lease filter options:", e);
         setLoadingMakes(false);
       });
 
@@ -53,47 +65,16 @@ export default function HomeHero() {
     };
   }, []);
 
-  // Derive displayed makes based on selected condition (Used/New or all)
-  const displayedMakes = useMemo(() => {
-    const allMakes = Array.from(new Set(allListings.map((l: any) => l.make).filter(Boolean))).sort();
-    if (!selectedCondition) return allMakes.length ? allMakes : makes;
-    const cond = String(selectedCondition).toLowerCase();
-    const filtered = Array.from(
-      new Set(
-        allListings
-          .filter((l: any) => {
-            const listingCond = l?.condition ? String(l.condition).toLowerCase().trim() : "";
-            return listingCond === cond;
-          })
-          .map((l: any) => l.make)
-          .filter(Boolean)
-      )
-    ).sort();
-    return filtered;
-  }, [selectedCondition, allListings, makes]);
-
   useEffect(() => {
     if (!selectedMake) {
       setModels([]);
       return;
     }
-    const ms = Array.from(
-      new Set(
-        allListings
-          .filter((l: any) => {
-            if (l.make !== selectedMake) return false;
-            if (selectedCondition) {
-              const listingCond = l?.condition ? String(l.condition).toLowerCase().trim() : "";
-              return listingCond === String(selectedCondition).toLowerCase();
-            }
-            return true;
-          })
-          .map((l: any) => l.model)
-          .filter(Boolean)
-      )
-    ).sort();
+    const ms = Array.from(new Set(modelsByMake[selectedMake] || []))
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b));
     setModels(ms);
-  }, [selectedMake, allListings]);
+  }, [selectedMake, modelsByMake]);
 
   const handleGetOffers = () => {
     if (activeTab === "Sell/Trades") {
@@ -111,22 +92,9 @@ export default function HomeHero() {
     const params = new URLSearchParams();
     if (selectedMake) params.set("make", selectedMake);
     if (selectedModel) params.set("model", selectedModel);
-    if (yearInput) params.set("year", yearInput);
-    if (selectedCondition) params.set("condition", selectedCondition);
 
     const query = params.toString();
-    if (selectedCondition === "Used") {
-      const url = query ? `/UsedCar?${query}#listings` : "/UsedCar#listings";
-      router.push(url);
-      return;
-    }
-    if (selectedCondition === "New") {
-      const url = query ? `/NewCar?${query}#listings` : "/NewCar#listings";
-      router.push(url);
-      return;
-    }
-
-    const url = query ? `/AllCars?${query}` : "/AllCars";
+    const url = query ? `/LeaseDeals?${query}` : "/LeaseDeals";
     router.push(url);
   };
 
@@ -183,7 +151,7 @@ export default function HomeHero() {
                   }`}
                 onClick={() => handleTabClick("Buy")}
               >
-                Buy
+                Lease Deals
               </button>
             </div>
 
@@ -192,7 +160,7 @@ export default function HomeHero() {
               <>
                 {/* Row 1: Used/New + Make */}
                 <div className="flex flex-col sm:flex-row gap-3 w-full">
-                  <div className="relative w-full">
+                  {/* <div className="relative w-full">
                     <select
                       value={selectedCondition}
                       onChange={(e) => {
@@ -210,7 +178,7 @@ export default function HomeHero() {
                     <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-black">
                       <FaChevronDown size={13} />
                     </span>
-                  </div>
+                  </div> */}
 
                   <div className="relative w-full">
                     <select
@@ -224,8 +192,8 @@ export default function HomeHero() {
                     >
                       <option value="">Make</option>
                       {loadingMakes && <option value="">Loading...</option>}
-                      {!loadingMakes && displayedMakes.length === 0 && <option value="">No makes</option>}
-                      {displayedMakes.map((m) => (
+                      {!loadingMakes && makes.length === 0 && <option value="">No makes</option>}
+                      {makes.map((m) => (
                         <option key={m} value={m}>
                           {m}
                         </option>
@@ -260,7 +228,7 @@ export default function HomeHero() {
                     </span>
                   </div>
 
-                  <div className="relative w-full">
+                  {/* <div className="relative w-full">
                     <input
                       type="text"
                       placeholder="Year"
@@ -268,7 +236,7 @@ export default function HomeHero() {
                       onChange={(e) => setYearInput(e.target.value)}
                       className="bg-[#F1F1F1] text-black py-3 px-4 rounded-full w-full focus:outline-none"
                     />
-                  </div>
+                  </div> */}
                 </div>
               </>
             ) : (

@@ -12,7 +12,17 @@ import { getSavedAccounts, saveAccount, setSelectedAccount, SavedAccount } from 
 import { supabase } from '@/lib/supabaseClient';
 import { fetchMyFavorites, getMyNotifications, markMyNotificationRead, deleteMyNotification, clearMyNotifications } from '@/lib/api';
 
-const navLinks = {
+type NavLink = {
+  name: string;
+  href: string;
+};
+
+const navLinks: {
+  buy: NavLink[];
+  sell: NavLink[];
+  otherLinks: NavLink[];
+  services: NavLink[];
+} = {
   buy: [
     { name: "All Cars", href: "/AllCars" },
     { name: "Used Cars", href: "/UsedCar" },
@@ -611,6 +621,8 @@ export default function Header() {
     { name: 'Lease Listing', href: '/BrokerPortal/LeaseListingManagement' },
   ];
 
+  const [leaseDealsLink, ...remainingOtherLinks] = navLinks.otherLinks;
+
   return (
     <header
       ref={headerRef}
@@ -635,7 +647,7 @@ export default function Header() {
         <div className="hidden lg:flex items-center justify-center gap-1 md:gap-2 lg:gap-2 xl:gap-4 2xl:gap-10 flex-1">
           <ul className="flex items-center gap-3 md:gap-4 lg:gap-4 xl:gap-5 text-[#282828] text-[12px] md:text-[14px] lg:text-[18px] xl:text-[15px] 2xl:text-[20px] font-normal font-sans">
             {/* Buy Dropdown (clickable label navigates to /AllCars) */}
-            <li className="relative group cursor-pointer z-30">
+            {/* <li className="relative group cursor-pointer z-30">
               <div className="flex items-center gap-1">
                 <Link href="/AllCars" className={`hover:text-[#7800B0] transition ${isActive('/AllCars') ? 'text-[#7800B0]' : 'text-[#282828]'}`}>
                   Buy
@@ -653,7 +665,13 @@ export default function Header() {
                   </Link>
                 ))}
               </ul>
-            </li>
+            </li> */}
+
+            {leaseDealsLink && (
+              <li className="cursor-pointer transition">
+                <Link href={leaseDealsLink.href} className={`hover:text-[#7800B0] ${isActive(leaseDealsLink.href) ? 'text-[#7800B0]' : 'text-[#282828]'}`}>{leaseDealsLink.name}</Link>
+              </li>
+            )}
 
             {/* Sell Dropdown */}
             <li className="relative group cursor-pointer z-30">
@@ -672,7 +690,7 @@ export default function Header() {
             </li>
 
             {/* Non-dropdown Links */}
-            {navLinks.otherLinks.map((link, idx) => (
+            {remainingOtherLinks.map((link, idx) => (
               <li key={idx} className="cursor-pointer transition">
                 <Link href={link.href} className={`hover:text-[#7800B0] ${isActive(link.href) ? 'text-[#7800B0]' : 'text-[#282828]'}`}>{link.name}</Link>
               </li>
@@ -1036,7 +1054,15 @@ export default function Header() {
             details[open] > ul > li:nth-child(5) { animation-delay: 0.25s; }
           `}</style>
           <ul className="flex flex-col gap-4 mt-4 text-[#282828] text-[16px] font-normal font-sans">
-            {['buy', 'sell'].map((section, idx) => (
+            {leaseDealsLink && (
+              <li className="cursor-pointer hover:text-[#7800B0] transition">
+                <Link href={leaseDealsLink.href} onClick={closeMenu}>{leaseDealsLink.name}</Link>
+              </li>
+            )}
+            {[
+              // 'buy',
+              'sell',
+            ].map((section, idx) => (
               <li key={idx}>
                 <details>
                   <summary className="hover:text-[#7800B0] cursor-pointer flex items-center justify-between">
@@ -1061,7 +1087,7 @@ export default function Header() {
               </li>
             ))}
             {/* Non-dropdown Links */}
-            {navLinks.otherLinks.map((link, idx) => (
+            {remainingOtherLinks.map((link, idx) => (
               <li key={idx} className="cursor-pointer hover:text-[#7800B0] transition">
                 <Link href={link.href} onClick={closeMenu}>{link.name}</Link>
               </li>
