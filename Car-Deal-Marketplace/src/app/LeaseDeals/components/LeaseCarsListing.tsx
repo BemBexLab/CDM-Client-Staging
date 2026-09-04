@@ -71,6 +71,15 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
         ? [!isNaN(_minMileage) ? _minMileage : 0, !isNaN(_maxMileage) ? _maxMileage : 1000000]
         : null;
 
+    const _maxDueAtSigning = parseIntOrNaN(searchParams.get('maxDueAtSigning'));
+    const initMaxDueAtSigning = !isNaN(_maxDueAtSigning) ? _maxDueAtSigning : null;
+    const _mileagePerYear = parseIntOrNaN(searchParams.get('mileagePerYear'));
+    const initMileagePerYear = !isNaN(_mileagePerYear) ? _mileagePerYear : null;
+    const _maxMileagePerYear = parseIntOrNaN(searchParams.get('maxMileagePerYear'));
+    const initMaxMileagePerYear = !isNaN(_maxMileagePerYear) ? _maxMileagePerYear : null;
+    const _minLeaseTermMonths = parseIntOrNaN(searchParams.get('minLeaseTermMonths'));
+    const initMinLeaseTermMonths = !isNaN(_minLeaseTermMonths) ? _minLeaseTermMonths : null;
+
     // year
     const _minYear = parseIntOrNaN(searchParams.get('minYear'));
     const _maxYear = parseIntOrNaN(searchParams.get('maxYear'));
@@ -802,6 +811,10 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                 <CarCardGrid
                     priceRange={priceRange}
                     mileageRange={mileageRange}
+                    maxDueAtSigning={initMaxDueAtSigning}
+                    mileagePerYear={initMileagePerYear}
+                    maxMileagePerYear={initMaxMileagePerYear}
+                    minLeaseTermMonths={initMinLeaseTermMonths}
                     makes={appliedMakes}
                     yearRange={yearRange}
                     models={appliedModels}

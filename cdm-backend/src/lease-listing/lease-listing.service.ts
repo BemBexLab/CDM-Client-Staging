@@ -288,6 +288,17 @@ export class LeaseListingService {
                 if (filters.minMonthlyPayment !== undefined) where.monthlyPayment.gte = Number(filters.minMonthlyPayment);
                 if (filters.maxMonthlyPayment !== undefined) where.monthlyPayment.lte = Number(filters.maxMonthlyPayment);
             }
+            if (filters.maxDueAtSigning !== undefined) {
+                where.dueAtSigning = { lte: Number(filters.maxDueAtSigning) };
+            }
+            if (filters.mileagePerYear !== undefined || filters.maxMileagePerYear !== undefined) {
+                where.mileagePerYear = {};
+                if (filters.mileagePerYear !== undefined) where.mileagePerYear.equals = Number(filters.mileagePerYear);
+                if (filters.maxMileagePerYear !== undefined) where.mileagePerYear.lte = Number(filters.maxMileagePerYear);
+            }
+            if (filters.minLeaseTermMonths !== undefined) {
+                where.leaseTermMonths = { gte: Number(filters.minLeaseTermMonths) };
+            }
         }
 
         const [listings, total] = await Promise.all([

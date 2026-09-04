@@ -457,6 +457,10 @@ export async function fetchLeaseListingsPaginated(
     maxYear?: number;
     minMonthlyPayment?: number;
     maxMonthlyPayment?: number;
+    maxDueAtSigning?: number;
+    mileagePerYear?: number;
+    maxMileagePerYear?: number;
+    minLeaseTermMonths?: number;
     dealerId?: string;
     status?: string;
   }
@@ -472,6 +476,10 @@ export async function fetchLeaseListingsPaginated(
     if (filters.maxYear !== undefined) params.set('maxYear', String(filters.maxYear));
     if (filters.minMonthlyPayment !== undefined) params.set('minMonthlyPayment', String(filters.minMonthlyPayment));
     if (filters.maxMonthlyPayment !== undefined) params.set('maxMonthlyPayment', String(filters.maxMonthlyPayment));
+    if (filters.maxDueAtSigning !== undefined) params.set('maxDueAtSigning', String(filters.maxDueAtSigning));
+    if (filters.mileagePerYear !== undefined) params.set('mileagePerYear', String(filters.mileagePerYear));
+    if (filters.maxMileagePerYear !== undefined) params.set('maxMileagePerYear', String(filters.maxMileagePerYear));
+    if (filters.minLeaseTermMonths !== undefined) params.set('minLeaseTermMonths', String(filters.minLeaseTermMonths));
     if (filters.dealerId) params.set('dealerId', filters.dealerId);
     if (filters.status) params.set('status', filters.status);
   }

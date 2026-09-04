@@ -713,6 +713,10 @@ export default function CarCardGridLease({
     engines = [],
     bodyTypes = [],
     mileageRange = null,
+    maxDueAtSigning = null,
+    mileagePerYear = null,
+    maxMileagePerYear = null,
+    minLeaseTermMonths = null,
     sortBy = 'Best match',
     location = null,
 }: Props) {
@@ -761,6 +765,25 @@ export default function CarCardGridLease({
 
     const formatVehicleType = (vehicleType?: string | null) => normalizeVehicleType(vehicleType);
 
+    const hasLeaseDetailFilters = [
+        maxDueAtSigning,
+        mileagePerYear,
+        maxMileagePerYear,
+        minLeaseTermMonths,
+    ].some((value) => value !== null && value !== undefined);
+
+    const matchesLeaseDetailFilters = (listing: CarListing) => {
+        const dueAtSigning = Number(listing.dueAtSigning);
+        const annualMileage = Number(listing.mileagePerYear);
+        const leaseTermMonths = Number(listing.leaseTermMonths);
+
+        if (maxDueAtSigning !== null && maxDueAtSigning !== undefined && (!Number.isFinite(dueAtSigning) || dueAtSigning > Number(maxDueAtSigning))) return false;
+        if (mileagePerYear !== null && mileagePerYear !== undefined && (!Number.isFinite(annualMileage) || annualMileage !== Number(mileagePerYear))) return false;
+        if (maxMileagePerYear !== null && maxMileagePerYear !== undefined && (!Number.isFinite(annualMileage) || annualMileage > Number(maxMileagePerYear))) return false;
+        if (minLeaseTermMonths !== null && minLeaseTermMonths !== undefined && (!Number.isFinite(leaseTermMonths) || leaseTermMonths < Number(minLeaseTermMonths))) return false;
+        return true;
+    };
+
     useEffect(() => {
         let cancelled = false;
         (async () => {
@@ -775,11 +798,15 @@ export default function CarCardGridLease({
                 if (yearRange?.max !== null && yearRange?.max !== undefined) filters.maxYear = yearRange.max;
                 if (priceRange && priceRange[0] !== undefined) filters.minMonthlyPayment = priceRange[0];
                 if (priceRange && priceRange[1] !== undefined) filters.maxMonthlyPayment = priceRange[1];
+                if (maxDueAtSigning !== null && maxDueAtSigning !== undefined) filters.maxDueAtSigning = maxDueAtSigning;
+                if (mileagePerYear !== null && mileagePerYear !== undefined) filters.mileagePerYear = mileagePerYear;
+                if (maxMileagePerYear !== null && maxMileagePerYear !== undefined) filters.maxMileagePerYear = maxMileagePerYear;
+                if (minLeaseTermMonths !== null && minLeaseTermMonths !== undefined) filters.minLeaseTermMonths = minLeaseTermMonths;
 
                 // Ensure we only show Active lease listings (backend supports `status` query param)
                 filters.status = 'Active';
-                const resp = await fetchLeaseListingsPaginated(currentPage, 12, filters);
-                const data = (resp?.data || []).map((listing: any) => {
+                const resp = await fetchLeaseListingsPaginated(hasLeaseDetailFilters ? 1 : currentPage, hasLeaseDetailFilters ? 10000 : 12, filters);
+                let data = (resp?.data || []).map((listing: any) => {
                     const rawVehicleType = readVehicleType(listing);
                     const normalizedVehicleType = normalizeVehicleType(rawVehicleType);
                     return {
@@ -788,17 +815,23 @@ export default function CarCardGridLease({
                     };
                 });
                 const meta = resp?.meta || {};
+                const total = hasLeaseDetailFilters ? data.filter(matchesLeaseDetailFilters).length : meta.total || data.length;
+                if (hasLeaseDetailFilters) {
+                    data = data
+                        .filter(matchesLeaseDetailFilters)
+                        .slice((currentPage - 1) * 12, currentPage * 12);
+                }
                 if (cancelled) return;
                 setCarListings(data);
-                setTotalPages(meta.totalPages || 1);
+                setTotalPages(hasLeaseDetailFilters ? Math.max(1, Math.ceil(total / 12)) : meta.totalPages || 1);
                 setLoading(false);
-                onFilteredCount?.(meta.total || data.length);
+                onFilteredCount?.(total);
                 onPaginationChange?.({
                     currentPage,
                     itemsPerPage: 12,
-                    totalCount: meta.total || data.length,
+                    totalCount: total,
                     startIndex: (currentPage - 1) * 12 + 1,
-                    endIndex: Math.min(currentPage * 12, meta.total || data.length)
+                    endIndex: Math.min(currentPage * 12, total)
                 });
             } catch (e: any) {
                 if (!cancelled) {
@@ -809,7 +842,7 @@ export default function CarCardGridLease({
             }
         })();
         return () => { cancelled = true };
-    }, [currentPage, makes, models, yearRange, priceRange]);
+    }, [currentPage, makes, models, yearRange, priceRange, maxDueAtSigning, mileagePerYear, maxMileagePerYear, minLeaseTermMonths]);
 
     // Sync currentPage when initialPage prop changes
     useEffect(() => {
@@ -1362,7 +1395,7 @@ export default function CarCardGridLease({
                                     <div className="lease-feature-cell lease-feature-row-divider">
                                         <span className="lease-feature-icon"><FiClock size={14} /></span>
                                         <div>
-                                            <div className="lease-feature-label">lease trem</div>
+                                            <div className="lease-feature-label">lease term</div>
                                             <div className="lease-feature-text">{selectedListing.leaseTermMonths ?? '-'} months</div>
                                         </div>
                                     </div>

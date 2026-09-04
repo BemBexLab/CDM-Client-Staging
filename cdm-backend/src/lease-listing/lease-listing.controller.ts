@@ -99,6 +99,10 @@ export class LeaseListingController {
         @Query('maxYear') maxYear?: string,
         @Query('minMonthlyPayment') minMonthlyPayment?: string,
         @Query('maxMonthlyPayment') maxMonthlyPayment?: string,
+        @Query('maxDueAtSigning') maxDueAtSigning?: string,
+        @Query('mileagePerYear') mileagePerYear?: string,
+        @Query('maxMileagePerYear') maxMileagePerYear?: string,
+        @Query('minLeaseTermMonths') minLeaseTermMonths?: string,
     ) {
         const pageNum = page ? parseInt(page, 10) : 1;
         const limitNum = limit ? parseInt(limit, 10) : 12;
@@ -114,6 +118,10 @@ export class LeaseListingController {
         if (maxYear) filters.maxYear = parseInt(maxYear, 10);
         if (minMonthlyPayment) filters.minMonthlyPayment = parseFloat(minMonthlyPayment);
         if (maxMonthlyPayment) filters.maxMonthlyPayment = parseFloat(maxMonthlyPayment);
+        if (maxDueAtSigning) filters.maxDueAtSigning = parseFloat(maxDueAtSigning);
+        if (mileagePerYear) filters.mileagePerYear = parseInt(mileagePerYear, 10);
+        if (maxMileagePerYear) filters.maxMileagePerYear = parseInt(maxMileagePerYear, 10);
+        if (minLeaseTermMonths) filters.minLeaseTermMonths = parseInt(minLeaseTermMonths, 10);
 
         return this.leaseListingService.findAll(pageNum, limitNum, Object.keys(filters).length > 0 ? filters : undefined);
     }

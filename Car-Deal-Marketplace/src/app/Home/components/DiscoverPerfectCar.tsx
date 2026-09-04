@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 
 export default function DiscoverPerfectCar() {
+  /*
   const buttons = [
     "Under $15K",
     "Under 100K Miles",
@@ -12,10 +13,22 @@ export default function DiscoverPerfectCar() {
     "Used",
     "Toyota",
   ];
+  */
+
+  const buttons = [
+    "Under $1000/mo",
+    "BMW",
+    "Min 20/mo",
+    "2025-2026",
+    "Honda",
+    "Under $5000 down payment",
+    "10,000 mileage/yr",
+  ];
 
   const router = useRouter();
 
   const handleClick = (label: string) => {
+    /*
     const filterMap: Record<string, Record<string, string | number>> = {
       'Under $15K': { maxPrice: 15000 },
       'Under 100K Miles': { maxMileage: 100000 },
@@ -26,13 +39,24 @@ export default function DiscoverPerfectCar() {
       'Toyota': { make: 'Toyota' },
       '4 Cylinder': { engine: "4 Cylinder" },
     };
+    */
+
+    const filterMap: Record<string, Record<string, string | number>> = {
+      'Under $1000/mo': { maxPrice: 1000 },
+      'BMW': { make: 'BMW' },
+      'Min 20/mo': { minLeaseTermMonths: 20 },
+      '2025-2026': { minYear: 2025, maxYear: 2026 },
+      'Honda': { make: 'Honda' },
+      'Under $5000 down payment': { maxDueAtSigning: 5000 },
+      '10,000 mileage/yr': { mileagePerYear: 10000 },
+    };
 
     const params = filterMap[label];
-    const queryString = params
-      ? '?' + Object.entries(params).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join('&')
-      : '';
+    const queryString = params ? `?${new URLSearchParams(
+      Object.entries(params).map(([key, value]) => [key, String(value)])
+    ).toString()}` : '';
 
-    router.push(`/AllCars${queryString}`);
+    router.push(`/LeaseDeals${queryString}`);
   };
 
   return (
