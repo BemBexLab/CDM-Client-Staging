@@ -42,6 +42,9 @@ interface CarMarketplaceProps {
     searchString?: string;
 }
 
+const ALL_MAKES = 'All Makes';
+const ALL_MODELS = 'All Models';
+
 export default function CarMarketplace({ initialConditions = [], searchString }: CarMarketplaceProps) {
     // Parse incoming `searchString` synchronously so initial state reflects filters immediately
     const searchParams = typeof searchString === 'string' ? new URLSearchParams(searchString) : new URLSearchParams();
@@ -80,12 +83,12 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
     const _qMake = searchParams.get('make');
     const initMakesArr = _qMakes ? _qMakes.split(',').map(s => s.trim()).filter(Boolean) : _qMake ? [_qMake] : [];
     const initAppliedMakesArr = initMakesArr.length ? initMakesArr : [];
-    const initSelectedMake = initMakesArr.length === 1 ? initMakesArr[0] : (_qMake || 'All Makes');
+    const initSelectedMake = initMakesArr.length === 1 ? initMakesArr[0] : (_qMake || ALL_MAKES);
 
     const _qModels = searchParams.get('models') || searchParams.get('model');
     const initModelsArr = _qModels ? _qModels.split(',').map(s => s.trim()).filter(Boolean) : [];
     const initAppliedModelsArr = initModelsArr.length ? initModelsArr : [];
-    const initSelectedModel = initModelsArr.length === 1 ? initModelsArr[0] : 'All Models';
+    const initSelectedModel = initModelsArr.length === 1 ? initModelsArr[0] : ALL_MODELS;
 
     // conditions, engines, cylinders, bodyTypes, open flag
     const _qCondition = searchParams.get('condition');
@@ -308,18 +311,28 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
             }
 
             // Read make/model/year/condition query params and prefill filters
+            const qMakes = searchParams?.get('makes');
             const qMake = searchParams?.get('make');
-            if (qMake) {
-                setSelectedMake(qMake);
+            const queryMakes = qMakes ? qMakes.split(',').map((s) => s.trim()).filter(Boolean) : qMake ? [qMake] : [];
+            if (queryMakes.length > 0) {
+                setSelectedMake(queryMakes.length === 1 ? queryMakes[0] : ALL_MAKES);
                 // Prefill multi-select makes and also apply on initial load
-                setMakes([qMake]);
-                setAppliedMakes([qMake]);
+                setMakes(queryMakes);
+                setAppliedMakes(queryMakes);
+            } else {
+                setSelectedMake(ALL_MAKES);
+                setMakes([]);
+                setAppliedMakes([]);
             }
-            const qModel = searchParams?.get('model');
-            if (qModel) {
-                setSelectedModel(qModel);
+            const qModels = searchParams?.get('models') || searchParams?.get('model');
+            const queryModels = qModels ? qModels.split(',').map((s) => s.trim()).filter(Boolean) : [];
+            if (queryModels.length > 0) {
+                setSelectedModel(queryModels.length === 1 ? queryModels[0] : ALL_MODELS);
                 // Apply model filter on initial load
-                setAppliedModels([qModel]);
+                setAppliedModels(queryModels);
+            } else {
+                setSelectedModel(ALL_MODELS);
+                setAppliedModels([]);
             }
             // Support minYear/maxYear OR single year param
             const minYearParam = searchParams?.get('minYear');
@@ -371,10 +384,21 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
         }
     }, [searchString]);
 
+    const handleMakeSelectChange = (value: string) => {
+        setSelectedMake(value);
+        setSelectedModel(ALL_MODELS);
+        // The quick make dropdown should replace any previous expandable Make selections.
+        setMakes([]);
+    };
+
+    const handleModelSelectChange = (value: string) => {
+        setSelectedModel(value);
+    };
+
     // Compute available models whenever selected make(s) change
     useEffect(() => {
         try {
-            const selectedMakes = selectedMake && selectedMake !== 'All Makes' ? [selectedMake] : makes.length > 0 ? makes : [];
+            const selectedMakes = selectedMake && selectedMake !== ALL_MAKES ? [selectedMake] : makes.length > 0 ? makes : [];
             const modelSet = new Set<string>();
 
             if (Object.keys(allListingsForFilters).length > 0) {
@@ -402,9 +426,9 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
         // If the Expandable Make multi-select has values, prefer those; otherwise use the top quick-select
         const newAppliedMakes = (Array.isArray(makes) && makes.length > 0)
             ? makes
-            : (selectedMake && selectedMake !== 'All Makes' ? [selectedMake] : []);
+            : (selectedMake && selectedMake !== ALL_MAKES ? [selectedMake] : []);
 
-        const newAppliedModels = (selectedModel && selectedModel !== 'All Models') ? [selectedModel] : [];
+        const newAppliedModels = (selectedModel && selectedModel !== ALL_MODELS) ? [selectedModel] : [];
 
         setAppliedMakes(newAppliedMakes);
         setAppliedModels(newAppliedModels);
@@ -415,7 +439,17 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
         // Update URL to reset page parameter
         const params = new URLSearchParams(clientSearchParams?.toString() || '');
         params.delete('page'); // Remove page param to default back to 1
-        router.push(`?${params.toString()}`, { scroll: false });
+        params.delete('make');
+        params.delete('makes');
+        params.delete('model');
+        params.delete('models');
+        if (newAppliedMakes.length === 1) params.set('make', newAppliedMakes[0]);
+        if (newAppliedMakes.length > 1) params.set('makes', newAppliedMakes.join(','));
+        if (newAppliedModels.length === 1) params.set('model', newAppliedModels[0]);
+        if (newAppliedModels.length > 1) params.set('models', newAppliedModels.join(','));
+
+        const query = params.toString();
+        router.push(query ? `?${query}` : '/LeaseDeals', { scroll: false });
     };
 
     // Apply location filter: geocode zip and store coords (or clear for nationwide)
@@ -806,8 +840,8 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                                 <div className="mb-4">
                                     <label className="block text-sm font-medium text-black mb-2">Make</label>
                                     <div className="relative">
-                                        <select value={selectedMake} onChange={(e) => setSelectedMake(e.target.value)} className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500">
-                                            <option>All Makes</option>
+                                        <select value={selectedMake} onChange={(e) => handleMakeSelectChange(e.target.value)} className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500">
+                                            <option>{ALL_MAKES}</option>
                                             {availableMakesOptions.map((m) => (<option key={m.label} value={m.label}>{m.label}</option>))}
                                         </select>
                                         <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
@@ -816,8 +850,8 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                                 <div className="mb-4">
                                     <label className="block text-sm font-medium text-black mb-2">Model</label>
                                     <div className="relative">
-                                        <select value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)} className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500">
-                                            <option>All Models</option>
+                                        <select value={selectedModel} onChange={(e) => handleModelSelectChange(e.target.value)} className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500">
+                                            <option>{ALL_MODELS}</option>
                                             {availableModels.map((m) => (<option key={m} value={m}>{m}</option>))}
                                         </select>
                                         <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
@@ -869,12 +903,11 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                                         <select
                                             value={selectedMake}
                                             onChange={(e) => {
-                                                const v = e.target.value;
-                                                setSelectedMake(v);
+                                                handleMakeSelectChange(e.target.value);
                                             }}
                                             className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
                                         >
-                                            <option>All Makes</option>
+                                            <option>{ALL_MAKES}</option>
                                             {availableMakesOptions.map((m) => (
                                                 <option key={m.label} value={m.label}>
                                                     {m.label}
@@ -891,10 +924,10 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                                     <div className="relative">
                                         <select
                                             value={selectedModel}
-                                            onChange={(e) => setSelectedModel(e.target.value)}
+                                            onChange={(e) => handleModelSelectChange(e.target.value)}
                                             className="w-full p-3 rounded-3xl appearance-none bg-[#EBEBEB] text-black focus:outline-none focus:ring-2 focus:ring-purple-500"
                                         >
-                                            <option>All Models</option>
+                                            <option>{ALL_MODELS}</option>
                                             {availableModels.map((m) => (
                                                 <option key={m} value={m}>
                                                     {m}

@@ -22,10 +22,10 @@ export default function Home() {
 
     <>
       <HomeHero />
-      <EstimateBudget />
+      {/* <EstimateBudget /> */}
       <LookingToDo />
       <DiscoverPerfectCar />
-      <DiscoverByBody />
+      {/* <DiscoverByBody /> */}
       <GetInstantOffer />
       <WhyChoose />
       <AboutOurCar />

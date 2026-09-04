@@ -12,16 +12,16 @@ export default function LookingToDo() {
         {/* Text content */}
         <div className="flex flex-col items-center gap-5 z-10">
           <h2 className="text-[#282828] font-geist-mono font-bold text-[26px] sm:text-[36px] md:text-[42px] capitalize">
-            Looking to do more online?
+            Find your perfect lease deal
           </h2>
           <p className="text-[#626262] font-geist-mono text-[16px] md:text-[16px] font-normal ">
-            Finance, reserve, or even get it delivered.
+            Explore flexible lease options and find the right vehicle for you.
           </p>
         </div>
 
         {/* Button */}
         <Button
-          onClick={() => router.push("/AllCars")}
+          onClick={() => router.push("/LeaseDeals")}
           className="bg-[#7800B0] text-white rounded-full  text-[15px] md:text-[20px] font-normal capitalize hover:bg-[#5a0080] transition z-10"
         >
           Browse eligible cars

@@ -6,7 +6,7 @@ export default function Footer() {
     <footer className="w-full border-t border-b border-[#DFDFDF] bg-[#7800B0] py-8">
       <div className="max-w-[1611px] mx-auto flex flex-col gap-8 md:gap-16 px-6 sm:px-10 md:px-16 lg:px-[80px]">
         {/* ==================== Top Section ==================== */}
-        <div className="flex flex-col lg:flex-row flex-wrap justify-between gap-10">
+        <div className="flex flex-col lg:flex-row flex-wrap  gap-10 sm:gap-20">
           {/* -------------------- Left Column -------------------- */}
           <div className="flex flex-col gap-10 sm:gap-[44px] max-w-full lg:max-w-[524px] flex-shrink-0">
             {/* Brand Logo */}
@@ -71,7 +71,7 @@ export default function Footer() {
               </ul>
             </div>
             {/* Company Column */}
-            <div className="flex flex-col items-start gap-6 sm:gap-[21px] min-w-[120px] sm:min-w-[140px] flex-1 sm:flex-none">
+            {/* <div className="flex flex-col items-start gap-6 sm:gap-[21px] min-w-[120px] sm:min-w-[140px] flex-1 sm:flex-none">
               <h4 className="text-white font-inter text-[18px] sm:text-[20px] font-bold">
                 Buy Now
               </h4>
@@ -86,7 +86,7 @@ export default function Footer() {
                   <Link href="/TipsAndAdvice">New Cars</Link>
                 </li>
               </ul>
-            </div>
+            </div> */}
 
             {/* For Dealers Column */}
             <div className="flex flex-col items-start gap-6 sm:gap-[21px] min-w-[120px] sm:min-w-[140px] flex-1 sm:flex-none">
