@@ -99,7 +99,7 @@ export default function HomeHero() {
   };
 
   return (
-    <section className="relative w-full lg:h-[450px] bg-[#EFE3F5] lg:bg-transparent max-md:mb-0 max-2xl:mb-64 mb-64">
+    <section className="relative w-full lg:h-[450px] bg-[#EFE3F5] lg:bg-transparent max-md:mb-34 max-lg:mb-34 max-xl:mb-80 max-2xl:mb-60 mb-48">
       {/* Background split (only for large screens) */}
       <div className="hidden lg:flex absolute top-0 left-0 w-full h-full z-0">
         <div className="w-3/4 bg-[#EFE3F5]" />
