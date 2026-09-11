@@ -630,15 +630,15 @@ export default function Header() {
         }`}
     >
       <div className="container max-w-[1500px] mx-auto px-3 sm:px-4 md:px-6 lg:px-6 xl:px-12 2xl:px-20 py-3 lg:py-4 flex justify-start lg:justify-between items-center lg:gap-6 xl:gap-10 relative z-30">
-        <div className="shrink-0 mr-3 lg:mr-4 xl:mr-6 z-30">
-          <Link href="/">
+        <div className="shrink-0 mr-3 lg:mr-4 xl:mr-6 z-30 flex items-center">
+          <Link href="/" className="flex items-center">
             <Image
               src="/logo/cdn-logo.png"
               alt="Company Logo"
               width={260}
               height={70}
               priority
-              className="cursor-pointer w-40 h-[45px] md:w-[170px] md:h-[47px] lg:w-[180px] lg:h-[50px] xl:w-[200px] xl:h-[55px] 2xl:w-[260px] 2xl:h-[70px]"
+              className="block cursor-pointer w-40 h-[45px] md:w-[170px] md:h-[47px] lg:w-[180px] lg:h-[50px] xl:w-[200px] xl:h-[55px] 2xl:w-[260px] 2xl:h-[70px]"
             />
           </Link>
         </div>
@@ -1001,10 +1001,11 @@ export default function Header() {
         </div>
 
         {/* Mobile Menu Button */}
-        <div className="absolute right-4 lg:hidden z-30 text-[#7800B0]">
+        <div className="absolute right-4 top-1/2 -translate-y-1/2 lg:hidden z-30 text-[#7800B0]">
           <button
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label="Toggle menu"
+            className="flex h-10 w-10 items-center justify-center"
           >
             {menuOpen ? <X size={28} /> : <Menu size={28} />}
           </button>
