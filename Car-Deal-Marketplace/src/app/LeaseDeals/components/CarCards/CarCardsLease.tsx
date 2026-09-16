@@ -784,6 +784,21 @@ export default function CarCardGridLease({
         return true;
     };
 
+    const parsePaymentAmount = (value: unknown) => {
+        const amount = typeof value === 'string' ? Number(value.replace(/[^0-9.-]/g, '')) : Number(value);
+        return Number.isFinite(amount) ? amount : Number.POSITIVE_INFINITY;
+    };
+
+    const getMonthlyPaymentValue = (listing: CarListing) => {
+        const monthlyPayment = parsePaymentAmount(listing.monthlyPayment);
+        if (monthlyPayment !== Number.POSITIVE_INFINITY) return monthlyPayment;
+
+        return parsePaymentAmount(listing.price);
+    };
+
+    const shouldSortByMonthlyPayment = sortBy === 'Lowest price' || sortBy === 'Price: Low to High';
+    const requiresClientPagination = hasLeaseDetailFilters || shouldSortByMonthlyPayment;
+
     useEffect(() => {
         let cancelled = false;
         (async () => {
@@ -805,7 +820,7 @@ export default function CarCardGridLease({
 
                 // Ensure we only show Active lease listings (backend supports `status` query param)
                 filters.status = 'Active';
-                const resp = await fetchLeaseListingsPaginated(hasLeaseDetailFilters ? 1 : currentPage, hasLeaseDetailFilters ? 10000 : 12, filters);
+                const resp = await fetchLeaseListingsPaginated(requiresClientPagination ? 1 : currentPage, requiresClientPagination ? 10000 : 12, filters);
                 let data = (resp?.data || []).map((listing: any) => {
                     const rawVehicleType = readVehicleType(listing);
                     const normalizedVehicleType = normalizeVehicleType(rawVehicleType);
@@ -817,13 +832,17 @@ export default function CarCardGridLease({
                 const meta = resp?.meta || {};
                 const total = hasLeaseDetailFilters ? data.filter(matchesLeaseDetailFilters).length : meta.total || data.length;
                 if (hasLeaseDetailFilters) {
-                    data = data
-                        .filter(matchesLeaseDetailFilters)
-                        .slice((currentPage - 1) * 12, currentPage * 12);
+                    data = data.filter(matchesLeaseDetailFilters);
+                }
+                if (shouldSortByMonthlyPayment) {
+                    data = [...data].sort((a, b) => getMonthlyPaymentValue(a) - getMonthlyPaymentValue(b));
+                }
+                if (requiresClientPagination) {
+                    data = data.slice((currentPage - 1) * 12, currentPage * 12);
                 }
                 if (cancelled) return;
                 setCarListings(data);
-                setTotalPages(hasLeaseDetailFilters ? Math.max(1, Math.ceil(total / 12)) : meta.totalPages || 1);
+                setTotalPages(requiresClientPagination ? Math.max(1, Math.ceil(total / 12)) : meta.totalPages || 1);
                 setLoading(false);
                 onFilteredCount?.(total);
                 onPaginationChange?.({
@@ -842,7 +861,7 @@ export default function CarCardGridLease({
             }
         })();
         return () => { cancelled = true };
-    }, [currentPage, makes, models, yearRange, priceRange, maxDueAtSigning, mileagePerYear, maxMileagePerYear, minLeaseTermMonths]);
+    }, [currentPage, makes, models, yearRange, priceRange, maxDueAtSigning, mileagePerYear, maxMileagePerYear, minLeaseTermMonths, sortBy]);
 
     // Sync currentPage when initialPage prop changes
     useEffect(() => {
@@ -1435,7 +1454,7 @@ export default function CarCardGridLease({
                                         </div>
                                         <div className="text-sm font-bold text-[#7a33b8]">Description:</div>
                                         <div className="mt-1 text-sm text-[#4f4a57] leading-6">
-                                           {publicDisclaimer.trim() || car.disclaimer?.trim() || "No disclaimer available"} {selectedListing.description?.trim() ? selectedListing.description : 'No description available'}
+                                           {publicDisclaimer.trim() || selectedListing.disclaimer?.trim() || "No disclaimer available"} {selectedListing.description?.trim() ? selectedListing.description : 'No description available'}
                                         </div>
                                     </div>
                                 )}
