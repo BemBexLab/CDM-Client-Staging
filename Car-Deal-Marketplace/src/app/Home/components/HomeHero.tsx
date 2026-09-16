@@ -110,7 +110,7 @@ export default function HomeHero() {
         {/* Left content */}
         <div className="flex flex-col items-start gap-5 max-w-[700px]">
           <div className="border-[#7800B0] border-l-4 pl-4 py-4">
-            <h1 className="text-[#282828] text-3xl sm:text-5xl lg:text-[40px] xl:text-[50px] 2xl:text-[50px] font-bold leading-tight capitalize font-['Helvetica Now']">
+            <h1 className="text-[#282828] text-3xl sm:text-5xl lg:text-[40px] xl:text-[40px] 2xl:text-[42px] font-bold leading-tight capitalize font-['Helvetica Now']">
               Your Car Deserves the Best Price
             </h1>
             <p className="text-[#626262] text-base sm:text-lg lg:text-[14px] font-normal leading-tight font-['Helvetica Now']">
