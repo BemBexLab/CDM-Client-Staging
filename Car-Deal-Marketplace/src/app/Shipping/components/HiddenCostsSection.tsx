@@ -23,54 +23,62 @@ const HiddenCostsSection = () => {
         <div className="lg:w-1/2 flex flex-col md:flex-row gap-6">
 
           {/* Card 1: Administrative Burdens */}
-          <div className="flex-1 bg-[#F5F5F5] p-6 rounded-2xl min-h-[100px]">
-            <h3 className="text-lg font-bold text-gray-900 mb-6">
-              Administrative Burdens:
-            </h3>
-            <ul className="space-y-4 text-sm text-gray-600">
-              <li className="flex items-start">
-                <span className="mr-2 text-gray-400">•</span>
-                Posting Orders: Managing transportation job listings and carrier availability.
-              </li>
-              <li className="flex items-start">
-                <span className="mr-2 text-gray-400">•</span>
-                Taking Carrier Calls: Handling calls from carriers regarding load details.
-              </li>
-              <li className="flex items-start">
-                <span className="mr-2 text-gray-400">•</span>
-                Negotiating Carrier Pay: Finalizing pay rates with carriers.
-              </li>
-              <li className="flex items-start">
-                <span className="mr-2 text-gray-400">•</span>
-                Driver Cancellations & Delays: Managing cancellations and delays, and resolving issues.
-              </li>
-            </ul>
-          </div>
+<div className="flex-1 bg-[#EAF6FF]/70 backdrop-blur-xl border border-[#B9E3FF]/60 shadow-[0_8px_30px_rgba(80,170,230,0.12)] p-6 rounded-2xl min-h-[100px]">
+  <h3 className="text-lg font-bold text-gray-900 mb-6">
+    Administrative Burdens:
+  </h3>
 
-          {/* Card 2: Industry Knowledge Risks */}
-          <div className="flex-1 bg-[#F5F5F5] p-8 rounded-2xl min-h-[100px]">
-            <h3 className="text-lg font-bold text-gray-900 mb-6">
-              Risks of Not Having Industry Knowledge:
-            </h3>
-            <ul className="space-y-4 text-gray-600 text-sm leading-snug">
-              <li className="flex items-start">
-                <span className="mr-2 text-gray-400">•</span>
-                Confirming Carrier has Proper and Current Insurance Standards
-              </li>
-              <li className="flex items-start">
-                <span className="mr-2 text-gray-400">•</span>
-                Confirming Carrier has the Proper Equipment
-              </li>
-              <li className="flex items-start">
-                <span className="mr-2 text-gray-400">•</span>
-                Confirming Carrier Reputation, Performance Scores, and USDOT Compliance
-              </li>
-              <li className="flex items-start">
-                <span className="mr-2 text-gray-400">•</span>
-                Being able to Identify Fraudulent Carriers, Scammers and Double Brokers
-              </li>
-            </ul>
-          </div>
+  <ul className="space-y-4 text-sm text-gray-600">
+    <li className="flex items-start">
+      <span className="mr-2 text-[#5BA7E8]">•</span>
+      Posting Orders: Managing transportation job listings and carrier availability.
+    </li>
+
+    <li className="flex items-start">
+      <span className="mr-2 text-[#5BA7E8]">•</span>
+      Taking Carrier Calls: Handling calls from carriers regarding load details.
+    </li>
+
+    <li className="flex items-start">
+      <span className="mr-2 text-[#5BA7E8]">•</span>
+      Negotiating Carrier Pay: Finalizing pay rates with carriers.
+    </li>
+
+    <li className="flex items-start">
+      <span className="mr-2 text-[#5BA7E8]">•</span>
+      Driver Cancellations & Delays: Managing cancellations and delays, and resolving issues.
+    </li>
+  </ul>
+</div>
+
+{/* Card 2: Industry Knowledge Risks */}
+<div className="flex-1 bg-[#EAF6FF]/70 backdrop-blur-xl border border-[#B9E3FF]/60 shadow-[0_8px_30px_rgba(80,170,230,0.12)] p-8 rounded-2xl min-h-[100px]">
+  <h3 className="text-lg font-bold text-gray-900 mb-6">
+    Risks of Not Having Industry Knowledge:
+  </h3>
+
+  <ul className="space-y-4 text-gray-600 text-sm leading-snug">
+    <li className="flex items-start">
+      <span className="mr-2 text-[#5BA7E8]">•</span>
+      Confirming Carrier has Proper and Current Insurance Standards
+    </li>
+
+    <li className="flex items-start">
+      <span className="mr-2 text-[#5BA7E8]">•</span>
+      Confirming Carrier has the Proper Equipment
+    </li>
+
+    <li className="flex items-start">
+      <span className="mr-2 text-[#5BA7E8]">•</span>
+      Confirming Carrier Reputation, Performance Scores, and USDOT Compliance
+    </li>
+
+    <li className="flex items-start">
+      <span className="mr-2 text-[#5BA7E8]">•</span>
+      Being able to Identify Fraudulent Carriers, Scammers and Double Brokers
+    </li>
+  </ul>
+</div>
 
         </div>
       </div>

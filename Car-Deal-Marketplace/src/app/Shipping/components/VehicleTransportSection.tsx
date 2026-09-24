@@ -45,30 +45,30 @@ const VehicleTransportSection = () => {
         {/* Bottom Content: Feature Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Card 1 */}
-          <div className="bg-gray-50 p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
-            <h3 className="text-xl font-bold text-gray-800 mb-4">Vetted Carrier Network</h3>
-            <p className="text-gray-600 text-sm leading-relaxed">
-              We partner with carriers who meet strict vetting standards so dealerships can rely on experienced teams for safe transport.
-            </p>
-          </div>
+<div className="bg-[#EAF6FF]/60 p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
+  <h3 className="text-xl font-bold text-gray-800 mb-4">Vetted Carrier Network</h3>
+  <p className="text-gray-600 text-sm leading-relaxed">
+    We partner with carriers who meet strict vetting standards so dealerships can rely on experienced teams for safe transport.
+  </p>
+</div>
 
-          {/* Card 2 */}
-          <div className="bg-gray-50  p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
-            <h3 className="text-xl font-bold text-gray-800 mb-4">Flexible Service Options</h3>
-            <p className="text-gray-600 text-sm leading-relaxed">
-              Partner carriers offer enclosed transport, expedited moves, and tailored logistics to match each vehicle's needs.
-            </p>
-          </div>
+{/* Card 2 */}
+<div className="bg-[#EAF6FF]/60 p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
+  <h3 className="text-xl font-bold text-gray-800 mb-4">Flexible Service Options</h3>
+  <p className="text-gray-600 text-sm leading-relaxed">
+    Partner carriers offer enclosed transport, expedited moves, and tailored logistics to match each vehicle's needs.
+  </p>
+</div>
 
-          {/* Card 3 */}
-          <div className="bg-gray-50  p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
-            <h3 className="text-xl font-bold text-gray-800 mb-4">Clear Accountability</h3>
-            <p className="text-gray-600 text-sm leading-relaxed">
-              Carrier responsibilities, insurance coverage, and claims procedures are managed by the shipping company.
-              Cardio Marketplace does not assume carrier liability and is not responsible or liable for any loss, damage,
-              delay, or claims arising from third‑party shipping services.
-            </p>
-          </div>
+{/* Card 3 */}
+<div className="bg-[#EAF6FF]/60 p-2 md:p-4 py-2 md:py-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
+  <h3 className="text-xl font-bold text-gray-800 mb-4">Clear Accountability</h3>
+  <p className="text-gray-600 text-sm leading-relaxed">
+    Carrier responsibilities, insurance coverage, and claims procedures are managed by the shipping company.
+    Cardio Marketplace does not assume carrier liability and is not responsible or liable for any loss, damage,
+    delay, or claims arising from third-party shipping services.
+  </p>
+</div>
         </div>
       </div>
     </section>
