@@ -275,7 +275,13 @@ export class LeaseListingService {
 
         if (filters) {
             if (filters.dealerId) where.dealerId = filters.dealerId;
-            if (filters.makes && filters.makes.length > 0) where.make = { in: filters.makes };
+            // A displayed make represents every casing stored in the database
+            // (for example, selecting Toyota also returns `toyota`).
+            if (filters.makes && filters.makes.length > 0) {
+                where.OR = filters.makes.map((make: string) => ({
+                    make: { equals: make, mode: 'insensitive' },
+                }));
+            }
             if (filters.models && filters.models.length > 0) where.model = { in: filters.models };
             if (filters.status) where.status = filters.status;
             if (filters.minYear !== undefined || filters.maxYear !== undefined) {
@@ -332,7 +338,9 @@ export class LeaseListingService {
 
     // Get filter options (makes, models grouped by make)
     async getFilterOptions() {
-        const where: any = {};
+        // Filter menus are public, so never expose makes/models from pending,
+        // archived, or otherwise inactive lease listings.
+        const where: any = { status: ListingStatus.Active };
 
         const makes = await this.prisma.leaseListing.groupBy({
             by: ['make'],
@@ -356,6 +364,7 @@ export class LeaseListingService {
         });
 
         return {
+            makes: makes.map(({ make, _count }) => ({ value: make, count: _count.make })),
             modelsByMake,
         };
     }

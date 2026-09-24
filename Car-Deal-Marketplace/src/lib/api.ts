@@ -498,7 +498,7 @@ export async function fetchLeaseFilterOptions() {
   const res = await fetch(`${API_URL}/lease-listing/filter-options`, {
     method: 'GET',
     headers: { 'Content-Type': 'application/json' },
-    next: { revalidate: 300 },
+    cache: 'no-store',
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();

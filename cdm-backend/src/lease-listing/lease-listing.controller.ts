@@ -127,7 +127,7 @@ export class LeaseListingController {
     }
 
     @Get('filter-options')
-    @Header('Cache-Control', 'public, max-age=300, s-maxage=300')
+    @Header('Cache-Control', 'no-store')
     getFilterOptions() {
         return this.leaseListingService.getFilterOptions();
     }

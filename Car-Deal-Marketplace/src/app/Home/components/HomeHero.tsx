@@ -6,16 +6,7 @@ import { useRouter } from "next/navigation";
 import { FaChevronDown } from "react-icons/fa";
 import Button from "../../../components/Button";
 import { fetchLeaseFilterOptions } from "../../../lib/api";
-
-type LeaseFilterOption = {
-  value?: string;
-  count?: number;
-};
-
-type LeaseFilterOptions = {
-  makes?: LeaseFilterOption[];
-  modelsByMake?: Record<string, string[]>;
-};
+import { normalizeLeaseFilterOptions, type LeaseFilterOptions } from "../../../lib/lease-filter-options";
 
 export default function HomeHero() {
   const [activeTab, setActiveTab] = useState<"Buy" | "Sell/Trades">("Sell/Trades");
@@ -42,16 +33,10 @@ export default function HomeHero() {
       .then((res: LeaseFilterOptions) => {
         if (!mounted) return;
 
-        const modelsByMake = res.modelsByMake || {};
-        const makesFromApi = (res.makes || [])
-          .map((make) => make?.value)
-          .filter((make): make is string => Boolean(make));
-        const uniqueMakes = Array.from(
-          new Set(makesFromApi.length > 0 ? makesFromApi : Object.keys(modelsByMake))
-        ).sort((a, b) => a.localeCompare(b));
+        const normalizedOptions = normalizeLeaseFilterOptions(res);
 
-        setModelsByMake(modelsByMake);
-        setMakes(uniqueMakes);
+        setModelsByMake(normalizedOptions.modelsByMake);
+        setMakes(normalizedOptions.makes.map(({ label }) => label));
         setLoadingMakes(false);
       })
       .catch((e) => {

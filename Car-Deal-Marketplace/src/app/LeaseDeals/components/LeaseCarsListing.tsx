@@ -17,6 +17,7 @@ import InteriorColorFilter from "@/app/AllCars/components/ExtendableSideBar/Inte
 import Transmission from "@/app/AllCars/components/ExtendableSideBar/Transmission";
 import Make from "@/app/AllCars/components/ExtendableSideBar/Make";
 import { fetchLeaseFilterOptions } from "@/lib/api";
+import { normalizeLeaseFilterOptions } from "@/lib/lease-filter-options";
 import BodyType, { BODY_TYPES } from "@/app/AllCars/components/ExtendableSideBar/BodyType";
 import FuelType from "@/app/AllCars/components/ExtendableSideBar/FuelType";
 import Engine from "@/app/AllCars/components/ExtendableSideBar/Engine";
@@ -209,18 +210,9 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
 
                 if (!mounted) return;
 
-                // Update available makes (label + count) for lease listings.
-                // If API returns `makes`, use it; otherwise derive from `modelsByMake`.
-                const makesFromApi = (filterOptions.makes || []).filter((m: any) => m && m.value).map((m: any) => ({ label: String(m.value), count: Number(m.count || 0) }));
-                if (makesFromApi.length > 0) {
-                    setAvailableMakesOptions(makesFromApi.sort((a: any, b: any) => a.label.localeCompare(b.label)));
-                } else if (filterOptions.modelsByMake && Object.keys(filterOptions.modelsByMake).length > 0) {
-                    // Derive makes from modelsByMake keys
-                    const derived = Object.entries(filterOptions.modelsByMake).map(([label, models]: any) => ({ label: String(label), count: Array.isArray(models) ? models.length : 0 }));
-                    setAvailableMakesOptions(derived.sort((a, b) => a.label.localeCompare(b.label)));
-                } else {
-                    setAvailableMakesOptions([]);
-                }
+                // Merge makes differing only by case (for example, Toyota/toyota).
+                const normalizedOptions = normalizeLeaseFilterOptions(filterOptions);
+                setAvailableMakesOptions(normalizedOptions.makes);
 
                 // Update body type counts (keep behavior consistent but leases may not have body types)
                 const counts: Record<string, number> = {};
@@ -238,7 +230,7 @@ export default function CarMarketplace({ initialConditions = [], searchString }:
                 setBodyTypeCounts(counts);
 
                 // Store models grouped by make for later use
-                setAllListingsForFilters(filterOptions.modelsByMake || {});
+                setAllListingsForFilters(normalizedOptions.modelsByMake);
             } catch (e) {
                 console.error("Failed to load filter options:", e);
             }
