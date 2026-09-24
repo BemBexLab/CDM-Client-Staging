@@ -14,6 +14,10 @@ interface Listing {
     monthlyPayment?: number | string;
     price?: number | string;
     mileagePerYear?: number;
+    currentMiles?: number;
+    description?: string;
+    dealerId?: string;
+    brokerId?: string;
     image?: string;
     images?: any[];
     photos?: any[];
@@ -103,40 +107,125 @@ export default function CheckoutPage() {
         !!contact.phone.trim();
 
     const handleReserveDeal = async (e?: FormEvent) => {
-        e?.preventDefault();
+    e?.preventDefault();
 
-        if (!listing?.id || !isContactValid || isSubmitting) {
-            return;
+    if (!listing?.id || !isContactValid || isSubmitting) {
+        return;
+    }
+
+    setIsSubmitting(true);
+    setReserveError("");
+
+    try {
+        // 1. Create reservation in your existing backend/database
+        const reservationResponse = await createLeaseReservationPayment({
+            leaseListingId: String(listing.id),
+            fullName: contact.fullName,
+            email: contact.email,
+            phone: contact.phone,
+            address1: contact.address1,
+            city: contact.city,
+            state: contact.state,
+            zip: contact.zip,
+            useDemoPayment: true,
+            paymentIntentId: `demo_payment_intent_${Date.now()}`,
+        });
+
+        console.log("RESERVATION RESPONSE:", reservationResponse);
+
+        // 2. Get the actual reservation ID
+        const reservationId =
+            reservationResponse?.reservation?.id ??
+            reservationResponse?.reservationId ??
+            reservationResponse?.id;
+
+        if (!reservationId) {
+            throw new Error(
+                "Reservation was created, but no reservation ID was returned."
+            );
         }
 
-        setIsSubmitting(true);
-        setReserveError("");
+        // 3. Send reservation to HubSpot
+        const hubspotResponse = await fetch(
+            "/api/send-lease-reservation-to-hubspot",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    reservationId: String(reservationId),
+
+                    customerName: contact.fullName,
+                    customerEmail: contact.email,
+                    customerPhone: contact.phone,
+                    customerAddress: contact.address1,
+                    customerCity: contact.city,
+                    customerState: contact.state,
+                    customerZip: contact.zip,
+
+                    leaseListingId: String(listing.id),
+
+                    reservationStatus: "Completed",
+                    contactStatus: "Not contacted",
+                    contactNotes: "",
+
+                    dealerId: listing.dealerId || "",
+brokerId: listing.brokerId || "",
+leaseLeadId: "",
+
+                    vehicleYear: listing.year,
+                    vehicleMake: listing.make,
+                    vehicleModel: listing.model,
+                    vehicleTrim: listing.trim,
+                    vehicleType: "",
+
+                    monthlyPayment: listing.monthlyPayment,
+                    mileagePerYear: listing.mileagePerYear,
+
+                    currentMiles: listing.currentMiles ?? "",
+                    
+                    dealsAvailable: "",
+
+                    vehicleDescription: listing.description ?? "",
+                    vehicleDisclaimer: "Taxes and shipping not included",
+                }),
+            }
+        );
+
+        const hubspotData = await hubspotResponse.json();
+
+        if (!hubspotResponse.ok) {
+            console.error("HubSpot error:", hubspotData);
+
+            throw new Error(
+                hubspotData?.message ||
+                hubspotData?.error ||
+                "Failed to send reservation to HubSpot."
+            );
+        }
+
+        console.log(
+            "Reservation successfully sent to HubSpot:",
+            hubspotData
+        );
+
+        setSubmitted(true);
 
         try {
-            await createLeaseReservationPayment({
-                leaseListingId: String(listing.id),
-                fullName: contact.fullName,
-                email: contact.email,
-                phone: contact.phone,
-                address1: contact.address1,
-                city: contact.city,
-                state: contact.state,
-                zip: contact.zip,
-                useDemoPayment: true,
-                paymentIntentId: `demo_payment_intent_${Date.now()}`,
-            });
+            sessionStorage.removeItem("checkoutListing");
+        } catch (e) {}
+    } catch (error: any) {
+        console.error("Failed to reserve lease deal", error);
 
-            setSubmitted(true);
-            try {
-                sessionStorage.removeItem("checkoutListing");
-            } catch (e) { }
-        } catch (error: any) {
-            console.error("Failed to reserve lease deal", error);
-            setReserveError(error?.message || "Unable to submit your reservation right now.");
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
+        setReserveError(
+            error?.message ||
+            "Unable to submit your reservation right now."
+        );
+    } finally {
+        setIsSubmitting(false);
+    }
+};
 
     if (loading) return <div className="p-6">Loading...</div>;
 

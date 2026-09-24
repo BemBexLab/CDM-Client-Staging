@@ -80,7 +80,7 @@ export class PaymentsService {
         },
       } as unknown as Stripe.PaymentIntent;
 
-      await this.markReservationPaid(demoPaymentIntent);
+      const completedReservation = await this.markReservationPaid(demoPaymentIntent);
 
       return {
         ok: true,
@@ -89,6 +89,7 @@ export class PaymentsService {
         amount,
         currency: 'usd',
         leaseLeadId: leaseLead.id,
+        reservationId: completedReservation?.reservationId ?? null,
       };
     }
 
@@ -139,12 +140,13 @@ export class PaymentsService {
       throw new BadRequestException(`Payment not completed yet. Current status: ${paymentIntent.status}`);
     }
 
-    const leaseLead = await this.markReservationPaid(paymentIntent);
+    const completedReservation = await this.markReservationPaid(paymentIntent);
 
     return {
       ok: true,
       paymentIntentId: paymentIntent.id,
-      leaseLeadId: leaseLead?.id ?? null,
+      leaseLeadId: completedReservation?.leaseLead.id ?? null,
+      reservationId: completedReservation?.reservationId ?? null,
       status: paymentIntent.status,
     };
   }
@@ -204,7 +206,16 @@ export class PaymentsService {
     }
 
     if (existingLead.status === LeaseLeadStatus.Paid) {
-      return existingLead;
+      const existingReservation = await this.prisma.leaseDealReservation.findFirst({
+        where: { leaseLeadId },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true },
+      });
+
+      return {
+        leaseLead: existingLead,
+        reservationId: existingReservation?.id ?? null,
+      };
     }
 
     const updatedLead = await this.prisma.leaseLead.update({
@@ -218,6 +229,8 @@ export class PaymentsService {
 
     // Create a LeaseDealReservation record with customer details.
     // Prefer granular fields stored in Stripe metadata; fall back to splitting the joined address string.
+    let reservationId: string | null = null;
+
     try {
       const meta = paymentIntent.metadata ?? {};
       const addressParts = existingLead.address?.split(', ') ?? [];
@@ -227,7 +240,7 @@ export class PaymentsService {
       const customerState = meta.customerState || addressParts[2] || null;
       const customerZip = meta.customerZip || addressParts[3] || null;
 
-      await this.prisma.leaseDealReservation.create({
+      const reservation = await this.prisma.leaseDealReservation.create({
         data: {
           customerName: existingLead.name || '',
           customerEmail: existingLead.email,
@@ -246,6 +259,7 @@ export class PaymentsService {
           status: 'Paid',
         },
       });
+      reservationId = reservation.id;
       this.logger.log(`LeaseDealReservation created for lead ${existingLead.id}`);
     } catch (reservationError: any) {
       this.logger.error(
@@ -282,7 +296,7 @@ export class PaymentsService {
       this.logger.warn(`Failed to create reservation-paid notifications: ${error?.message || error}`);
     });
 
-    return updatedLead;
+    return { leaseLead: updatedLead, reservationId };
   }
 
   private async notifyReservationPaid(leaseLead: {
