@@ -363,6 +363,8 @@ model LeaseDealReservation {
   brokerId        String?  @map("broker_id")
   leaseLeadId     String?  @map("lease_lead_id")
   status          String   @default("Completed")
+  contactStatus   String   @default("Not contacted") @map("contact_status")
+  notes           String   @default("none")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 

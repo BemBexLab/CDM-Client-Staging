@@ -917,6 +917,20 @@ export async function deleteAdminLeaseDealReservation(id: string) {
   return res.json();
 }
 
+// ADMIN: Update editable lease deal reservation fields
+export async function updateAdminLeaseDealReservation(id: string, data: { contactStatus: string; notes: string }) {
+  const headers = await getAuthHeaders();
+  const apiUrl = API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const res = await fetch(`${apiUrl}/admin/lease-deal-reservations/${id}`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
 // ADMIN: Update lease lead status
 export async function adminUpdateLeaseLeadStatus(id: string, status: string) {
   const headers = await getAuthHeaders();

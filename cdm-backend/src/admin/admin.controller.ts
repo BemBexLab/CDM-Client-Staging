@@ -75,6 +75,31 @@ export class AdminController {
     return { ok: true };
   }
 
+  // PATCH /admin/lease-deal-reservations/:id -> update editable reservation fields
+  @Patch('lease-deal-reservations/:id')
+  async updateLeaseDealReservation(
+    @Param('id') id: string,
+    @Body() body: { contactStatus?: string; notes?: string },
+  ) {
+    const contactStatus = String(body?.contactStatus || '').trim();
+    const notes = String(body?.notes || 'none').trim() || 'none';
+    const allowedStatuses = ['Contacted', 'Not contacted'];
+
+    if (!allowedStatuses.includes(contactStatus)) {
+      throw new BadRequestException('Invalid contact status');
+    }
+
+    const existing = await this.prisma.leaseDealReservation.findUnique({
+      where: { id },
+    });
+    if (!existing) throw new NotFoundException('Reservation not found');
+
+    return this.prisma.leaseDealReservation.update({
+      where: { id },
+      data: { contactStatus, notes },
+    });
+  }
+
   // PATCH /admin/lease-config -> update global lease settings
   @Patch('lease-config')
   async updateLeaseConfig(
