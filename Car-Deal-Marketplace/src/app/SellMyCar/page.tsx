@@ -7,9 +7,9 @@ import TipsAndAdvice from "@/app/UsedCar/components/TipsAndAdvice";
 import CarIntentSelector from "./Components/WhatBringYouHere";
 
 export const metadata = {
-  title: "Sell My Car Online – List Your Car for Sale Fast | CarDeal Marketplace",
+  title: "Buy & Sell Cars Online | Sell Cars on Car Deal Marketplace",
   description:
-    "Want to sell your car fast? Post your ad, get instant exposure, and connect with serious buyers on CarDeal Marketplace.",
+    "Buy and sell cars online with ease. List your vehicle on Car Deal Marketplace, connect with genuine buyers, enjoy a simple selling process, and get the best value for your car.",
   keywords: [
     "sell my car online",
     "sell car fast",
@@ -22,6 +22,9 @@ export const metadata = {
     "online car listing platform",
     "sell vehicle online",
   ],
+  alternates: {
+    canonical: "https://cardealmarketplace.com/SellMyCar",
+  },
 };
 
 export default function Home() {

@@ -13,9 +13,9 @@ import AllCarsListing from "../AllCars/components/AllCarsListing";
 import ScrollToSection from "./components/ScrollToSection";
 
 export const metadata = {
-  title: "Used Cars for Sale – Buy Second Hand Cars | CarDeal Marketplace",
+  title: "Used Car Marketplace | Car Deals Marketplace Used Cars",
   description:
-    "Looking for a used car? Discover verified listings, great prices, and trusted sellers on CarDeal Marketplace. Buy your next car with confidence.",
+    "Shop quality used cars on Car Deals Marketplace, your trusted used car marketplace. Browse verified listings, compare prices, and find the right vehicle with confidence.",
   keywords: [
     "used cars for sale",
     "buy used cars online",
@@ -28,6 +28,9 @@ export const metadata = {
     "best used car deals",
     "sell used car online",
   ],
+  alternates: {
+    canonical: "https://cardealmarketplace.com/UsedCar",
+  },
 };
 
 export default async function Home({ searchParams }: { searchParams?: Record<string, string | string[] | undefined> | Promise<Record<string, string | string[] | undefined>> }) {

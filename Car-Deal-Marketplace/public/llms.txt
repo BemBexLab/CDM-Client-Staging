@@ -1,0 +1,21 @@
+# Cardealmarketplace
+
+> A marketplace website for buying and selling cars, connecting buyers with sellers securely.
+
+## Main
+
+- [Buy & Sell Cars Online | Car Deal Marketplace](https://cardealmarketplace.com/): Looking to buy or sell a car? CarDeal Marketplace makes it fast, secure, and simple with verified listings and direct buyer connections
+
+## More
+
+- [All Cars for Sale – Browse Used & New Cars | CarDeal Marketplace](https://cardealmarketplace.com/AllCars): Browse all cars for sale on CarDeal Marketplace. Discover used and new vehicles, compare prices, filter by brand, and find your perfect car today
+- [Sell My Car Online – List Your Car for Sale Fast | CarDeal Marketplace](https://cardealmarketplace.com/SellMyCar): Want to sell your car fast? Post your ad, get instant exposure, and connect with serious buyers on CarDeal Marketplace
+- [Car Deal MarketPlace](https://cardealmarketplace.com/terms-and-condition): Find and compare new, used, and certified cars with Car Deal Marketplace — your one-stop platform for car buying, financing, reviews, and dealership deals
+- [About Us – CarDeal Marketplace | Buy & Sell Cars Online](https://cardealmarketplace.com/AboutUs): Learn about CarDeal Marketplace, a trusted platform to buy and sell cars online. Discover our mission to make car trading simple, fast, and secure
+- [Car Deal MarketPlace](https://cardealmarketplace.com/TipsAndAdvice): Find and compare new, used, and certified cars with Car Deal Marketplace — your one-stop platform for car buying, financing, reviews, and dealership deals
+- [Car Shipping & Delivery Information | CarDeal Marketplace](https://cardealmarketplace.com/Shipping): Learn how CarDeal Marketplace handles car shipping and delivery. Safe, secure, and reliable transport process for buyers and sellers
+- [Car Deal MarketPlace](https://cardealmarketplace.com/privacy-policy): Find and compare new, used, and certified cars with Car Deal Marketplace — your one-stop platform for car buying, financing, reviews, and dealership deals
+- [Car Deal MarketPlace](https://cardealmarketplace.com/contact-us): Find and compare new, used, and certified cars with Car Deal Marketplace — your one-stop platform for car buying, financing, reviews, and dealership deals
+- [Lease Listings – CarDeal Marketplace](https://cardealmarketplace.com/LeaseDeals): Browse lease-only vehicle listings on CarDeal Marketplace
+- [New Cars for Sale – Buy Latest Car Models Online | CarDeal Marketplace](https://cardealmarketplace.com/NewCar): Explore brand new cars with the latest features. Compare models, prices, and find the best deals on CarDeal Marketplace
+- [Used Cars for Sale – Buy Second Hand Cars | CarDeal Marketplace](https://cardealmarketplace.com/UsedCar): Looking for a used car? Discover verified listings, great prices, and trusted sellers on CarDeal Marketplace. Buy your next car with confidence

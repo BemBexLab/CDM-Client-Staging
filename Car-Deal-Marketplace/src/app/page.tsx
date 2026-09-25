@@ -10,10 +10,13 @@ import LookingToDo from "@/app/Home/components/LookingToDo";
 import WhyChoose from "@/app/Home/components/WhyChoose";
 
 export const metadata = {
-  title: "Buy & Sell Cars Online | Car Deal Marketplace",
+  title: "Best Lease Deal | Buy & Sell Cars | Car Deal Marketplace",
   description:
-    "Looking to buy or sell a car? CarDeal Marketplace makes it fast, secure, and simple with verified listings and direct buyer connections.",
+    "Find the best lease deals in town with no broker needed. Easy lease options, trusted car dealers, vehicle inspection services, financing solutions and vehicle history reports.",
   keywords: ["used cars in Pakistan", "car marketplace online", "sell car fast"],
+  alternates: {
+    canonical: "https://cardealmarketplace.com",
+  },
 };
 
 

@@ -4,9 +4,9 @@ import ShopByPrice from "@/app/AllCars/components/ShopByPrice";
 import ReviewsSection from "@/app/AllCars/components/ReviewSection";
 
 export const metadata = {
-  title: "All Cars for Sale – Browse Used & New Cars | CarDeal Marketplace",
+  title: "Online Car Marketplace | Verified Vehicle Listings",
   description:
-    "Browse all cars for sale on CarDeal Marketplace. Discover used and new vehicles, compare prices, filter by brand, and find your perfect car today.",
+    "Browse verified vehicle listings on a reliable online car marketplace. Buy cars with confidence using Car Deals Marketplace, offering financing options and car shipping.",
   keywords: [
     "all cars for sale",
     "browse cars online",
@@ -19,6 +19,9 @@ export const metadata = {
     "used cars Pakistan",
     "vehicle listings platform",
   ],
+  alternates: {
+    canonical: "https://cardealmarketplace.com/AllCars",
+  },
 };
 
 const carMakes20 = [

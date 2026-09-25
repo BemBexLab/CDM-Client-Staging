@@ -3,9 +3,9 @@ import OurStorySection from "./components/OurStorySection";
 import BrandsSection from "./components/BrandsSection";
 import FAQ from "./components/FAQs";
 export const metadata = {
-    title: "About Us – CarDeal Marketplace | Buy & Sell Cars Online",
+    title: "About Car Deal Marketplace | Trusted Automotive Marketplace",
     description:
-        "Learn about CarDeal Marketplace, a trusted platform to buy and sell cars online. Discover our mission to make car trading simple, fast, and secure.",
+        "Learn about Car Deal Marketplace, a trusted automotive marketplace dedicated to helping customers buy, sell, finance, lease and ship vehicles with confidence.",
     keywords: [
         "about car marketplace",
         "car marketplace platform",
@@ -18,6 +18,9 @@ export const metadata = {
         "car trading platform",
         "about cardeal",
     ],
+    alternates: {
+    canonical: "https://cardealmarketplace.com/AboutUs",
+  },
 };
 export default function Home() {
     return (

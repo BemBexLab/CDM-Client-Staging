@@ -3,8 +3,11 @@ import LeaseDealsHero from './components/LeaseDealsHero';
 import NewCarHero from '../NewCar/components/NewCarHero';
 
 export const metadata = {
-    title: "Lease Listings – CarDeal Marketplace",
-    description: "Browse lease-only vehicle listings on CarDeal Marketplace.",
+    title: "Car Deals Marketplace Lease Deals | Best Car Lease Offers",
+    description: "Discover the best car lease deals on Car Deals Marketplace. Compare affordable lease offers, explore top vehicle options, and find the right lease with ease.",
+    alternates: {
+    canonical: "https://cardealmarketplace.com/LeaseDeals",
+  },
 };
 
 export default async function LeaseListings({ searchParams }: { searchParams?: Record<string, string | string[] | undefined> | Promise<Record<string, string | string[] | undefined>> }) {

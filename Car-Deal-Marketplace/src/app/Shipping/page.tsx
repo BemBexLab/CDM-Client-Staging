@@ -5,9 +5,9 @@ import TrustLogisticsSection from "./components/TrustLogisticsSection";
 import VehicleTransportSection from "./components/VehicleTransportSection";
 
 export const metadata = {
-  title: "Car Shipping & Delivery Information | CarDeal Marketplace",
+  title: "Car Shipping Services | Car Deal Marketplace",
   description:
-    "Learn how CarDeal Marketplace handles car shipping and delivery. Safe, secure, and reliable transport process for buyers and sellers.",
+    "Ship your vehicle safely with Car Deal Marketplace. Get reliable and affordable car shipping services with trusted transport partners, secure delivery and nationwide vehicle.",
   keywords: [
     "car shipping",
     "vehicle shipping service",
@@ -20,6 +20,9 @@ export const metadata = {
     "vehicle logistics",
     "car marketplace shipping",
   ],
+  alternates: {
+    canonical: "https://cardealmarketplace.com/Shipping",
+  },
 };
 
 export default function Home() {
