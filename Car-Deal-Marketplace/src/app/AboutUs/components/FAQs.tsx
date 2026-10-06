@@ -6,7 +6,7 @@ export default function FAQ() {
         {
             question: "Who are we and what do we do?",
             answer:
-                "We are a car marketplace built to make buying and selling vehicles simple, transparent and trustworthy. We combine verified listings, dealer partnerships and helpful tools like inspection notes and finance estimates so buyers can make confident decisions.",
+                "We are an online marketplace that connects buyers and sellers with trusted dealers and verified listings. We make vehicle shopping simple, transparent and secure by providing detailed information, inspection data and helpful tools.",
         },
         {
             question: "How do you verify vehicle listings?",
@@ -40,7 +40,7 @@ export default function FAQ() {
         },
     ];
 
-    const [openIndex, setOpenIndex] = useState<number | null>(null);
+    const [openIndex, setOpenIndex] = useState<number | null>(0);
     const [showAll, setShowAll] = useState<boolean>(false);
     const VISIBLE_COUNT = 4;
 
@@ -51,53 +51,61 @@ export default function FAQ() {
     };
 
     return (
-        <section className="max-w-full md:max-w-[1612px] mx-auto items-center gap-12 px-4 md:px-0 mt-10 md:mt-20 mb-20">
-            <div className="flex w-full max-w-[1586px] flex-col items-center gap-11 px-2">
-                <div className="self-stretch text-[#282828] text-center font-geist-mono font-bold text-3xl md:text-4xl capitalize">
-                    Frequently Asked Questions
-                    <div className="w-[120px] border-t-4 border-[#7800B0] mx-auto mt-[2px]" />
+        <section className="py-16 px-4 md:px-8 bg-white">
+            <div className="max-w-5xl mx-auto">
+                {/* Header */}
+                <div className="text-center mb-12">
+                    <div className="flex items-center justify-center gap-2 mb-3">
+                        <span className="text-[#7800B0] text-sm font-semibold uppercase tracking-wide">
+                            FREQUENTLY ASKED QUESTIONS
+                        </span>
+                        <div className="w-12 h-0.5 bg-[#7800B0]"></div>
+                    </div>
+                    <h2 className="text-3xl md:text-3xl lg:text-4xl font-bold text-[#1A1A1A]">
+                        Frequently Asked <span className="text-[#7800B0]">Questions</span>
+                    </h2>
                 </div>
 
-
-                <div className="w-full sm:w-11/12 md:w-4/5 lg:w-3/4 mx-auto">
+                {/* FAQ Items */}
+                <div className="space-y-3 mb-10">
                     {visibleFaqs.map((faq, index) => {
-                        const isNewlyShown = showAll && index >= VISIBLE_COUNT;
+                        const isOpen = openIndex === index;
                         return (
-                            <div key={index} className={`mb-4 transition-all duration-500 ease-out ${isNewlyShown
-                                ? "opacity-100 translate-y-0"
-                                : "opacity-100 translate-y-0"
-                                }`} style={isNewlyShown ? {
-                                    animation: `fadeSlideUp 500ms ease-out ${(index - VISIBLE_COUNT) * 100}ms both`
-                                } : {}}>
+                            <div
+                                key={index}
+                                className={`rounded-2xl border border-[#7800B0] overflow-hidden transition-all duration-300 ${
+                                    isOpen ? "bg-[#F5F0FF]" : "bg-white"
+                                }`}
+                            >
                                 <button
                                     onClick={() => toggleFAQ(index)}
-                                    className={`w-full flex justify-between items-center text-left px-4 sm:px-5 py-3 gap-3 min-h-[60px] sm:min-h-[64px] border border-[#7800B0] rounded-full cursor-pointer text-[#282828] transition-all duration-300 ${openIndex === index
-                                        ? "bg-[#7800B0] text-white shadow-lg"
-                                        : "bg-white hover:bg-[#7800B0] hover:text-white"
-                                        }`}
-                                    aria-expanded={openIndex === index}
+                                    className="w-full flex justify-between items-center px-4 sm:px-6 py-2 sm:py-4 text-left"
+                                    aria-expanded={isOpen}
                                 >
-                                    <span className="font-geist-mono text-sm sm:text-base lg:text-[18px] font-normal leading-tight flex-1">
+                                    <span className={`font-medium text-base md:text-lg ${isOpen ? "text-[#1A1A1A]" : "text-[#1A1A1A]"}`}>
                                         {faq.question}
                                     </span>
-                                    <svg
-                                        className={`w-5 h-5 flex-shrink-0 transform transition-transform duration-500 ${openIndex === index ? "rotate-180" : ""
-                                            }`}
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="2"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                                    </svg>
+                                    <div className={`flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition-colors duration-300 ${
+                                        isOpen ? "bg-[#7800B0]" : "bg-[#F3E8FF]"
+                                    }`}>
+                                        {isOpen ? (
+                                            <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                                            </svg>
+                                        ) : (
+                                            <svg className="w-3 h-3 text-[#7800B0]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                                            </svg>
+                                        )}
+                                    </div>
                                 </button>
-
+                                
                                 <div
-                                    className={`overflow-hidden transition-all duration-500 ease-in-out ${openIndex === index ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
-                                        }`}
+                                    className={`overflow-hidden transition-all duration-300 ${
+                                        isOpen ? "max-h-96" : "max-h-0"
+                                    }`}
                                 >
-                                    <div className={`mt-2 px-5 text-[#555] text-[12px] 2xl:text-base leading-relaxed font-geist-mono transform transition-all duration-500 ${openIndex === index ? "translate-y-0" : "-translate-y-4"
-                                        }`}>
+                                    <div className="px-6 pb-4 text-gray-600 text-sm md:text-base leading-relaxed">
                                         {faq.answer}
                                     </div>
                                 </div>
@@ -105,45 +113,22 @@ export default function FAQ() {
                         );
                     })}
                 </div>
-                {faqs.length > VISIBLE_COUNT && (
-                    <button
-                        onClick={() => {
-                            setShowAll((prev) => {
-                                const toggled = !prev;
-                                if (!toggled) setOpenIndex(null);
-                                return toggled;
-                            });
-                        }}
-                        className={`rounded-full w-[200px] h-[50px] transition-all duration-500 ease-out transform font-geist-mono font-medium ${showAll
-                            ? "bg-[#7800B0] text-white hover:bg-white hover:text-[#7800B0] hover:border-[#7800B0] border-2 border-transparent scale-100"
-                            : "bg-[#7800B0] text-white hover:bg-white hover:text-[#7800B0] hover:border-[#7800B0] border-2 border-transparent scale-100"
-                            } hover:scale-105 active:scale-95`}
-                    >
-                        {showAll ? "Show Less" : "Show More"}
-                    </button>
-                )}
 
+                {/* Show More Button */}
+                {faqs.length > VISIBLE_COUNT && (
+                    <div className="text-center">
+                        <button
+                            onClick={() => setShowAll(!showAll)}
+                            className="inline-flex items-center gap-2 bg-[#7800B0] text-white px-8 py-3 rounded-full font-medium hover:bg-[#6a009c] transition-colors duration-300"
+                        >
+                            {showAll ? "Show Less" : "Show More"}
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                    </div>
+                )}
             </div>
         </section>
     );
-}
-
-const styles = `
-  @keyframes fadeSlideUp {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-`;
-
-// Add styles to document
-if (typeof document !== 'undefined') {
-    const styleElement = document.createElement('style');
-    styleElement.textContent = styles;
-    document.head.appendChild(styleElement);
 }
