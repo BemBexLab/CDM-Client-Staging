@@ -5,65 +5,87 @@ import { FiPhone } from "react-icons/fi";
 
 interface NewCarHeroProps {
     title?: string;
-    imageSrc?: string;
-    imageAlt?: string;
+    subtitle?: string;
+    bgImageSrc?: string;
+    carsImageSrc?: string;
 }
 
 const NewCarHero: React.FC<NewCarHeroProps> = ({
-    title = "Get New Cars",
-    imageSrc = "/Rectangle 17.svg",
-    imageAlt = "Red Used Car",
+    title = "Vehicle Deals Made Easy via Car Deal Marketplace",
+    subtitle = "Connecting Buyers, Sellers, and Trusted Third-Party Shipping Partners",
+    bgImageSrc = "/ShippingHero.webp",
+    carsImageSrc = "/herorightimageshippingpage.png",
 }) => {
     return (
-        <div className="bg-[#EFE3F5] py-16 relative overflow-visible">
-            <div className="text-center">
-                <h1 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 mb-10 font-geist-mono">
-                    Vehicle Deals Made Easy
-                    <br />
-                    via <span className="text-[#7800B0]">Car Deal Marketplace</span>
-                </h1>
-            </div>
-            <div className="text-center">
-                <h2 className="text-sm xl:text-lg text-gray-500 mb-10 font-geist-mono">
-                    Connecting Buyers, Sellers, and
-  <br />
-  Trusted Third-Party Shipping Partners
-                </h2>
-            </div>
-            <div className="button-center justify-center flex gap-2">
-                <Link
-                    href="/Shipping/Contact"
-                    className="bg-gradient-to-r from-[#7E05C0] to-[#970FE2] text-white px-10 py-3 rounded-full text-sm font-medium hover:bg-[#5e0080] transition duration-300 inline-flex items-center justify-center"
-                >
-                    Shipping
-                </Link>
-                <a
-                    href="tel:+18667827519"
-                    aria-label="Call (866) 782-7519"
-                    className="bg-transparent border border-[#7800B0] text-[#7800B0] px-6 py-3 rounded-full text-sm font-medium hover:bg-gradient-to-r from-[#7E05C0] to-[#970FE2] hover:text-white transition duration-300 inline-flex items-center justify-center"
-                >
-                    <FiPhone className="inline mr-2" />
-                    (866) 782-7519
-                </a>
-            </div>
-
-
-            <div className="relative w-full">
-                {/* Full-width Image */}
+        <section className="relative bg-[#F5F0FF] py-8 md:py-24 overflow-hidden">
+            {/* Full Background Image - Completely Clear */}
+            <div className="absolute inset-0 z-0">
                 <Image
-                    src={imageSrc}
-                    alt={imageAlt}
-                    width={1920} // Adjust to the typical width of your images, e.g. 1920 for full screen
-                    height={600} // Adjust height to match your design/aspect ratio
-                    className="w-screen relative z-10 -mb-20 object-cover"
-                    style={{ height: "auto" }} // Optional, helps with responsiveness
-                    priority // Use this if it's above the fold, remove if not
+                    src={bgImageSrc}
+                    alt="Hero background"
+                    fill
+                    className="object-cover"
+                    priority
                 />
-
-                {/* Purple bar overlapping at bottom */}
-                <div className="absolute inset-x-0 bottom-0 max-md:bottom-5 h-[40px] sm:h-[70px] lg:h-[100px] 2xl:h-[120px] bg-[#7800B0] shadow-lg z-0 -mb-8 sm:-mb-10 md:-mb-1 " />
             </div>
-        </div>
+
+            {/* Added: Little white opacity/gradient from the left side */}
+            <div className="absolute inset-0 z-[1] bg-gradient-to-r from-white/90 via-white/40 to-transparent pointer-events-none" />
+
+            <div className="relative z-10 w-full">
+                {/* Removed items-center so columns stretch to full height */}
+                <div className="grid grid-cols-1 lg:grid-cols-2">
+                    {/* Left Content */}
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-left space-y-6">
+                        <h1 className="text-3xl md:text-4xl lg:text-5xl xl:text-5xl 2xl:text-6xl font-bold text-gray-900 leading-tight drop-shadow-sm whitespace-nowrap">
+                            Vehicle Deals Made Easy
+                            <br />
+                            via <span className="text-[#7800B0]">Car Deal Marketplace</span>
+                        </h1>
+                        
+                        <p className="text-gray-700 text-base md:text-lg max-w-lg drop-shadow-sm">
+                            Connecting Buyers, Sellers, and
+                            <br />
+                            Trusted Third-Party Shipping Partners
+                        </p>
+
+                        <div className="flex flex-wrap gap-4 pt-4">
+                            <Link
+                                href="/Shipping/Contact"
+                                className="bg-gradient-to-r from-[#7E05C0] to-[#970FE2] text-white px-8 py-3 rounded-full text-sm font-medium hover:shadow-lg hover:scale-105 transition duration-300 inline-flex items-center justify-center"
+                            >
+                                Shipping
+                            </Link>
+                            <a
+                                href="tel:+18667827519"
+                                aria-label="Call (866) 782-7519"
+                                className="bg-white border-2 border-[#7800B0] text-[#7800B0] px-6 py-3 rounded-full text-sm font-medium hover:bg-[#7800B0] hover:text-white transition duration-300 inline-flex items-center justify-center gap-2"
+                            >
+                                <FiPhone className="inline" />
+                                (866) 782-7519
+                            </a>
+                        </div>
+                    </div>
+
+                    {/* Right Content - Changed to min-h so it stretches and anchors to the bottom */}
+                    <div className="relative w-full min-h-[200px] md:min-h-[400px] lg:min-h-[500px]">
+                        {/* Background decorative circle */}
+                        <div className="absolute top-1/2 right-0 transform -translate-y-1/2 w-[400px] h-[400px] md:w-[500px] md:h-[500px] bg-[#7800B0]/10 rounded-full blur-3xl" />
+                        
+                        {/* Single Car Image */}
+                        <div className="absolute bottom-[0] md:bottom-[-99] right-0 w-full h-full">
+                            <Image
+                                src={carsImageSrc}
+                                alt="Two cars - Mercedes and SUV"
+                                fill
+                                className="object-contain object-right object-bottom drop-shadow-2xl"
+                                priority
+                            />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
     );
 };
 

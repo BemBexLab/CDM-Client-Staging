@@ -26,9 +26,7 @@ export default function Home() {
   return (
     <>
       <NewCarHero
-        title="Get New Cars"
-        imageSrc="/shippingbannerr.png"
-        imageAlt="Shiny New Car"
+      bgImageSrc = "/ShippingHero.webp"
       />
       <VehicleTransportSection />
       <HiddenCostsSection />
