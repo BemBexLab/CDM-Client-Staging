@@ -1,7 +1,7 @@
-import NewCarHero from "@/app/NewCar/components/NewCarHero";
 import OurStorySection from "./components/OurStorySection";
 import BrandsSection from "./components/BrandsSection";
 import FAQ from "./components/FAQs";
+import AboutUsHero from "./components/Hero";
 export const metadata = {
     title: "About Us – CarDeal Marketplace | Buy & Sell Cars Online",
     description:
@@ -22,7 +22,7 @@ export const metadata = {
 export default function Home() {
     return (
         <>
-            <NewCarHero
+            <AboutUsHero
                 title="About Us"
                 imageSrc="/HeroSectionsMainImages/Group 71.webp"
                 imageAlt="Shiny New Car"
