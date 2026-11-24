@@ -164,7 +164,13 @@ function LeaseForm({
     }, [isEdit, initialListing]);
 
     const currentYear = useMemo(() => new Date().getFullYear(), []);
-    const yearOptions = useMemo(() => Array.from({ length: 40 }, (_, i) => String(currentYear - i)), [currentYear]);
+const yearOptions = useMemo(
+    () => Array.from(
+        { length: 2030 - (currentYear - 39) + 1 },
+        (_, i) => String(2030 - i)
+    ),
+    [currentYear]
+);
 
     const allowIntegerInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
         const allowed = ['Backspace', 'Tab', 'ArrowLeft', 'ArrowRight', 'Delete', 'Home', 'End'];
