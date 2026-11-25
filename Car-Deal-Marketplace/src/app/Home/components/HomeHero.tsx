@@ -9,7 +9,7 @@ import { fetchLeaseFilterOptions } from "../../../lib/api";
 import { normalizeLeaseFilterOptions, type LeaseFilterOptions } from "../../../lib/lease-filter-options";
 
 export default function HomeHero() {
-  const [activeTab, setActiveTab] = useState<"Buy" | "Sell/Trades">("Sell/Trades");
+  const [activeTab, setActiveTab] = useState<"Buy" | "Sell/Trades">("Buy");
 
   const [makes, setMakes] = useState<string[]>([]);
   const [models, setModels] = useState<string[]>([]);
@@ -123,6 +123,13 @@ export default function HomeHero() {
             {/* Tabs */}
             <div className="flex bg-[#F8F8F8] p-1 rounded-full">
               <button
+                className={`w-1/2 py-2 text-sm font-medium rounded-full ${activeTab === "Buy" ? "bg-[#7800B0] text-white" : "text-black"
+                  }`}
+                onClick={() => handleTabClick("Buy")}
+              >
+                Lease Deals
+              </button>
+              <button
                 className={`w-1/2 py-2 text-sm font-medium rounded-full ${activeTab === "Sell/Trades"
                   ? "bg-[#7800B0] text-white"
                   : "text-black"
@@ -131,13 +138,7 @@ export default function HomeHero() {
               >
                 Sell/Trades
               </button>
-              <button
-                className={`w-1/2 py-2 text-sm font-medium rounded-full ${activeTab === "Buy" ? "bg-[#7800B0] text-white" : "text-black"
-                  }`}
-                onClick={() => handleTabClick("Buy")}
-              >
-                Lease Deals
-              </button>
+              
             </div>
 
             {/* Conditional Fields */}
@@ -232,7 +233,7 @@ export default function HomeHero() {
                     <div className="relative w-full">
                       <input
                         type="text"
-                        placeholder="VIN or License Plate"
+                        placeholder="VIN"
                         value={sellPlateOrVin}
                         onChange={(e) => setSellPlateOrVin(e.target.value)}
                         className="bg-[#F1F1F1] text-black py-3 px-4 rounded-full w-full focus:outline-none"
