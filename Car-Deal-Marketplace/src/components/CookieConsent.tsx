@@ -144,8 +144,6 @@ export default function CookieConsent(): JSX.Element | null {
 
     return (
         <>
-            <div className="fixed inset-0 z-40" aria-hidden={!visible} />
-
             <div
                 role="dialog"
                 aria-label="Cookie consent"
