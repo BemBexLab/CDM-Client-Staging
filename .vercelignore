@@ -1,0 +1,8 @@
+# Keep local credentials and build artifacts out of Vercel uploads.
+.env
+.env.*
+**/.env
+**/.env.*
+**/node_modules
+**/.next
+**/dist

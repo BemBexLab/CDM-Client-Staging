@@ -9,6 +9,12 @@ function normalizeApiUrl(rawUrl?: string) {
     return fallbackUrl;
   }
 
+  // Vercel serves the backend under the same origin, so `/api` is preferred
+  // over a deployment-specific absolute URL.
+  if (value.startsWith('/')) {
+    return value.replace(/\/$/, '');
+  }
+
   try {
     const url = new URL(value);
 

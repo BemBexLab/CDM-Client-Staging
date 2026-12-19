@@ -6,6 +6,11 @@ import { ValidationPipe } from '@nestjs/common';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { rawBody: true });
 
+  // Vercel's service rewrite preserves /api in the request path.
+  if (process.env.VERCEL) {
+    app.setGlobalPrefix('api');
+  }
+
   app.use(cookieParser());
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
 
@@ -27,7 +32,5 @@ async function bootstrap() {
   console.log(`🚀 Backend server running on http://0.0.0.0:${port}`);
 }
 
-// ✅ ONLY run bootstrap() when NOT on Vercel
-if (!process.env.VERCEL) {
-  bootstrap();
-}
+// This entrypoint runs in the Vercel container runtime as well as local Docker.
+void bootstrap();

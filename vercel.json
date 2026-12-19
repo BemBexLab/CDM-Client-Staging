@@ -13,6 +13,72 @@
   },
   "rewrites": [
     {
+      "source": "/api/vin",
+      "destination": {
+        "service": "car-deal-marketplace"
+      }
+    },
+    {
+      "source": "/api/upload",
+      "destination": {
+        "service": "car-deal-marketplace"
+      }
+    },
+    {
+      "source": "/api/dealer/bulk-upload",
+      "destination": {
+        "service": "car-deal-marketplace"
+      }
+    },
+    {
+      "source": "/api/debug/check-auth",
+      "destination": {
+        "service": "car-deal-marketplace"
+      }
+    },
+    {
+      "source": "/api/push-lease-lead",
+      "destination": {
+        "service": "car-deal-marketplace"
+      }
+    },
+    {
+      "source": "/api/remember/(.*)",
+      "destination": {
+        "service": "car-deal-marketplace"
+      }
+    },
+    {
+      "source": "/api/send-contact-email",
+      "destination": {
+        "service": "car-deal-marketplace"
+      }
+    },
+    {
+      "source": "/api/send-lead-email",
+      "destination": {
+        "service": "car-deal-marketplace"
+      }
+    },
+    {
+      "source": "/api/send-lease-reservation-to-hubspot",
+      "destination": {
+        "service": "car-deal-marketplace"
+      }
+    },
+    {
+      "source": "/api/send-to-hubspot",
+      "destination": {
+        "service": "car-deal-marketplace"
+      }
+    },
+    {
+      "source": "/api/send-tradein-email",
+      "destination": {
+        "service": "car-deal-marketplace"
+      }
+    },
+    {
       "source": "/api/(.*)",
       "destination": {
         "service": "cdm-backend"
