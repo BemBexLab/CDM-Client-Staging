@@ -6,7 +6,9 @@
       "framework": "nextjs"
     },
     "cdm-backend": {
-      "root": "cdm-backend"
+      "root": "cdm-backend",
+      "runtime": "container",
+      "entrypoint": "Dockerfile"
     }
   },
   "rewrites": [
