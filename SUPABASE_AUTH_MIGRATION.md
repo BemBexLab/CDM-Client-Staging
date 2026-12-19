@@ -35,7 +35,7 @@ Update `/Car-Deal-Marketplace/.env.local`:
 ```env
 # Supabase Configuration
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key_here
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_next_public_supabase_anon_key
 
 # Backend API URL
 NEXT_PUBLIC_API_URL=http://localhost:4000
@@ -57,7 +57,7 @@ DATABASE_URL=your_postgres_connection_string
 
 # Supabase Auth Configuration
 SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=your_service_role_key_here
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
 ```
 
 **Get your service role key:**

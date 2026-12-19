@@ -100,26 +100,26 @@ POSTGRES_PASSWORD=your_secure_password
 POSTGRES_DB=cdm
 
 # JWT
-JWT_SECRET=your_jwt_secret_min_32_chars
+JWT_SECRET=your_jwt_secret
 JWT_REFRESH_SECRET=your_jwt_refresh_secret_min_32_chars
 
 # Supabase
 SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+SUPABASE_ANON_KEY=your_supabase_anon_key
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
 
 # SMTP (required for forgot-password OTP emails)
 SMTP_HOST=smtp.your-provider.com
 SMTP_PORT=465
 SMTP_SECURE=true
 SMTP_USER=no-reply@your-domain.com
-SMTP_PASS=your_smtp_password
+SMTP_PASS=your_smtp_pass
 SMTP_FROM=no-reply@your-domain.com
 
 # Public Variables (Frontend)
 NEXT_PUBLIC_API_URL=http://your-domain.com/api
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_next_public_supabase_anon_key
 ```
 
 ### NGINX Configuration

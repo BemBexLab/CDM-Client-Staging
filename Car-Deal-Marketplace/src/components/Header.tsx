@@ -142,54 +142,26 @@ export default function Header() {
     }
   };
 
-  // Check for backend authentication (custom dealer/broker login)
+  // Reuse the profile loaded by AuthProvider. Calling the protected profile
+  // endpoints here without a bearer token caused 401s for every public visit.
   useEffect(() => {
-    const checkBackendAuth = async () => {
-      try {
-        // Try dealer profile first
-        let response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/dealer/profile`, {
-          method: 'GET',
-          credentials: 'include',
-        });
-        if (response.ok) {
-          const data = await response.json();
-          setBackendUser({
-            id: data.id,
-            email: data.email,
-            name: data.name,
-            dealerName: data.dealerName,
-            image: data.profileImage || data.logo,
-            role: (data.role || 'SELLER').toString().toUpperCase(),
-          });
-        } else {
-          // Try broker profile if dealer profile fails
-          response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/broker/profile`, {
-            method: 'GET',
-            credentials: 'include',
-          });
-          if (response.ok) {
-            const data = await response.json();
-            setBackendUser({
-              id: data.id,
-              email: data.email,
-              name: data.name,
-              dealerName: data.name,
-              image: data.profileImage || data.logo,
-              role: (data.role || 'BROKER').toString().toUpperCase(),
-            });
-          }
-        }
-      } catch {
-        console.log("No backend auth session");
-      } finally {
-        setIsCheckingAuth(false);
-      }
-    };
+    if (sessionLoading) return;
 
-    if (!sessionLoading) {
-      checkBackendAuth();
+    if (sessionUser && profile) {
+      setBackendUser({
+        id: profile.id,
+        email: profile.email,
+        name: profile.name,
+        dealerName: profile.dealerName,
+        image: profile.profileImage || profile.profilePicture || profile.logo,
+        role: profile.role ? String(profile.role).toUpperCase() : undefined,
+      });
+    } else {
+      setBackendUser(null);
     }
-  }, [sessionLoading]);
+
+    setIsCheckingAuth(false);
+  }, [sessionLoading, sessionUser, profile]);
 
   // Handle scroll to show/hide header (ignores when mobile menu is open
   useEffect(() => {

@@ -63,7 +63,7 @@ The following data is mapped from the form and listing to HubSpot contact proper
 
 ### Environment Variables Required:
 ```env
-HUBSPOT_ACCESS_TOKEN=pat-na2-84b99158-9e2a-41c7-8b7a-bb712495e291
+HUBSPOT_ACCESS_TOKEN=your_hubspot_access_token
 ```
 
 This token is already configured in `.env.local`. The token uses HubSpot's Private App authentication with access to the Contacts CRM.

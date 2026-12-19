@@ -1,25 +1,23 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // ✅ Required for Docker deployment - builds standalone output
-  output: 'standalone',
+  // Docker needs a self-contained server. Vercel creates its own Next.js
+  // runtime output, including the image optimizer, so keep standalone output
+  // limited to non-Vercel builds.
+  ...(process.env.VERCEL === '1' ? {} : { output: 'standalone' as const }),
 
   images: {
-    domains: [
-      "res.cloudinary.com", // For Cloudinary images
-      "example.com",        // For testing/demo images
-      "ui-avatars.com",
-      "lh3.googleusercontent.com", // <-- Google profile pics!
-      "mquzftdavigqzuphtyiz.supabase.co", // <-- Supabase storage
-      "mquzftdavigqzuphtyiz.storage.supabase.co",
-      "ptudvnhecslvrhfjawrl.supabase.co",
-      "ptudvnhecslvrhfjawrl.storage.supabase.co",
-      "api.auto.dev"
-      // Add more domains here if you use other CDNs or sources!
+    remotePatterns: [
+      { protocol: 'https', hostname: 'res.cloudinary.com' },
+      { protocol: 'https', hostname: 'example.com' },
+      { protocol: 'https', hostname: 'ui-avatars.com' },
+      { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
+      { protocol: 'https', hostname: 'mquzftdavigqzuphtyiz.supabase.co' },
+      { protocol: 'https', hostname: 'mquzftdavigqzuphtyiz.storage.supabase.co' },
+      { protocol: 'https', hostname: 'ptudvnhecslvrhfjawrl.supabase.co' },
+      { protocol: 'https', hostname: 'ptudvnhecslvrhfjawrl.storage.supabase.co' },
+      { protocol: 'https', hostname: 'api.auto.dev' },
     ],
-  },
-  eslint: {
-    ignoreDuringBuilds: true, // ✅ don't fail production build on ESLint errors
   },
   typescript: {
     ignoreBuildErrors: true,  // ✅ don't fail build on TS type errors

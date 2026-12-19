@@ -24,7 +24,7 @@ Replace the placeholder keys with your actual keys:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://fsmskuvqtyocgmgzptvl.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<paste your anon key here>
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_next_public_supabase_anon_key
 NEXT_PUBLIC_API_URL=http://localhost:4000
 ```
 
@@ -33,10 +33,10 @@ Replace the placeholder keys with your actual keys:
 
 ```env
 NODE_ENV=production
-DATABASE_URL="postgresql://postgres.fsmskuvqtyocgmgzptvl:CDMDB-development-stage@aws-1-ap-southeast-2.pooler.supabase.com:5432/postgres"
+DATABASE_URL=your_postgres_connection_string
 
 SUPABASE_URL=https://fsmskuvqtyocgmgzptvl.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=<paste your service_role key here>
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
 ```
 
 ### 3. Enable Auth Providers in Supabase (5 minutes)

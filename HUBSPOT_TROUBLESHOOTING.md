@@ -24,7 +24,7 @@ docker exec cdm_frontend env | grep HUBSPOT
 
 Expected output:
 ```
-HUBSPOT_ACCESS_TOKEN=pat-na2-84b99158-9e2a-41c7-8b7a-bb712495e291
+HUBSPOT_ACCESS_TOKEN=your_hubspot_access_token
 ```
 
 If nothing appears, the token isn't being passed to the container.
@@ -45,7 +45,7 @@ cat /path/to/cdm/.env.local | grep HUBSPOT_ACCESS_TOKEN
 
 Should output:
 ```
-HUBSPOT_ACCESS_TOKEN=pat-na2-84b99158-9e2a-41c7-8b7a-bb712495e291
+HUBSPOT_ACCESS_TOKEN=your_hubspot_access_token
 ```
 
 ### Common Issues & Solutions
@@ -74,7 +74,7 @@ If .env.local isn't loading, add to docker-compose.yml directly:
 ```yaml
 frontend:
   environment:
-    HUBSPOT_ACCESS_TOKEN: pat-na2-84b99158-9e2a-41c7-8b7a-bb712495e291
+    HUBSPOT_ACCESS_TOKEN: YOUR_HUBSPOT_PRIVATE_APP_TOKEN
 ```
 ⚠️ **Note**: This is not recommended for production security. Use .env file instead.
 
@@ -114,14 +114,14 @@ If they don't exist, create them in HubSpot or remove from payload.
 
 **Solution:**
 1. Go to HubSpot → Account → Private apps
-2. Delete the old token: `pat-na2-84b99158-9e2a-41c7-8b7a-bb712495e291`
+2. Delete the old token: `YOUR_HUBSPOT_PRIVATE_APP_TOKEN`
 3. Create a new Private App with permissions:
    - `crm.objects.contacts.write`
    - `crm.objects.contacts.read`
 4. Copy the new token
 5. Update `.env.local`:
    ```
-   HUBSPOT_ACCESS_TOKEN=<new-token>
+   HUBSPOT_ACCESS_TOKEN=your_hubspot_access_token
    ```
 6. Rebuild containers:
    ```bash
@@ -207,7 +207,7 @@ Edit `/api/send-to-hubspot/route.ts` and uncomment additional console.log statem
 ```bash
 # Test HubSpot API directly from server
 curl -X POST https://api.hubapi.com/crm/v3/objects/contacts \
-  -H "Authorization: Bearer pat-na2-84b99158-9e2a-41c7-8b7a-bb712495e291" \
+  -H "Authorization: Bearer YOUR_HUBSPOT_PRIVATE_APP_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "properties": {

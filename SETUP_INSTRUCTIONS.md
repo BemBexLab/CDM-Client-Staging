@@ -49,7 +49,7 @@ Before running the application, you **MUST** configure the following:
 ```env
 # Supabase Configuration
 NEXT_PUBLIC_SUPABASE_URL=https://fsmskuvqtyocgmgzptvl.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhb...YOUR_ANON_KEY_HERE
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_next_public_supabase_anon_key
 
 # Backend API URL
 NEXT_PUBLIC_API_URL=http://localhost:4000
@@ -59,11 +59,11 @@ NEXT_PUBLIC_API_URL=http://localhost:4000
 
 ```env
 NODE_ENV=production
-DATABASE_URL="postgresql://postgres.fsmskuvqtyocgmgzptvl:CDMDB-development-stage@aws-1-ap-southeast-2.pooler.supabase.com:5432/postgres"
+DATABASE_URL=your_postgres_connection_string
 
 # Supabase Auth Configuration
 SUPABASE_URL=https://fsmskuvqtyocgmgzptvl.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=eyJhb...YOUR_SERVICE_ROLE_KEY_HERE
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
 ```
 
 ⚠️ **NEVER commit `.env` files to git!** They contain sensitive keys.
