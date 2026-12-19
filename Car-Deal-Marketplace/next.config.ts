@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   ...(process.env.VERCEL === '1' ? {} : { output: 'standalone' as const }),
 
   images: {
+    // The app is routed through Vercel's multi-service config, where the
+    // Next image optimizer endpoint returns 404. Serve original assets there.
+    unoptimized: process.env.VERCEL === '1',
     remotePatterns: [
       { protocol: 'https', hostname: 'res.cloudinary.com' },
       { protocol: 'https', hostname: 'example.com' },
