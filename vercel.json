@@ -1,0 +1,26 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "car-deal-marketplace": {
+      "root": "Car-Deal-Marketplace",
+      "framework": "nextjs"
+    },
+    "cdm-backend": {
+      "root": "cdm-backend"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "cdm-backend"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "car-deal-marketplace"
+      }
+    }
+  ]
+}
