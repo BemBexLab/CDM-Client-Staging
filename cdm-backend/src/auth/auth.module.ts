@@ -26,13 +26,17 @@ import { MailerService } from '../common/services/mailer.service';
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: async (config: ConfigService) => ({
-        secret: config.get<string>('JWT_SECRET'),
-        // honor JWT_ACCESS_TTL (in seconds). Fallback 3600s (1h).
-        signOptions: {
-          expiresIn: `${config.get('JWT_ACCESS_TTL') ?? 3600000}s`,
-        },
-      }),
+      useFactory: async (config: ConfigService) => {
+        const ttl = String(config.get('JWT_ACCESS_TTL') ?? '3600s').trim();
+        return {
+          secret: config.get<string>('JWT_SECRET'),
+          // Accept seconds (`3600`) or a duration (`3600s`) without
+          // accidentally turning `3600s` into the invalid `3600ss`.
+          signOptions: {
+            expiresIn: /^\d+$/.test(ttl) ? `${ttl}s` : ttl,
+          },
+        };
+      },
     }),
   ],
   controllers: [AuthController, ForgotPasswordController],

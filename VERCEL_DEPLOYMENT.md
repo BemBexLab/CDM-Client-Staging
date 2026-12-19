@@ -12,6 +12,8 @@ This repository deploys the Next.js frontend and NestJS API together through Ver
 
 Set these in the Vercel project environment. The Supabase URL and keys must refer to the same Supabase project for frontend sign-in and backend token verification to work.
 
+For this staging deployment, use the Supabase project configured in the frontend's active local settings for both frontend and backend auth. The PostgreSQL `DATABASE_URL` can remain pointed at the separately configured database project if that is intentional.
+
 ### Frontend and shared auth
 
 - `NEXT_PUBLIC_API_URL` — set to `/api` for same-domain API requests.
@@ -26,7 +28,7 @@ Set these in the Vercel project environment. The Supabase URL and keys must refe
 - `DATABASE_URL`
 - `DIRECT_URL` — direct PostgreSQL connection for Prisma migrations.
 - `JWT_SECRET`
-- `JWT_ACCESS_TTL`
+- `JWT_ACCESS_TTL` — seconds (for example `3600`) or a duration such as `3600s`.
 - `JWT_COOKIE_NAME`
 
 ### Features that use external services
