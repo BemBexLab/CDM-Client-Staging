@@ -33,30 +33,13 @@ export default function LoginForm() {
     try {
       setLoading(true);
       const data = await signInWithEmail(formData.email, formData.password);
-      try {
-        try {
-          console.log('[remember/store client] signInWithEmail response', JSON.stringify(data));
-        } catch (e) {
-          console.log('[remember/store client] signInWithEmail response (fallback)', data);
-        }
-        const sessionObj = (data as any)?.session;
-        try { console.log('[remember/store client] session info', { keys: sessionObj ? Object.keys(sessionObj) : null, refreshLength: sessionObj?.refresh_token?.length }); } catch (e) { }
-        if (sessionObj?.refresh_token && sessionObj.refresh_token === formData.password) {
-          console.error('remember/store: refresh_token equals entered password — possible bug');
-        }
-      } catch (e) { }
-
       // store refresh token server-side in httpOnly cookie for one-click restore
       try {
         // use the signIn response only (do NOT fall back to getSession immediately)
         const refresh = (data as any)?.session?.refresh_token;
         if (!refresh) {
-          console.error('remember store: no refresh_token in signIn response', data);
+          console.warn('remember store skipped: no refresh token in sign-in response');
         } else {
-          if (typeof refresh === 'string' && refresh.length < 40) {
-            console.warn('remember store: refresh token is short, but storing it anyway for now', { refreshLength: refresh.length, refreshStart: refresh.substring(0, 30) });
-          }
-          console.log('[remember/store client] sending refresh', { refreshLength: refresh.length, refreshStart: refresh.substring(0, 30) });
           await fetch(`/api/remember/store?email=${encodeURIComponent(formData.email)}`, {
             method: 'POST',
             credentials: 'include',
@@ -64,7 +47,7 @@ export default function LoginForm() {
             body: JSON.stringify({ refreshToken: refresh }),
           });
         }
-      } catch (e) { console.warn('remember store failed', e); }
+      } catch { console.warn('remember store failed'); }
 
 
       // After login, load profile to decide redirect (try dealer first, then broker)

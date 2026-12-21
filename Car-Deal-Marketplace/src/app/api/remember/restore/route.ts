@@ -32,46 +32,31 @@ export async function GET(req: Request) {
         }
 
         if (!match) {
-            console.warn(`[remember/restore] no cookie found for email=${email}, cookieName=${name}, cookieHeader=${cookieHeader.substring(0, 100)}`);
-            return NextResponse.json({ error: 'no remember cookie found', email, name }, { status: 404 });
+            return NextResponse.json({ error: 'no remember cookie found' }, { status: 404 });
         }
 
         const parts = match.split('=');
         if (parts.length < 2) {
-            return NextResponse.json({ error: 'malformed cookie' }, { status: 400 });
+            const res = NextResponse.json({ error: 'remember session is invalid; sign in again' }, { status: 401 });
+            res.cookies.set({ name, value: '', httpOnly: true, secure: process.env.NODE_ENV === 'production', path: '/', sameSite: 'lax', maxAge: 0 });
+            return res;
         }
         const value = decodeURIComponent(parts.slice(1).join('='));
-        console.log(`[remember/restore] cookie found`, {
-            email,
-            cookieValueLength: value.length,
-            cookieValueStart: value.substring(0, 50),
-            serviceRoleKeyAvailable: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
-            serviceRoleKeyLength: process.env.SUPABASE_SERVICE_ROLE_KEY?.length || 0,
-        });
         let refreshToken: string;
         try {
             refreshToken = decrypt(value);
-            console.log(`[remember/restore] decrypt success`, {
-                refreshTokenLength: refreshToken.length,
-                refreshTokenStart: refreshToken.substring(0, 50),
-            });
-        } catch (e) {
-            console.error(`[remember/restore] decrypt failed`, e);
-            return NextResponse.json({ error: 'decrypt failed', detail: String(e) }, { status: 400 });
+        } catch {
+            // Key rotation or a malformed cookie makes the saved session unusable.
+            // Clear it so the next attempt can fall back to a password sign-in.
+            const res = NextResponse.json({ error: 'remember session is invalid; sign in again' }, { status: 401 });
+            res.cookies.set({ name, value: '', httpOnly: true, secure: process.env.NODE_ENV === 'production', path: '/', sameSite: 'lax', maxAge: 0 });
+            return res;
         }
 
         // Exchange refresh token for new session tokens via Supabase SDK
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
         const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
         if (!supabaseUrl || !anonKey) return NextResponse.json({ error: 'supabase config missing' }, { status: 500 });
-
-        console.log(`[remember/restore] about to exchange`, {
-            refreshTokenLength: refreshToken.length,
-            refreshTokenStart: refreshToken.substring(0, 30),
-            supabaseUrlHost: (() => {
-                try { return new URL(supabaseUrl).host; } catch { return 'invalid-url'; }
-            })(),
-        });
 
         const supabase = createClient(supabaseUrl, anonKey, {
             auth: {
@@ -85,25 +70,15 @@ export async function GET(req: Request) {
         });
 
         if (refreshError || !refreshData?.session) {
-            console.error(`[remember/restore] token exchange failed`, {
-                status: 400,
-                data: {
-                    code: 400,
-                    error_code: (refreshError as any)?.code || 'refresh_failed',
-                    msg: refreshError?.message || 'No session returned',
-                },
-                email,
-            });
-
             // If Supabase says refresh token is invalid/revoked, clear stale remember cookie.
             const errorCode = (refreshError as any)?.code;
-            if (errorCode === 'refresh_token_not_found' || errorCode === 'invalid_grant') {
-                const res = NextResponse.json({ error: 'token exchange failed', detail: { code: errorCode, msg: refreshError?.message } }, { status: 400 });
+            if (errorCode === 'refresh_token_not_found' || errorCode === 'invalid_grant' || errorCode === 'refresh_token_already_used') {
+                const res = NextResponse.json({ error: 'remember session expired; sign in again' }, { status: 401 });
                 res.cookies.set({ name, value: '', httpOnly: true, secure: process.env.NODE_ENV === 'production', path: '/', sameSite: 'lax', maxAge: 0 });
                 return res;
             }
 
-            return NextResponse.json({ error: 'token exchange failed', detail: { code: errorCode, msg: refreshError?.message } }, { status: 400 });
+            return NextResponse.json({ error: 'remember session could not be restored' }, { status: 401 });
         }
 
         // rotate cookie with new refresh token if present
@@ -123,8 +98,8 @@ export async function GET(req: Request) {
         }
 
         return NextResponse.json({ ok: true, session });
-    } catch (err) {
-        console.error(`[remember/restore] error`, err);
-        return NextResponse.json({ error: 'server error', detail: String(err) }, { status: 500 });
+    } catch {
+        console.error('[remember/restore] request failed');
+        return NextResponse.json({ error: 'server error' }, { status: 500 });
     }
 }

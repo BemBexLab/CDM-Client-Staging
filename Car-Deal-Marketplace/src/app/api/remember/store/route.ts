@@ -22,18 +22,7 @@ export async function POST(req: Request) {
         const refreshToken = body?.refreshToken;
         if (!refreshToken) return NextResponse.json({ error: 'refreshToken required' }, { status: 400 });
 
-        console.log(`[remember/store] received refresh token`, {
-            email,
-            refreshTokenLength: refreshToken.length,
-            refreshTokenStart: refreshToken.substring(0, 50),
-            refreshTokenEnd: refreshToken.substring(refreshToken.length - 20),
-        });
-
         const encrypted = encrypt(refreshToken);
-        console.log(`[remember/store] encrypted`, {
-            encryptedLength: encrypted.length,
-            encryptedStart: encrypted.substring(0, 50),
-        });
 
         const name = COOKIE_PREFIX + Buffer.from(email).toString('base64url');
 

@@ -610,7 +610,7 @@ export default function Header() {
               width={260}
               height={70}
               priority
-              className="block cursor-pointer w-40 h-[45px] md:w-[170px] md:h-[47px] lg:w-[180px] lg:h-[50px] xl:w-[200px] xl:h-[55px] 2xl:w-[260px] 2xl:h-[70px]"
+              className="block cursor-pointer w-40 h-auto md:w-[170px] lg:w-[180px] xl:w-[200px] 2xl:w-[260px]"
             />
           </Link>
         </div>
